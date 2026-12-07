@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RecordType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_Job_Order</fullName>
+    <active>true</active>
+    <compactLayoutAssignment>Custom_Compact_Layout</compactLayoutAssignment>
+    <label>Approved Job Order</label>
+    <picklistValues>
+        <picklist>Approval_Status__c</picklist>
+        <values>
+            <fullName>Approved</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>In Review</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Needs Approval</fullName>
+            <default>true</default>
+        </values>
+        <values>
+            <fullName>Rejected</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Davis_Bacon_Rates_Required__c</picklist>
+        <values>
+            <fullName>No</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Yes</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Dispatcher_Notification__c</picklist>
+        <values>
+            <fullName>Dispatcher Report</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Job Order Report</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Is_there_Targeting_on_this_Job__c</picklist>
+        <values>
+            <fullName>No</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Yes</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Maintenance_Flow__c</picklist>
+        <values>
+            <fullName>Accepted</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Approved</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Denied</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Draft</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>In Review</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Presented</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Opportunity_Record_Type_PL__c</picklist>
+        <values>
+            <fullName>Balcon Air %26 Water</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Balcon Lab Safety</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Boiler Repair %28Code Services%29</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Burner Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>HVAC Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Heatmizer</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Industrial Air Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Maintenance Agreements</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Mechanical Construction</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Reliability Solutions</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Rental Equipment</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Temperature Controls</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Payment_Bond_Required__c</picklist>
+        <values>
+            <fullName>No</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Yes</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Performance_Bond_Required__c</picklist>
+        <values>
+            <fullName>No</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Yes</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Price_Terms_Selection__c</picklist>
+        <values>
+            <fullName>BalCon Time and Material Estimate</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>BalCon Time and Material Not to Exceed %28NTE%29</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Balcon Fixed Price</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Balcon Fixed Price - Retainage</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Equipment Only Price Terms</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Fixed Price</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Heatmizer Pricing Terms</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Time and Material Estimate</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Time and Material Not to Exceed %28NTE%29</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Quote_Grouping_Status__c</picklist>
+        <values>
+            <fullName>Active Quote</fullName>
+            <default>true</default>
+        </values>
+        <values>
+            <fullName>Inactive Quote</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Require_Certificate_of_Insurance__c</picklist>
+        <values>
+            <fullName>No</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Yes</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Service_or_Job__c</picklist>
+        <values>
+            <fullName>Job Order</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Service Order</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Status</picklist>
+        <values>
+            <fullName>Accepted</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Approved</fullName>
+            <default>true</default>
+        </values>
+        <values>
+            <fullName>Denied</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Presented</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Terms__c</picklist>
+        <values>
+            <fullName>Air %26 Water Balancing</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Heatmizer</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Job Order With Retainage</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Job Order without Retainage</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Service Order</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+</RecordType>

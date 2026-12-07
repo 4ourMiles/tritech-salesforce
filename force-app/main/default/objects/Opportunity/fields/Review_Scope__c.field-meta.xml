@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Review_Scope__c</fullName>
+    <defaultValue>false</defaultValue>
+    <inlineHelpText>Inclusions, exclusions, customer support requirements.  This is where we remind them they agreed to provide a hole watch and a forklift to save a few bucks.</inlineHelpText>
+    <label>Review Scope</label>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

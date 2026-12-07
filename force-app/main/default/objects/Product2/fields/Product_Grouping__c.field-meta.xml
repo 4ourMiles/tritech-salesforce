@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Product_Grouping__c</fullName>
+    <label>Product Grouping</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>1 - Material Information</fullName>
+                <default>false</default>
+                <label>1 - Material Information</label>
+            </value>
+            <value>
+                <fullName>2 - Equipment Information</fullName>
+                <default>false</default>
+                <label>2 - Equipment Information</label>
+            </value>
+            <value>
+                <fullName>3 - Labor Division</fullName>
+                <default>false</default>
+                <label>3 - Labor Division</label>
+            </value>
+            <value>
+                <fullName>3 - Labor Regular Time</fullName>
+                <default>false</default>
+                <label>3 - Labor Regular Time</label>
+            </value>
+            <value>
+                <fullName>4 - Labor Overtime</fullName>
+                <default>false</default>
+                <label>4 - Labor Overtime</label>
+            </value>
+            <value>
+                <fullName>5 - Labor Double Time</fullName>
+                <default>false</default>
+                <label>5 - Labor Double Time</label>
+            </value>
+            <value>
+                <fullName>6 - Labor Management</fullName>
+                <default>false</default>
+                <label>6 - Labor Management</label>
+            </value>
+            <value>
+                <fullName>7 - Subcontractor Information</fullName>
+                <default>false</default>
+                <label>7 - Subcontractor Information</label>
+            </value>
+            <value>
+                <fullName>8 - Rental Information</fullName>
+                <default>false</default>
+                <label>8 - Rental Information</label>
+            </value>
+            <value>
+                <fullName>9 - Tool Charge Information</fullName>
+                <default>false</default>
+                <label>9 - Tool Charge Information</label>
+            </value>
+            <value>
+                <fullName>10 - Misc Costs Information</fullName>
+                <default>false</default>
+                <label>10 - Misc Costs Information</label>
+            </value>
+            <value>
+                <fullName>11 - Per Diem</fullName>
+                <default>false</default>
+                <label>11 - Per Diem</label>
+            </value>
+            <value>
+                <fullName>12 - Taxes</fullName>
+                <default>false</default>
+                <label>12 - Taxes</label>
+            </value>
+            <value>
+                <fullName>13 - Office</fullName>
+                <default>false</default>
+                <label>13 - Office</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

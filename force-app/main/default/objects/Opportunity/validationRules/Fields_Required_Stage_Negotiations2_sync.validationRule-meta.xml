@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Fields_Required_Stage_Negotiations2_sync</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(ISPICKVAL(StageName,&apos;Negotiation/Pending&apos;),
+   !ISPICKVAL(SyncedQuote.Status,&apos;Presented&apos;),
+   !ISPICKVAL(SyncedQuote.Status,&apos;Approved&apos;),
+!ISPICKVAL( SyncedQuote.Maintenance_Flow__c ,&apos;Presented&apos;),
+   !ISPICKVAL(SyncedQuote.Maintenance_Flow__c,&apos;Approved&apos;),
+   resyncing_opp__c = false,
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;
+)</errorConditionFormula>
+    <errorMessage>Before this Opportunity can be changed to &apos;Negotiation/Pending&apos; the synched Quote needs to be &apos;Presented&apos;</errorMessage>
+</ValidationRule>

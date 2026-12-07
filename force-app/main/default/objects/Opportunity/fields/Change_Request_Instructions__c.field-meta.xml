@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Change_Request_Instructions__c</fullName>
+    <defaultValue>&apos;Click {Save} to create a change request.&apos;</defaultValue>
+    <description>this should not be on any page layout.  it is used by the custom Action to direct the user to click the save button.</description>
+    <label>Change Request Instructions:</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>TextArea</type>
+</CustomField>

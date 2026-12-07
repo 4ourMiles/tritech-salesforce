@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Synced_Quote_is_required_at_stages</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(SyncedQuote.Id = null,
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+resyncing_opp__c = false,
+ OR(
+    ISPICKVAL(StageName ,&apos;Negotiation/Pending&apos;),
+    ISPICKVAL(StageName ,&apos;Reworking Proposal&apos;),
+    ISPICKVAL(StageName ,&apos;Closed Won&apos;),
+    ISPICKVAL(StageName ,&apos;Closed Completed&apos;)
+  )
+)</errorConditionFormula>
+    <errorDisplayField>StageName</errorDisplayField>
+    <errorMessage>Cannot move to/past Negotiation/Pending without a synced quote on the opportunity.</errorMessage>
+</ValidationRule>

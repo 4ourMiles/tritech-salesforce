@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebLink xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>JS_BalConPDF</fullName>
+    <availability>online</availability>
+    <description>Executing BalCon Job Scope PDF with Javascript to error if Opportunity &lt;&gt; Closed WOn</description>
+    <displayType>button</displayType>
+    <linkType>javascript</linkType>
+    <masterLabel>JS BalConPDF</masterLabel>
+    <openType>onClickJavaScript</openType>
+    <protected>false</protected>
+    <url>{!REQUIRESCRIPT(&quot;/soap/ajax/25.0/connection.js&quot;)}
+
+{!REQUIRESCRIPT(&quot;/soap/ajax/25.0/apex.js&quot;)}
+
+alert(&apos;Hello World&apos;);</url>
+</WebLink>

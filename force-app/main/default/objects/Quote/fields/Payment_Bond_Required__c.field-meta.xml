@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Payment_Bond_Required__c</fullName>
+    <inlineHelpText>Bid bonds are sometimes required for us to bid a project and it just shows that we are financially able to perform the work we are quoting.  This is provided by our Bonding company at No Charge to us.</inlineHelpText>
+    <label>Bid Bond Required</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetName>Yes_No_Values</valueSetName>
+    </valueSet>
+</CustomField>

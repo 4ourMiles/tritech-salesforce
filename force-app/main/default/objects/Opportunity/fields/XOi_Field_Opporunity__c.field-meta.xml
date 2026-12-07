@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>XOi_Field_Opporunity__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>If checked, this opportunity was created automatically by the XOi Opportunity Platform Event / Flow</description>
+    <label>XOi Field Opporunity</label>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

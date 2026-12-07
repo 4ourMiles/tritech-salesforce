@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_needed_for_owner_threshold__c</fullName>
+    <externalId>false</externalId>
+    <formula>IF(TotalPrice &gt;  Opportunity.Owner.Quoting_authority__c, &apos;Yes&apos;,&apos;No&apos;)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Approval needed for owner threshold</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Drop_Reasons__c</fullName>
+    <label>Drop Reasons</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>No response</fullName>
+                <default>false</default>
+                <label>No response</label>
+            </value>
+            <value>
+                <fullName>Too expensive</fullName>
+                <default>false</default>
+                <label>Too expensive</label>
+            </value>
+            <value>
+                <fullName>Isn’t what they were looking for.</fullName>
+                <default>false</default>
+                <label>Isn’t what they were looking for.</label>
+            </value>
+            <value>
+                <fullName>Other</fullName>
+                <default>false</default>
+                <label>Other</label>
+            </value>
+            <value>
+                <fullName>Disqualified by RMS</fullName>
+                <default>false</default>
+                <label>Disqualified by RMS</label>
+            </value>
+            <value>
+                <fullName>Ordered Parts</fullName>
+                <default>false</default>
+                <label>Ordered Parts</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

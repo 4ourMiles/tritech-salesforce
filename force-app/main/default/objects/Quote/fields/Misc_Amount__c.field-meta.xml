@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Misc_Amount__c</fullName>
+    <label>Misc Amount</label>
+    <summarizedField>QuoteLineItem.TotalPrice</summarizedField>
+    <summaryFilterItems>
+        <field>QuoteLineItem.Product_Family__c</field>
+        <operation>equals</operation>
+        <value>Misc</value>
+    </summaryFilterItems>
+    <summaryForeignKey>QuoteLineItem.QuoteId</summaryForeignKey>
+    <summaryOperation>sum</summaryOperation>
+    <trackHistory>false</trackHistory>
+    <type>Summary</type>
+</CustomField>

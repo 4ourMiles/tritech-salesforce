@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>HeatmizerAddress__c</fullName>
+    <defaultValue>&quot;Heatmizer&quot;+BR()+
+&quot;3100 Nebraska Ave&quot;+BR()+
+&quot;Council Bluffs, Iowa 51501&quot;</defaultValue>
+    <label>HeatmizerAddress</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>TextArea</type>
+</CustomField>

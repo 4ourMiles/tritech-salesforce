@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Account_for_Filter__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Do NOT remove this field from the page layout.  it is populated by a workflow or trigger and is used to filter the contact lookup.  For lighting, it must be on the page.  This also determines some things on the quote document ans is used if there are multiple Accounts Quoting the same work.</description>
+    <inlineHelpText>This may be different from the account related to the Opportunity if there are multiple Accounts Quoting the same work.</inlineHelpText>
+    <label>Quote Account</label>
+    <referenceTo>Account</referenceTo>
+    <relationshipLabel>Quotes</relationshipLabel>
+    <relationshipName>Quotes</relationshipName>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Lookup</type>
+</CustomField>

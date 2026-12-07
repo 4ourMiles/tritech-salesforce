@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>OppFields_Before_changing_to_Presented</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+Opportunity.RecordType.DeveloperName &lt;&gt; &apos;Balcon_Lab_Safety&apos;,
+Opportunity.RecordType.DeveloperName &lt;&gt;&apos;Balcon_Air_Water&apos;,
+Opportunity.RecordType.DeveloperName &lt;&gt;&apos;Maintenance_Agreements&apos;,
+OR(ISPICKVAL(Status ,&apos;Presented&apos;),
+   ISPICKVAL(Status ,&apos;Accepted&apos;),
+   ISPICKVAL(Status ,&apos;Denied&apos;)),
+OR(TEXT( Opportunity.Competing_for_Work__c )=&apos;&apos;,
+   Opportunity.Pain_Points__c=null)
+)</errorConditionFormula>
+    <errorMessage>The following fields are required on the parent Opportunity before moving from the &apos;Building Proposal&apos; stage: (Competing for Work, Pain Points).  When presenting the Quote the Opportunity stage is changed to &apos;Negotiation/Pending&apos;.</errorMessage>
+</ValidationRule>

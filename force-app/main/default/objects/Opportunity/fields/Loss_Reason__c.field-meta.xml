@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Loss_Reason__c</fullName>
+    <label>Loss Reason</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Competition (Relationship)</fullName>
+                <default>false</default>
+                <label>Competition (Relationship)</label>
+            </value>
+            <value>
+                <fullName>Competition (Price)</fullName>
+                <default>false</default>
+                <label>Competition (Price)</label>
+            </value>
+            <value>
+                <fullName>Competition (Scope of Work)</fullName>
+                <default>false</default>
+                <label>Competition (Scope of Work)</label>
+            </value>
+            <value>
+                <fullName>Competition (Late Submission)</fullName>
+                <default>false</default>
+                <label>Competition (Late Submission)</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

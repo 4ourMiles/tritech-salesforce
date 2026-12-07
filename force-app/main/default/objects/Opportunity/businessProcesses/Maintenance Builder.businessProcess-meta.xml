@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BusinessProcess xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Maintenance Builder</fullName>
+    <isActive>true</isActive>
+    <values>
+        <fullName>Building Proposal</fullName>
+        <default>false</default>
+    </values>
+    <values>
+        <fullName>Closed Budget</fullName>
+        <default>false</default>
+    </values>
+    <values>
+        <fullName>Closed Drop</fullName>
+        <default>false</default>
+    </values>
+    <values>
+        <fullName>Closed Lost%28to a competitor%29</fullName>
+        <default>false</default>
+    </values>
+    <values>
+        <fullName>Closed Won</fullName>
+        <default>false</default>
+    </values>
+    <values>
+        <fullName>Negotiation%2FPending</fullName>
+        <default>false</default>
+    </values>
+    <values>
+        <fullName>Qualification</fullName>
+        <default>false</default>
+    </values>
+</BusinessProcess>

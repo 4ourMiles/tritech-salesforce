@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Terms__c</fullName>
+    <label>Terms</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <controllingField>Opportunity_Record_Type_PL__c</controllingField>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Job Order With Retainage</fullName>
+                <default>false</default>
+                <label>Job Order With Retainage</label>
+            </value>
+            <value>
+                <fullName>Job Order without Retainage</fullName>
+                <default>false</default>
+                <label>Job Order without Retainage</label>
+            </value>
+            <value>
+                <fullName>Service Order</fullName>
+                <default>false</default>
+                <label>Service Order</label>
+            </value>
+            <value>
+                <fullName>Heatmizer</fullName>
+                <default>false</default>
+                <label>Heatmizer</label>
+            </value>
+            <value>
+                <fullName>Air &amp; Water Balancing</fullName>
+                <default>false</default>
+                <label>Air &amp; Water Balancing</label>
+            </value>
+        </valueSetDefinition>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Lab Safety</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Job Order With Retainage</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Lab Safety</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Job Order without Retainage</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Lab Safety</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Service Order</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Heatmizer</controllingFieldValue>
+            <valueName>Heatmizer</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Air &amp; Water</controllingFieldValue>
+            <valueName>Air &amp; Water Balancing</valueName>
+        </valueSettings>
+    </valueSet>
+</CustomField>

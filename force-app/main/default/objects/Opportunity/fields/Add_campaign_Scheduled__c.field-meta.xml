@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Add_campaign_Scheduled__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Add to marketing campaign for Customer Scheduled Projects</description>
+    <inlineHelpText>Add to marketing campaign for Customer Scheduled Projects</inlineHelpText>
+    <label>Add to Marketing Campaign</label>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

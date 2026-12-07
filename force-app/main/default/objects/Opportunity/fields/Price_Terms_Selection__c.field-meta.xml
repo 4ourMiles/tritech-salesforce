@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Price_Terms_Selection__c</fullName>
+    <label>Price Terms Selection</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Fixed Price</fullName>
+                <default>false</default>
+                <label>Fixed Price</label>
+            </value>
+            <value>
+                <fullName>Time and Material Estimate</fullName>
+                <default>false</default>
+                <label>Time and Material Estimate</label>
+            </value>
+            <value>
+                <fullName>Time and Material Not to Exceed (NTE)</fullName>
+                <default>false</default>
+                <label>Time and Material Not to Exceed (NTE)</label>
+            </value>
+            <value>
+                <fullName>Heatmizer Pricing Terms</fullName>
+                <default>false</default>
+                <label>Heatmizer Pricing Terms</label>
+            </value>
+            <value>
+                <fullName>Balcon Fixed Price</fullName>
+                <default>false</default>
+                <label>Balcon Fixed Price</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

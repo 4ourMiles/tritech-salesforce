@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lost_To_Competitor_Notes__c</fullName>
+    <description>Area for additional notes on why the opp was lost.</description>
+    <inlineHelpText>Area for additional notes on why the opp was lost.</inlineHelpText>
+    <label>Lost To Competitor Notes</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>TextArea</type>
+</CustomField>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Maintenance_Builder_V2__c</fullName>
+    <externalId>false</externalId>
+    <formula>HYPERLINK(&quot;https://maintenance-builder-v2-production.up.railway.app/launch/&quot;
+&amp; CASESAFEID(  OpportunityId  )
+&amp; &quot;/&quot;
+&amp; CASESAFEID(Account_for_Filter__c )
+,&quot;View Opp in MB&quot;)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Maintenance Builder V2</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

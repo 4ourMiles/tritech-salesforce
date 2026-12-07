@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Contract_Expiration_Date_Required</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND( 
+ISPICKVAL(Contract_PM_Customer__c, &quot;Yes&quot;),   ISBLANK(Contract_Expiration_Date__c))</errorConditionFormula>
+    <errorDisplayField>Contract_Expiration_Date__c</errorDisplayField>
+    <errorMessage>Enter Contract Expiration Date</errorMessage>
+</ValidationRule>

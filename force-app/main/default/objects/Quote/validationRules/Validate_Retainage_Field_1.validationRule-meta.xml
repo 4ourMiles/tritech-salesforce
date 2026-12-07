@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Validate_Retainage_Field_1</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+ISPICKVAL(  Service_or_Job__c , &apos;Job Order&apos;),
+ ISPICKVAL(Terms__c, &apos;Job Order With Retainage&apos;),
+  OR( Retainage__c = 0 , ISBLANK(Retainage__c)),
+OR(
+ISPICKVAL(Status, &apos;Validate&apos;),
+   ISPICKVAL(Status, &apos;In Review&apos;),
+   ISPICKVAL(Status, &apos;Approved&apos;),
+   ISPICKVAL(Status, &apos;Accepted&apos;)
+) 
+
+)</errorConditionFormula>
+    <errorDisplayField>Retainage__c</errorDisplayField>
+    <errorMessage>Please enter a retainage %</errorMessage>
+</ValidationRule>

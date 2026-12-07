@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Completed_Maintenance_Builder_Steps__c</fullName>
+    <defaultValue>false</defaultValue>
+    <inlineHelpText>If there is a signed agreement and completed scheduled hours in Maintenance Builder, this box will be checked.</inlineHelpText>
+    <label>Completed Maintenance Builder Steps</label>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

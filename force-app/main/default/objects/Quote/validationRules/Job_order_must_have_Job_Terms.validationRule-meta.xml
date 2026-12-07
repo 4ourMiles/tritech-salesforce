@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Job_order_must_have_Job_Terms</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND( 
+    ISPICKVAL(Service_or_Job__c ,&apos;Job Order&apos;),
+    !ISPICKVAL(Terms__c,&apos;Job Order With Retainage&apos;),
+    !ISPICKVAL(Terms__c,&apos;Job Order without Retainage&apos;),
+    !ISPICKVAL( Opportunity_Record_Type_PL__c,&apos;Balcon Air &amp; Water&apos;),
+    !ISPICKVAL(Opportunity_Record_Type_PL__c ,&apos;Balcon Lab Safety&apos;),
+  !ISPICKVAL(Opportunity_Record_Type_PL__c ,&apos;Heatmizer&apos;)
+    )</errorConditionFormula>
+    <errorMessage>You must use Job order Terms if Job Order is selected.</errorMessage>
+</ValidationRule>

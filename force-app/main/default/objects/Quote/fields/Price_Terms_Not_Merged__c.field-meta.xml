@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Price_Terms_Not_Merged__c</fullName>
+    <inlineHelpText>this field populated by the RTF Populate settings. There may be merge fields that will be populated with values and put into the &apos;Price Terms&apos; field</inlineHelpText>
+    <label>Price Terms Not Merged</label>
+    <length>32768</length>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Html</type>
+    <visibleLines>25</visibleLines>
+</CustomField>

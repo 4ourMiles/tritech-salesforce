@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Change_Request_must_be_a_Job_Order</fullName>
+    <active>true</active>
+    <description>if parent opportunity  is not blank assume this is a change request.  if in the future this changes maybe check the opp name for &quot;Change Request:&quot;</description>
+    <errorConditionFormula>AND(!ISBLANK(Opportunity.Parent_Opportunity__c ),
+ISPICKVAL(Service_or_Job__c,&apos;Service Order&apos;))</errorConditionFormula>
+    <errorDisplayField>Service_or_Job__c</errorDisplayField>
+    <errorMessage>Change orders must be a Job Order not a Service Order.</errorMessage>
+</ValidationRule>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Use_Tax_Exempt__c</fullName>
+    <defaultValue>false</defaultValue>
+    <inlineHelpText>contact Nicole Howard for tax clarifications</inlineHelpText>
+    <label>Use Tax Exempt</label>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

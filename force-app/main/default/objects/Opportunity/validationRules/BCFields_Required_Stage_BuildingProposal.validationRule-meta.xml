@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>BCFields_Required_Stage_BuildingProposal</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+  OR(RecordType.DeveloperName = &apos;Balcon_Air_Water&apos;,
+     RecordType.DeveloperName = &apos;Balcon_Lab_Safety&apos;),
+  OR(ISPICKVAL(StageName,&apos;Negotiation/Pending&apos;),
+     ISPICKVAL(StageName,&apos;Reworking Proposal&apos;),
+     ISPICKVAL(StageName,&apos;Closed Won&apos;),
+     ISPICKVAL(StageName,&apos;Closed Completed&apos;)),
+  OR(TEXT(Competing_for_Work__c)=&apos;&apos;,
+     TEXT( Are_Submittals_Required__c )=&apos;&apos;,
+     TEXT(  Building_Project_Orientation_Required__c )=&apos;&apos;,
+     TEXT( Is_a_Background_Check_Required__c )=&apos;&apos;
+     )
+)</errorConditionFormula>
+    <errorMessage>The following fields are required to move from the Building Proposal stage: (Competing for Work, Submittals Required, Building/Project Orientation, and Background Check) (BC Validation)</errorMessage>
+</ValidationRule>

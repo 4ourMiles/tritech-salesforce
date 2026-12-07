@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Labor_Product_Family__c</fullName>
+    <description>Used to help labor product reporting and displaying a sum of service division hours</description>
+    <inlineHelpText>Used to help labor product reporting and displaying a sum of service division hours</inlineHelpText>
+    <label>Labor Product Family</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>BalCon - Air and Water Balancing</fullName>
+                <default>false</default>
+                <label>BalCon - Air and Water Balancing</label>
+            </value>
+            <value>
+                <fullName>BalCon - Lab Safety</fullName>
+                <default>false</default>
+                <label>BalCon - Lab Safety</label>
+            </value>
+            <value>
+                <fullName>Burner Services</fullName>
+                <default>false</default>
+                <label>Burner Services</label>
+            </value>
+            <value>
+                <fullName>Code Services</fullName>
+                <default>false</default>
+                <label>Code Services</label>
+            </value>
+            <value>
+                <fullName>HVAC Services</fullName>
+                <default>false</default>
+                <label>HVAC Services</label>
+            </value>
+            <value>
+                <fullName>Industrial Air Services</fullName>
+                <default>false</default>
+                <label>Industrial Air Services</label>
+            </value>
+            <value>
+                <fullName>Mechanical Construction</fullName>
+                <default>false</default>
+                <label>Mechanical Construction</label>
+            </value>
+            <value>
+                <fullName>Non-Code Mechanical Services</fullName>
+                <default>false</default>
+                <label>Non-Code Mechanical Services</label>
+            </value>
+            <value>
+                <fullName>Reliability Solutions</fullName>
+                <default>false</default>
+                <label>Reliability Solutions</label>
+            </value>
+            <value>
+                <fullName>Sheetmetal Services</fullName>
+                <default>false</default>
+                <label>Sheetmetal Services</label>
+            </value>
+            <value>
+                <fullName>Technical Burner and Chiller Services</fullName>
+                <default>false</default>
+                <label>Technical Burner and Chiller Services</label>
+            </value>
+            <value>
+                <fullName>Temperature Control Services</fullName>
+                <default>false</default>
+                <label>Temperature Control Services</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

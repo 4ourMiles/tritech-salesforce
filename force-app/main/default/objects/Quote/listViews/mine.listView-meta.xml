@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>mine</fullName>
+    <columns>QUOTE.NAME</columns>
+    <columns>OPPORTUNITY.NAME</columns>
+    <columns>Account_for_Filter__c</columns>
+    <columns>QUOTE.ISSYNCING</columns>
+    <columns>Quote_Total__c</columns>
+    <columns>LastModifiedBy</columns>
+    <filterScope>Mine</filterScope>
+    <label>My Quotes</label>
+</ListView>

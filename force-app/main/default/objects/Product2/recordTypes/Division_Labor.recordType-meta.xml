@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RecordType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Division_Labor</fullName>
+    <active>true</active>
+    <description>Hours entered using this product will be split based on Type of Days</description>
+    <label>Division Labor</label>
+    <picklistValues>
+        <picklist>Equipment_Type_Category__c</picklist>
+        <values>
+            <fullName>Air System Labor</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Hydronic Systems Labor</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Lab Safety Labor</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Family</picklist>
+        <values>
+            <fullName>Equipment</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Labor</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Material</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Misc</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>None</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Rental</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Subcontractor</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Labor_Product_Family__c</picklist>
+        <values>
+            <fullName>BalCon - Air and Water Balancing</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>BalCon - Lab Safety</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Burner Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Code Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>HVAC Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Industrial Air Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Mechanical Construction</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Non-Code Mechanical Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Reliability Solutions</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Sheetmetal Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Technical Burner and Chiller Services</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Temperature Control Services</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Product_Grouping__c</picklist>
+        <values>
+            <fullName>1 - Material Information</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>10 - Misc Costs Information</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>11 - Per Diem</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>12 - Taxes</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>13 - Office</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>2 - Equipment Information</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>3 - Labor Division</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>3 - Labor Regular Time</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>4 - Labor Overtime</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>5 - Labor Double Time</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>6 - Labor Management</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>7 - Subcontractor Information</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>8 - Rental Information</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>9 - Tool Charge Information</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>QuantityUnitOfMeasure</picklist>
+        <values>
+            <fullName>Each</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+</RecordType>

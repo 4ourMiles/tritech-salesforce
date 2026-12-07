@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Proposal__c</fullName>
+    <defaultValue>&apos;Rasmussen Mechanical Services is pleased to quote the following scope of work during normal working conditions unless specified otherwise in the scope below.&apos;</defaultValue>
+    <inlineHelpText>Only applicable to Rasmussen type quotes.  Will be printed on the quote document.</inlineHelpText>
+    <label>Proposal</label>
+    <length>32768</length>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>LongTextArea</type>
+    <visibleLines>3</visibleLines>
+</CustomField>

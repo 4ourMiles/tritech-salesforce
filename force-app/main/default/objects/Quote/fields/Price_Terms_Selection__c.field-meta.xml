@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Price_Terms_Selection__c</fullName>
+    <defaultValue>IF($RecordType.DeveloperName = &apos;Heatmizer&apos;,&apos;Heatmizer Pricing Terms&apos;, null)</defaultValue>
+    <label>Price Terms Selection</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <controllingField>Opportunity_Record_Type_PL__c</controllingField>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Balcon Fixed Price</fullName>
+                <default>false</default>
+                <label>Balcon Fixed Price</label>
+            </value>
+            <value>
+                <fullName>Balcon Fixed Price - Retainage</fullName>
+                <default>false</default>
+                <label>Balcon Fixed Price - Retainage</label>
+            </value>
+            <value>
+                <fullName>BalCon Time and Material Estimate</fullName>
+                <default>false</default>
+                <label>BalCon Time and Material Estimate</label>
+            </value>
+            <value>
+                <fullName>BalCon Time and Material Not to Exceed (NTE)</fullName>
+                <default>false</default>
+                <label>BalCon Time and Material Not to Exceed (NTE)</label>
+            </value>
+            <value>
+                <fullName>Equipment Only Price Terms</fullName>
+                <default>false</default>
+                <label>Equipment Only Price Terms</label>
+            </value>
+            <value>
+                <fullName>Fixed Price</fullName>
+                <default>false</default>
+                <label>Fixed Price</label>
+            </value>
+            <value>
+                <fullName>Heatmizer Pricing Terms</fullName>
+                <default>false</default>
+                <label>Heatmizer Pricing Terms</label>
+            </value>
+            <value>
+                <fullName>Time and Material Estimate</fullName>
+                <default>false</default>
+                <label>Time and Material Estimate</label>
+            </value>
+            <value>
+                <fullName>Time and Material Not to Exceed (NTE)</fullName>
+                <default>false</default>
+                <label>Time and Material Not to Exceed (NTE)</label>
+            </value>
+        </valueSetDefinition>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Equipment Only Price Terms</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Fixed Price</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Time and Material Estimate</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Rental Equipment</controllingFieldValue>
+            <controllingFieldValue>Temperature Controls</controllingFieldValue>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Boiler Repair (Code Services)</controllingFieldValue>
+            <controllingFieldValue>Burner Services</controllingFieldValue>
+            <controllingFieldValue>HVAC Services</controllingFieldValue>
+            <controllingFieldValue>Industrial Air Services</controllingFieldValue>
+            <controllingFieldValue>Maintenance Agreements</controllingFieldValue>
+            <controllingFieldValue>Mechanical Construction</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Time and Material Not to Exceed (NTE)</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Air &amp; Water</controllingFieldValue>
+            <controllingFieldValue>Balcon Lab Safety</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>Balcon Fixed Price</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Air &amp; Water</controllingFieldValue>
+            <controllingFieldValue>Balcon Lab Safety</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>BalCon Time and Material Estimate</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Balcon Air &amp; Water</controllingFieldValue>
+            <controllingFieldValue>Balcon Lab Safety</controllingFieldValue>
+            <controllingFieldValue>Reliability Solutions</controllingFieldValue>
+            <valueName>BalCon Time and Material Not to Exceed (NTE)</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>None</controllingFieldValue>
+            <controllingFieldValue>Heatmizer</controllingFieldValue>
+            <valueName>Heatmizer Pricing Terms</valueName>
+        </valueSettings>
+    </valueSet>
+</CustomField>

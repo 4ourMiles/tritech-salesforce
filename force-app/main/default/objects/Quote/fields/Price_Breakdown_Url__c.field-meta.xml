@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Price_Breakdown_Url__c</fullName>
+    <externalId>false</externalId>
+    <formula>HYPERLINK(&quot;https://meridian-rms.herokuapp.com/admin/maintenance-builder/opportunity/&quot;
+&amp;   CASESAFEID(Opportunity.Id)  
+&amp;&quot;/profile/&quot;
+&amp;  CASESAFEID( Account_for_Filter__c ) &amp; &quot;/quote-breakdown&quot;
+,&quot;View Pricing Data&quot;)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Price Breakdown Url</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

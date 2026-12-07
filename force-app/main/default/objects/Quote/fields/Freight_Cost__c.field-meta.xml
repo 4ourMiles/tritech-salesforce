@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Freight_Cost__c</fullName>
+    <label>Freight Cost</label>
+    <summarizedField>QuoteLineItem.Total_Costs__c</summarizedField>
+    <summaryFilterItems>
+        <field>QuoteLineItem.Job_Order_Category__c</field>
+        <operation>equals</operation>
+        <value>Freight</value>
+    </summaryFilterItems>
+    <summaryForeignKey>QuoteLineItem.QuoteId</summaryForeignKey>
+    <summaryOperation>sum</summaryOperation>
+    <trackHistory>false</trackHistory>
+    <type>Summary</type>
+</CustomField>

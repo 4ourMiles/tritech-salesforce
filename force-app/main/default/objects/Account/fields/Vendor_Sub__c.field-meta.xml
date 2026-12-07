@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Vendor_Sub__c</fullName>
+    <label>Vendor Sub Type</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <controllingField>Vendor_type__c</controllingField>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Piping / Fittings Distributor</fullName>
+                <default>false</default>
+                <label>Piping / Fittings Distributor</label>
+            </value>
+            <value>
+                <fullName>Equipment Distributor</fullName>
+                <default>false</default>
+                <label>Equipment Distributor</label>
+            </value>
+            <value>
+                <fullName>Electrical</fullName>
+                <default>false</default>
+                <label>Electrical</label>
+            </value>
+            <value>
+                <fullName>General Contractor</fullName>
+                <default>false</default>
+                <label>General Contractor</label>
+            </value>
+            <value>
+                <fullName>Fire Protection</fullName>
+                <default>false</default>
+                <label>Fire Protection</label>
+            </value>
+            <value>
+                <fullName>Insulator</fullName>
+                <default>false</default>
+                <label>Insulator</label>
+            </value>
+        </valueSetDefinition>
+        <valueSettings>
+            <controllingFieldValue>Distributor</controllingFieldValue>
+            <valueName>Piping / Fittings Distributor</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Distributor</controllingFieldValue>
+            <valueName>Equipment Distributor</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Subcontractor</controllingFieldValue>
+            <valueName>Electrical</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Subcontractor</controllingFieldValue>
+            <valueName>General Contractor</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Subcontractor</controllingFieldValue>
+            <valueName>Fire Protection</valueName>
+        </valueSettings>
+        <valueSettings>
+            <controllingFieldValue>Subcontractor</controllingFieldValue>
+            <valueName>Insulator</valueName>
+        </valueSettings>
+    </valueSet>
+</CustomField>

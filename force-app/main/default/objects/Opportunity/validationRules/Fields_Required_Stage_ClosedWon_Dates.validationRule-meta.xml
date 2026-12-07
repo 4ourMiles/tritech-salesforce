@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Fields_Required_Stage_ClosedWon_Dates</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+RecordType.DeveloperName &lt;&gt; &apos;Maintenance_Agreements&apos;,
+OR(ISPICKVAL(StageName,&apos;Closed Won&apos;),
+ISPICKVAL(StageName,&apos;Closed Completed&apos;)
+),
+OR(ISBLANK(Anticipated_Start_Date__c),
+ISBLANK(Projected_Completion_Date__c )
+)
+)</errorConditionFormula>
+    <errorMessage>Before this Opportunity can be changed to Closed Won the &apos;Anticipated Start Date&apos; and &apos;Projected Completion Date&apos;  need to be entered.</errorMessage>
+</ValidationRule>

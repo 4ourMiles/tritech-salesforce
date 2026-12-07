@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>physical_Required_Stage_Qualification</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+  OR(ISPICKVAL(StageName,&apos;Building Proposal&apos;),
+     ISPICKVAL(StageName,&apos;Negotiation/Pending&apos;),
+     ISPICKVAL(StageName,&apos;Reworking Proposal&apos;),
+     ISPICKVAL(StageName,&apos;Closed Won&apos;),
+     ISPICKVAL(StageName,&apos;Closed Completed&apos;)),
+  OR(
+     ISNULL(Account.ShippingCity),
+     ISPICKVAL(Account.ShippingCountryCode,&apos;&apos;),
+     ISPICKVAL(Account.ShippingStateCode,&apos;&apos;),
+     ISNULL(Account.ShippingStreet),
+     ISNULL(Account.ShippingPostalCode))
+)</errorConditionFormula>
+    <errorMessage>The Account needs to have a complete physical address to move from the Qualification stage.</errorMessage>
+</ValidationRule>

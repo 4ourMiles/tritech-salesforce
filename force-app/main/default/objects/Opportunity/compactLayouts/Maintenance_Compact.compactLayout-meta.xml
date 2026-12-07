@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CompactLayout xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Maintenance_Compact</fullName>
+    <fields>Name</fields>
+    <fields>AccountId</fields>
+    <fields>Amount</fields>
+    <fields>Maintenance_Builder_Url__c</fields>
+    <fields>OwnerId</fields>
+    <label>Maintenance Compact</label>
+</CompactLayout>

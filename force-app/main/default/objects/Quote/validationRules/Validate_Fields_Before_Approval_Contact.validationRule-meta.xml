@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Validate_Fields_Before_Approval_Contact</fullName>
+    <active>true</active>
+    <errorConditionFormula>And( 
+ ISBLANK( ContactId ), 
+ OR(ISPICKVAL(Status, &apos;Validate&apos;), 
+    ISPICKVAL(Status, &apos;In Review&apos;), 
+    ISPICKVAL(Status, &apos;Approved&apos;) 
+ ) 
+)</errorConditionFormula>
+    <errorDisplayField>ContactId</errorDisplayField>
+    <errorMessage>Please enter the Contact you are preparing this Quote for</errorMessage>
+</ValidationRule>

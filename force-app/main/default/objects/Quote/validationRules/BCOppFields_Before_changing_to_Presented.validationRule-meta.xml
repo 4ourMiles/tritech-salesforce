@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>BCOppFields_Before_changing_to_Presented</fullName>
+    <active>true</active>
+    <description>BalCon Validation Rule</description>
+    <errorConditionFormula>AND(
+OR(Opportunity.RecordType.DeveloperName = &apos;Balcon_Lab_Safety&apos;,
+   Opportunity.RecordType.DeveloperName = &apos;Balcon_Air_Water&apos;),
+OR(ISPICKVAL(Status ,&apos;Presented&apos;),
+   ISPICKVAL(Status ,&apos;Accepted&apos;),
+   ISPICKVAL(Status ,&apos;Denied&apos;)),
+OR(TEXT(Opportunity.Competing_for_Work__c)=&apos;&apos;,
+     TEXT( Opportunity.Are_Submittals_Required__c )=&apos;&apos;,
+     TEXT(  Opportunity.Building_Project_Orientation_Required__c )=&apos;&apos;,
+     TEXT( Opportunity.Is_a_Background_Check_Required__c )=&apos;&apos;
+     )
+)</errorConditionFormula>
+    <errorMessage>The following fields are required on the parent Opportunity before moving from the &apos;Building Proposal&apos; stage: (Competing for Work, Submittal, Orientation, and Background Requirements).  Before presenting the Quote.</errorMessage>
+</ValidationRule>

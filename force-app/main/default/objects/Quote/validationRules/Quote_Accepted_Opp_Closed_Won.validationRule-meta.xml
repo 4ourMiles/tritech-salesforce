@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Quote_Accepted_Opp_Closed_Won</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND( ISPICKVAL(Status,&apos;Accepted&apos;),
+!ISPICKVAL(Opportunity.StageName,&apos;Closed Won&apos;))</errorConditionFormula>
+    <errorMessage>The Quote cannot be accepted unless the Opportunity is Closed Won.</errorMessage>
+</ValidationRule>

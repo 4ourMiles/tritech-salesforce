@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Validate_Fields_Before_Approval_5</fullName>
+    <active>false</active>
+    <errorConditionFormula>And( Account_for_Filter__r.This_Account_has_Negotiated_Rates__c = True,
+ ISBLANK(Negotiated_Hourly_Rate__c),
+OR(ISPICKVAL(Price_Terms_Selection__c,&apos;Time and Material Estimate&apos;),
+   ISPICKVAL(Price_Terms_Selection__c,&apos;Time and Material Not to Exceed (NTE)&apos;)),
+OR(ISPICKVAL(Status, &apos;Validate&apos;),
+   ISPICKVAL(Status, &apos;In Review&apos;),
+   ISPICKVAL(Status, &apos;Approved&apos;)
+)
+)</errorConditionFormula>
+    <errorMessage>This account does not have negotiated time and material rates. Please use standard labor rates (make no changes to labor margin) or contact John Loffswold (ext 222) for additional instructions.</errorMessage>
+</ValidationRule>

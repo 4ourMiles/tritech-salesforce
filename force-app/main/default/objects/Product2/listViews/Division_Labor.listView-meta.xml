@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Division_Labor</fullName>
+    <columns>PRODUCT2.NAME</columns>
+    <columns>Product_Grouping__c</columns>
+    <columns>Minimum_Price__c</columns>
+    <columns>RegularTime__c</columns>
+    <columns>Overtime__c</columns>
+    <columns>DoubleTime__c</columns>
+    <columns>Default_Margin__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>PRODUCT2.RECORD_TYPE</field>
+        <operation>equals</operation>
+        <value>Product2.Division_Labor</value>
+    </filters>
+    <label>Division Labor</label>
+</ListView>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Validate_Retainage_Field_2</fullName>
+    <active>true</active>
+    <errorConditionFormula>AND(
+ISPICKVAL(  Service_or_Job__c , &apos;Job Order&apos;),
+ Retainage__c &gt; 0,
+
+NOT(ISPICKVAL(Terms__c, &apos;Job Order With Retainage&apos;)),
+  
+OR(
+ISPICKVAL(Status, &apos;Validate&apos;),
+   ISPICKVAL(Status, &apos;In Review&apos;),
+   ISPICKVAL(Status, &apos;Approved&apos;),
+   ISPICKVAL(Status, &apos;Accepted&apos;)
+) 
+
+)</errorConditionFormula>
+    <errorMessage>Please change terms to Job Order WITH Retainage, if retainaged is required on this project.</errorMessage>
+</ValidationRule>

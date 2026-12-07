@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Denied_in_wrong_stage</fullName>
+    <active>false</active>
+    <errorConditionFormula>AND(ISPICKVAL(Status,&apos;Denied&apos;),
+!ISPICKVAL( Opportunity.StageName,&apos;Closed Lost(to a competitor)&apos;),
+!ISPICKVAL( Opportunity.StageName,&apos;Closed Drop&apos;) ,
+!ISPICKVAL( Opportunity.StageName,&apos;Closed Budget&apos;) 
+)</errorConditionFormula>
+    <errorMessage>A quote cannot be &apos;denied&apos; unless the Opportunity is Closed Lost , Closed Drop or Closed Budget.  After a quote is &apos;Presented&apos; the stages are changed from the Opportunity.  If the Opportunity is &apos;Closed Won&apos;, leave this in the Accepted stage</errorMessage>
+</ValidationRule>
