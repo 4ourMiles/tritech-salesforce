@@ -8,6 +8,7 @@ public with sharing class QuoteLineItemTriggerTest {
     static testMethod void OPInsertion(){
         
         Account objAcc=TestUtility.createAccount();
+        objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
         insert objAcc;
         
         list<Opportunity> lstOpp=TestUtility.opportunityCreation();

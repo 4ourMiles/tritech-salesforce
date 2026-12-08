@@ -25,6 +25,7 @@ public class QuoteTriggerHandlerTest {
         
         
         Account objAcc=TestUtility.createAccount();
+        objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
         objAcc.Contract_PM_Customer__c = 'Yes';
         objAcc.ShippingPostalCode = 'testzA2';
         objAcc.Location_from_Zip__c  = loc2.Id;

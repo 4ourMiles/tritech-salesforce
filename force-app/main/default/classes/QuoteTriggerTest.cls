@@ -86,6 +86,7 @@ private class QuoteTriggerTest {
 
 
         Account objAcc=TestUtility.createAccount();
+        objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
         insert objAcc;
         
         Contact obCon = TestUtility.createContact();
@@ -109,6 +110,7 @@ private class QuoteTriggerTest {
         lstQuote[0].Price_Terms_Selection__c = 'testing';
         lstQuote[0].Status = 'Draft';
         lstQuote[0].ContactId = obCon.id;
+        lstQuote[0].Davis_Bacon_Rates_Required__c = 'No'; // required before approval by a validation rule
         insert lstQuote[0];
                 
         RecursivePrevent.quoteBUFirst = true;        
@@ -128,6 +130,7 @@ private class QuoteTriggerTest {
         lstQuote2[0].Price_Terms_Selection__c = 'testing';
         lstQuote2[0].Status = 'Draft';
         lstQuote2[0].ContactId = obCon.id;
+        lstQuote2[0].Davis_Bacon_Rates_Required__c = 'No'; // required before approval by a validation rule
         insert lstQuote2[0];
         lstOpp[0].SyncedQuoteId = lstQuote2[0].id; 
 		update lstOpp[0];
@@ -145,6 +148,7 @@ private class QuoteTriggerTest {
     static testMethod void myUnitTest2() {
     	        // TO DO: implement unit test
                 Account objAcc=TestUtility.createAccount();
+                objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
         insert objAcc;
         
         list<Product2> lstProd=TestUtility.productCreattion();

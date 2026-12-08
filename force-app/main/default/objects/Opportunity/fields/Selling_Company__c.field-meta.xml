@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Selling_Company__c</fullName>
+    <description>Which business owns this opportunity, worked out from the opportunity record type. Workbook item A1.</description>
+    <externalId>false</externalId>
+    <formula>CASE(RecordType.DeveloperName,
+  &quot;Balcon_Air_Water&quot;, &quot;BalCon&quot;,
+  &quot;Balcon_Lab_Safety&quot;, &quot;BalCon&quot;,
+  &quot;Heatmizer&quot;, &quot;Heatmizer&quot;,
+  &quot;Tri_Tech_Sales&quot;, &quot;Tri-Tech Sales&quot;,
+  &quot;Rasmussen Mechanical&quot;)</formula>
+    <inlineHelpText>The business that owns this deal. Set automatically from the opportunity record type.</inlineHelpText>
+    <label>Selling Company</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

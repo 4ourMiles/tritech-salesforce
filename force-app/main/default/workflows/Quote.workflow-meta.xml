@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workflow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <alerts>
+        <fullName>Awarded_Maintenance_Agreemen</fullName>
+        <ccEmails>nick.smith@rasmech.com</ccEmails>
+        <description>Awarded Maintenance Agreemen</description>
+        <protected>false</protected>
+        <recipients>
+            <type>owner</type>
+        </recipients>
+        <recipients>
+            <recipient>thaddeus.warner@rasmech.com</recipient>
+            <type>user</type>
+        </recipients>
+        <recipients>
+            <field>Dispatcher__c</field>
+            <type>userLookup</type>
+        </recipients>
+        <recipients>
+            <field>Proposal_Dispatcher__c</field>
+            <type>userLookup</type>
+        </recipients>
+        <senderType>CurrentUser</senderType>
+        <template>unfiled$public/Awarded_Maintenance_Template</template>
+    </alerts>
+    <alerts>
+        <fullName>Job_Order_Dispatcher_report</fullName>
+        <ccEmails>Nick.Smith@rasmech.com;</ccEmails>
+        <description>Job Order Dispatcher report</description>
+        <protected>false</protected>
+        <recipients>
+            <recipient>Location Manager Member</recipient>
+            <type>opportunityTeam</type>
+        </recipients>
+        <recipients>
+            <type>owner</type>
+        </recipients>
+        <recipients>
+            <recipient>emily.dolch@rasmech.com</recipient>
+            <type>user</type>
+        </recipients>
+        <recipients>
+            <field>Dispatcher__c</field>
+            <type>userLookup</type>
+        </recipients>
+        <senderType>CurrentUser</senderType>
+        <template>unfiled$public/Job_Order_Dispatcher_Report</template>
+    </alerts>
+    <alerts>
+        <fullName>Maintenance_Email_Notification</fullName>
+        <ccEmails>nick.smith@rasmech.com</ccEmails>
+        <description>Maintenance Email Notification</description>
+        <protected>false</protected>
+        <recipients>
+            <recipient>Location Manager Member</recipient>
+            <type>opportunityTeam</type>
+        </recipients>
+        <recipients>
+            <type>owner</type>
+        </recipients>
+        <recipients>
+            <field>Dispatcher__c</field>
+            <type>userLookup</type>
+        </recipients>
+        <senderType>CurrentUser</senderType>
+        <template>unfiled$public/Awarded_Maintenance_Template</template>
+    </alerts>
+    <alerts>
+        <fullName>Send_Approved_Email</fullName>
+        <description>Send Approved Email</description>
+        <protected>false</protected>
+        <recipients>
+            <type>owner</type>
+        </recipients>
+        <senderType>CurrentUser</senderType>
+        <template>unfiled$public/Quote_Status_Changed</template>
+    </alerts>
+    <alerts>
+        <fullName>Send_email_when_status_is_changed</fullName>
+        <description>Send email when status is changed</description>
+        <protected>false</protected>
+        <recipients>
+            <type>owner</type>
+        </recipients>
+        <senderType>CurrentUser</senderType>
+        <template>unfiled$public/Quote_Status_Changed</template>
+    </alerts>
+    <alerts>
+        <fullName>Service_Order_Dispatcher_report</fullName>
+        <ccEmails>Nick.Smith@rasmech.com</ccEmails>
+        <description>Service Order Dispatcher report</description>
+        <protected>false</protected>
+        <recipients>
+            <recipient>Location Manager Member</recipient>
+            <type>opportunityTeam</type>
+        </recipients>
+        <recipients>
+            <type>owner</type>
+        </recipients>
+        <recipients>
+            <field>Dispatcher__c</field>
+            <type>userLookup</type>
+        </recipients>
+        <senderType>CurrentUser</senderType>
+        <template>unfiled$public/Service_Order_Dispatcher_Report</template>
+    </alerts>
+    <fieldUpdates>
+        <fullName>Approval_Status_is_Approved</fullName>
+        <field>Approval_Status__c</field>
+        <literalValue>Approved</literalValue>
+        <name>Approval Status is Approved</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Approval_Status_is_InReview</fullName>
+        <field>Approval_Status__c</field>
+        <literalValue>In Review</literalValue>
+        <name>Approval Status is InReview</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Approval_Status_is_Needs_Approval</fullName>
+        <field>Approval_Status__c</field>
+        <literalValue>Needs Approval</literalValue>
+        <name>Approval Status is Needs Approval</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Approval_Status_is_Rejected</fullName>
+        <field>Approval_Status__c</field>
+        <literalValue>Rejected</literalValue>
+        <name>Approval Status is Rejected</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>MA_Status_is_Recall</fullName>
+        <field>Maintenance_Flow__c</field>
+        <literalValue>Draft</literalValue>
+        <name>MA Status is Recall</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>MA_Status_is_Rejected</fullName>
+        <field>Maintenance_Flow__c</field>
+        <literalValue>Draft</literalValue>
+        <name>MA Status is Rejected</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Price_Terms_to_Balcon</fullName>
+        <field>Price_Terms_Selection__c</field>
+        <literalValue>Balcon Fixed Price</literalValue>
+        <name>Price Terms to Balcon</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Price_Terms_to_Heatmizer</fullName>
+        <field>Price_Terms_Selection__c</field>
+        <literalValue>Heatmizer</literalValue>
+        <name>Price Terms to Heatmizer</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>RecordType_is_Approved</fullName>
+        <field>RecordTypeId</field>
+        <lookupValue>Approved</lookupValue>
+        <lookupValueType>RecordType</lookupValueType>
+        <name>RecordType is Approved</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>LookupValue</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Status_Approved</fullName>
+        <field>Maintenance_Flow__c</field>
+        <literalValue>Approved</literalValue>
+        <name>Status Approved</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Status_is_Approved</fullName>
+        <field>Status</field>
+        <literalValue>Approved</literalValue>
+        <name>Status is Approved</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Status_is_Draft</fullName>
+        <field>Status</field>
+        <literalValue>Draft</literalValue>
+        <name>Status is Draft</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Status_is_InReview</fullName>
+        <field>Status</field>
+        <literalValue>In Review</literalValue>
+        <name>Status is InReview</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Status_is_Rejected</fullName>
+        <field>Status</field>
+        <literalValue>Rejected</literalValue>
+        <name>Status is Rejected</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Terms_to_Balcon</fullName>
+        <field>Terms__c</field>
+        <literalValue>Air &amp; Water Balancing</literalValue>
+        <name>Terms to Balcon</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>Terms_to_Heatmizer</fullName>
+        <field>Terms__c</field>
+        <literalValue>Heatmizer</literalValue>
+        <name>Terms to Heatmizer</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>Literal</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <fieldUpdates>
+        <fullName>quote_record_type_to_validate</fullName>
+        <field>RecordTypeId</field>
+        <lookupValue>Validated</lookupValue>
+        <lookupValueType>RecordType</lookupValueType>
+        <name>quote record type to validate</name>
+        <notifyAssignee>false</notifyAssignee>
+        <operation>LookupValue</operation>
+        <protected>false</protected>
+        <reevaluateOnChange>false</reevaluateOnChange>
+    </fieldUpdates>
+    <rules>
+        <fullName>Job Order Dispatcher Email</fullName>
+        <actions>
+            <name>Job_Order_Dispatcher_report</name>
+            <type>Alert</type>
+        </actions>
+        <active>false</active>
+        <criteriaItems>
+            <field>Quote.Status</field>
+            <operation>equals</operation>
+            <value>Accepted</value>
+        </criteriaItems>
+        <criteriaItems>
+            <field>Quote.Dispatcher__c</field>
+            <operation>notEqual</operation>
+        </criteriaItems>
+        <criteriaItems>
+            <field>Quote.Dispatcher_Notification__c</field>
+            <operation>equals</operation>
+            <value>Job Order Report</value>
+        </criteriaItems>
+        <triggerType>onCreateOrTriggeringUpdate</triggerType>
+    </rules>
+    <rules>
+        <fullName>Service Order Dispatcher Email</fullName>
+        <actions>
+            <name>Service_Order_Dispatcher_report</name>
+            <type>Alert</type>
+        </actions>
+        <active>true</active>
+        <criteriaItems>
+            <field>Quote.Status</field>
+            <operation>equals</operation>
+            <value>Accepted</value>
+        </criteriaItems>
+        <criteriaItems>
+            <field>Quote.Dispatcher__c</field>
+            <operation>notEqual</operation>
+        </criteriaItems>
+        <criteriaItems>
+            <field>Quote.Dispatcher_Notification__c</field>
+            <operation>equals</operation>
+            <value>Dispatcher Report</value>
+        </criteriaItems>
+        <triggerType>onCreateOrTriggeringUpdate</triggerType>
+    </rules>
+    <rules>
+        <fullName>Validate status changes record type</fullName>
+        <actions>
+            <name>quote_record_type_to_validate</name>
+            <type>FieldUpdate</type>
+        </actions>
+        <active>true</active>
+        <criteriaItems>
+            <field>Quote.Status</field>
+            <operation>equals</operation>
+            <value>Validate</value>
+        </criteriaItems>
+        <triggerType>onCreateOrTriggeringUpdate</triggerType>
+    </rules>
+    <rules>
+        <fullName>if balcon opp</fullName>
+        <actions>
+            <name>Price_Terms_to_Balcon</name>
+            <type>FieldUpdate</type>
+        </actions>
+        <actions>
+            <name>Terms_to_Balcon</name>
+            <type>FieldUpdate</type>
+        </actions>
+        <active>true</active>
+        <criteriaItems>
+            <field>Opportunity.RecordTypeId</field>
+            <operation>equals</operation>
+            <value>Balcon Air &amp; Water</value>
+        </criteriaItems>
+        <triggerType>onCreateOnly</triggerType>
+    </rules>
+    <rules>
+        <fullName>if heatmizer opp</fullName>
+        <actions>
+            <name>Price_Terms_to_Heatmizer</name>
+            <type>FieldUpdate</type>
+        </actions>
+        <actions>
+            <name>Terms_to_Heatmizer</name>
+            <type>FieldUpdate</type>
+        </actions>
+        <active>true</active>
+        <criteriaItems>
+            <field>Opportunity.RecordTypeId</field>
+            <operation>equals</operation>
+            <value>Heatmizer</value>
+        </criteriaItems>
+        <triggerType>onCreateOnly</triggerType>
+    </rules>
+</Workflow>

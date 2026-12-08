@@ -53,6 +53,7 @@ public class QuoteBundleUtilities {
                 }else{
                      PricebookEntry pricebookEntry = [SELECT Id, Pricebook2Id, Product2Id, UnitPrice, IsActive 
                                  FROM PricebookEntry 
+                                 WHERE IsActive = true AND Pricebook2.IsStandard = true
                                  LIMIT 1];
                      newline.PricebookEntryId = pricebookEntry.Id;
 
