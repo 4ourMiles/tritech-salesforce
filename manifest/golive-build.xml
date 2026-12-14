@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>Account.BalCon_Customer_Number__c</members>
+        <members>Account.Rasmussen_Customer_Number__c</members>
+        <members>Account.Is_BalCon__c</members>
+        <members>Account.Is_Rasmussen__c</members>
+        <members>Account.Is_Heatmizer__c</members>
+        <members>Account.Is_Tri_Tech__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>Account_Merge_Build_Access</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>66.0</version>
+</Package>

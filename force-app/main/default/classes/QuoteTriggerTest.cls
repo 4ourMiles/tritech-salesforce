@@ -87,6 +87,8 @@ private class QuoteTriggerTest {
 
         Account objAcc=TestUtility.createAccount();
         objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
+        objAcc.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
+        objAcc.BalCon_Customer_Number__c = 'B-TEST-001';
         insert objAcc;
         
         Contact obCon = TestUtility.createContact();
@@ -149,6 +151,8 @@ private class QuoteTriggerTest {
     	        // TO DO: implement unit test
                 Account objAcc=TestUtility.createAccount();
                 objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
+                objAcc.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
+                objAcc.BalCon_Customer_Number__c = 'B-TEST-001';
         insert objAcc;
         
         list<Product2> lstProd=TestUtility.productCreattion();

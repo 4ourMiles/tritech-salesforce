@@ -51,12 +51,16 @@ private class OpportunityTriggerTest {
         
         Account objAcc=TestUtility.createAccount();
         objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
+        objAcc.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
+        objAcc.BalCon_Customer_Number__c = 'B-TEST-001';
         objAcc.Contract_PM_Customer__c = 'Yes';
         objAcc.ShippingPostalCode = 'testzA2';
         insert objAcc;
         
         Account objAcc2=TestUtility.createAccount();
         objAcc2.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
+        objAcc2.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
+        objAcc2.BalCon_Customer_Number__c = 'B-TEST-001';
         objAcc2.Name = 'Test Record 1';
         objAcc2.Contract_PM_Customer__c = 'Yes';
         objAcc2.ShippingPostalCode = 'testzA4';
@@ -147,6 +151,8 @@ private class OpportunityTriggerTest {
         // TO DO: implement unit test
         Account objAcc=TestUtility.createAccount();
         objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
+        objAcc.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
+        objAcc.BalCon_Customer_Number__c = 'B-TEST-001';
         objAcc.Contract_PM_Customer__c = 'Yes';
         objAcc.ShippingPostalCode = 'testzA3';
         insert objAcc;
@@ -161,6 +167,8 @@ private class OpportunityTriggerTest {
         
         Account objAcc2=TestUtility.createAccount();
         objAcc2.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
+        objAcc2.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
+        objAcc2.BalCon_Customer_Number__c = 'B-TEST-001';
         objAcc2.Name = 'Test Record 2';
         objAcc2.Contract_PM_Customer__c = 'Yes';
         objAcc2.ShippingPostalCode = 'testzA3';

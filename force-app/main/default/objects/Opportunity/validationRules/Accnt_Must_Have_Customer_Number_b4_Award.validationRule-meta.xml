@@ -2,11 +2,11 @@
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Accnt_Must_Have_Customer_Number_b4_Award</fullName>
     <active>true</active>
-    <description>Verifies the opportunity&apos;s account has a customer number before awarding</description>
+    <description>Verifies the opportunity&apos;s account has a customer number for the opportunity&apos;s business before awarding</description>
     <errorConditionFormula>AND(OR(ISPICKVAL(StageName,&apos;Closed Won&apos;),
        ISPICKVAL(StageName,&apos;Closed Completed&apos;)
     ),
- Account.Customer_Number__c  = null
+ ISBLANK(Customer_Number__c)
 )</errorConditionFormula>
-    <errorMessage>An opportunity cannot be awarded without a Customer Number on its Account. Please reach out to accounting for more directions.</errorMessage>
+    <errorMessage>An opportunity cannot be awarded until its Account has a customer number for this business: BalCon Customer Number for BalCon opportunities, Rasmussen Mechanical Customer Number for all others. Please reach out to accounting for more directions.</errorMessage>
 </ValidationRule>

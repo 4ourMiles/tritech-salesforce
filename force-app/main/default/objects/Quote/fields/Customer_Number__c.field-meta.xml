@@ -2,7 +2,8 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Customer_Number__c</fullName>
     <externalId>false</externalId>
-    <formula>Opportunity.Account.Customer_Number__c</formula>
+    <description>Shows the customer number for the opportunity&apos;s business: BalCon Customer Number on BalCon opportunity types, Rasmussen Mechanical Customer Number on every other type.</description>
+    <formula>IF(BEGINS(Opportunity.RecordType.DeveloperName, &apos;Balcon&apos;), Opportunity.Account.BalCon_Customer_Number__c, Opportunity.Account.Rasmussen_Customer_Number__c)</formula>
     <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
     <label>Customer Number</label>
     <required>false</required>

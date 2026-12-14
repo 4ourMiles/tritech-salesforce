@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_Rasmussen__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Rasmussen Mechanical does business with this account. One account can be ticked for more than one business. Replaces the account record type as the way to tell which businesses an account belongs to.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>Rasmussen Mechanical does business with this account.</inlineHelpText>
+    <label>Is Rasmussen</label>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>
