@@ -1,0 +1,296 @@
+/*
+Purpose : Builds the regular / overtime / double time breakdown lines under a labor
+          header line, however the header arrives (record insert through the API,
+          a data load, or a screen).
+
+          A labor header is a QuoteLineItem with no Parent_Line_Item__c whose product
+          has RegularTime__c / Overtime__c / DoubleTime__c child products (the
+          "Division Labor" products). The header carries the total hours and the
+          Type_of_Days__c; it is always $0. The money sits on the child lines:
+              child quantity = header quantity x the HoursPerRate__c fraction
+              child cost     = the child product's price in the quote's pricebook
+              child margin   = the header's RT/OT/DT margin, else the child product default
+              child price    = cost / (1 - margin/100)
+          Same math as AddModifyProductsController and QuoteLineApi.
+
+          Screens and APIs that build their own child lines keep working unchanged:
+            - a header inserted in the same batch as child lines for its quote is left
+              alone (clone and copy paths)
+            - if anything else adds child lines under a header this class has just
+              broken down, the automatic child lines are removed (giveWay)
+            - AddModifyProductsController and QuoteLineApi set QuoteLaborService.skip = true,
+              which turns the automation off for their transaction
+
+Called from : QuoteLineItem trigger (before insert, after insert, after update, after delete)
+code coverage : QuoteLaborServiceTest
+*/
+public without sharing class QuoteLaborService {
+
+    public static Boolean skip = false;
+
+    private static Boolean running = false;
+    // header Id -> child line Ids this class created in this transaction
+    @TestVisible private static Map<Id, Set<Id>> autoChildren = new Map<Id, Set<Id>>();
+
+    /* ---------- before insert : recognise headers, validate, force $0 ---------- */
+    public static void beforeInsert(List<QuoteLineItem> lines) {
+        if (skip || running) return;
+        List<QuoteLineItem> candidates = new List<QuoteLineItem>();
+        Set<Id> productIds = new Set<Id>();
+        for (QuoteLineItem l : lines) {
+            if (l.Parent_Line_Item__c != null) continue;
+            candidates.add(l);
+            if (l.Product2Id != null) productIds.add(l.Product2Id);
+        }
+        if (candidates.isEmpty()) return;
+
+        // Which of these lines are labor headers (product has regular / overtime / double time products)?
+        // Go by Product2Id when the caller gave one, otherwise by the price book entry's product.
+        Map<Id, Id> productByPbe = new Map<Id, Id>();
+        Set<Id> pbesToResolve = new Set<Id>();
+        for (QuoteLineItem l : candidates) {
+            if (l.Product2Id == null && l.PricebookEntryId != null) pbesToResolve.add(l.PricebookEntryId);
+        }
+        if (!pbesToResolve.isEmpty()) {
+            for (PricebookEntry pbe : [SELECT Id, Product2Id FROM PricebookEntry WHERE Id IN :pbesToResolve]) {
+                productByPbe.put(pbe.Id, pbe.Product2Id);
+                productIds.add(pbe.Product2Id);
+            }
+        }
+        Set<Id> headerProducts = new Set<Id>();
+        for (Product2 p : [SELECT Id FROM Product2 WHERE Id IN :productIds
+                           AND (RegularTime__c != null OR Overtime__c != null OR DoubleTime__c != null)]) {
+            headerProducts.add(p.Id);
+        }
+        if (headerProducts.isEmpty()) return;
+
+        Map<String, HoursPerRate__c> rates = HoursPerRate__c.getAll();
+        for (QuoteLineItem l : candidates) {
+            Id productId = l.Product2Id != null ? l.Product2Id : productByPbe.get(l.PricebookEntryId);
+            if (productId == null || !headerProducts.contains(productId)) continue;
+            if (String.isBlank(l.Type_of_Days__c)) {
+                l.addError('Labor lines need a Type of Days so the hours can be split into regular, overtime and double time.'
+                    + (rates.isEmpty() ? '' : ' Valid values: ' + validTypes(rates)));
+                continue;
+            }
+            l.isLabor__c = true;
+            l.Cost__c = 0;
+            l.UnitPrice = 0;
+        }
+    }
+
+    /* ---------- after insert ---------- */
+    public static void afterInsert(List<QuoteLineItem> lines) {
+        if (running) return;
+        giveWay(lines, null);
+        if (skip) return;
+
+        Set<Id> quotesWithChildrenInBatch = new Set<Id>();
+        for (QuoteLineItem l : lines) {
+            if (l.Parent_Line_Item__c != null) quotesWithChildrenInBatch.add(l.QuoteId);
+        }
+        Map<Id, QuoteLineItem> headers = new Map<Id, QuoteLineItem>();
+        for (QuoteLineItem l : lines) {
+            if (l.Parent_Line_Item__c == null && l.isLabor__c == true && !quotesWithChildrenInBatch.contains(l.QuoteId)) {
+                headers.put(l.Id, l);
+            }
+        }
+        if (!headers.isEmpty()) build(headers, false);
+    }
+
+    /* ---------- after update ---------- */
+    public static void afterUpdate(List<QuoteLineItem> lines, Map<Id, QuoteLineItem> oldMap) {
+        if (running) return;
+        giveWay(lines, oldMap);
+        if (skip) return;
+
+        Map<Id, QuoteLineItem> headers = new Map<Id, QuoteLineItem>();
+        for (QuoteLineItem l : lines) {
+            if (l.Parent_Line_Item__c != null || l.isLabor__c != true) continue;
+            QuoteLineItem o = oldMap.get(l.Id);
+            if (l.Quantity != o.Quantity || l.Type_of_Days__c != o.Type_of_Days__c
+                || l.RT_Margin__c != o.RT_Margin__c || l.OT_Margin__c != o.OT_Margin__c || l.DT_Margin__c != o.DT_Margin__c
+                || l.Description != o.Description || l.Description__c != o.Description__c) {
+                headers.put(l.Id, l);
+            }
+        }
+        if (!headers.isEmpty()) build(headers, true);
+    }
+
+    /* ---------- after delete : consumables follow labor down as well as up ---------- */
+    public static void afterDelete(List<QuoteLineItem> deleted) {
+        if (running || skip) return;
+        Set<Id> quoteIds = new Set<Id>();
+        for (QuoteLineItem l : deleted) {
+            if (l.Parent_Line_Item__c == null && l.isLabor__c == true) quoteIds.add(l.QuoteId);
+        }
+        if (quoteIds.isEmpty()) return;
+        quoteIds = new Map<Id, Quote>([SELECT Id FROM Quote WHERE Id IN :quoteIds]).keySet().clone();
+        if (quoteIds.isEmpty()) return;
+        Boolean bi = RecursivePrevent.quoteLineBIFirst;
+        Integer bu = RecursivePrevent.quoteLineBUFirst;
+        Boolean cons = RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems;
+        running = true;
+        try {
+            RecursivePrevent.quoteLineBIFirst = false;
+            RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = true;
+            QLICreateControllerService.createUpdateConsumableLineItems(quoteIds);
+        } finally {
+            running = false;
+            RecursivePrevent.quoteLineBIFirst = bi;
+            RecursivePrevent.quoteLineBUFirst = bu;
+            RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = cons;
+        }
+    }
+
+    /* ---------- (re)build the child lines for a set of headers ---------- */
+    private static void build(Map<Id, QuoteLineItem> triggerHeaders, Boolean mayHaveChildren) {
+        Map<String, HoursPerRate__c> rates = HoursPerRate__c.getAll();
+        if (rates.isEmpty()) return;   // no schedule table set up: nothing to split by
+        List<QuoteLineItem> headers = [
+            SELECT Id, QuoteId, Quote.Pricebook2Id, Quantity, Type_of_Days__c, Description, Description__c,
+                   RT_Margin__c, OT_Margin__c, DT_Margin__c, Product2.Name,
+                   Product2.RegularTime__c, Product2.Overtime__c, Product2.DoubleTime__c,
+                   Product2.RegularTime__r.Name, Product2.Overtime__r.Name, Product2.DoubleTime__r.Name
+            FROM QuoteLineItem
+            WHERE Id IN :triggerHeaders.keySet() AND Parent_Line_Item__c = null
+              AND (Product2.RegularTime__c != null OR Product2.Overtime__c != null OR Product2.DoubleTime__c != null)
+        ];
+        if (headers.isEmpty()) return;
+
+        Set<Id> childProductIds = new Set<Id>();
+        Set<Id> pricebookIds = new Set<Id>();
+        Set<Id> quoteIds = new Set<Id>();
+        for (QuoteLineItem h : headers) {
+            childProductIds.add(h.Product2.RegularTime__c);
+            childProductIds.add(h.Product2.Overtime__c);
+            childProductIds.add(h.Product2.DoubleTime__c);
+            pricebookIds.add(h.Quote.Pricebook2Id);
+        }
+        childProductIds.remove(null);
+        Map<String, PricebookEntry> pbeByBookAndProduct = new Map<String, PricebookEntry>();
+        for (PricebookEntry pbe : [SELECT Id, Pricebook2Id, Product2Id, UnitPrice, Product2.Default_Margin__c
+                                   FROM PricebookEntry
+                                   WHERE Product2Id IN :childProductIds AND Pricebook2Id IN :pricebookIds AND IsActive = true]) {
+            pbeByBookAndProduct.put(String.valueOf(pbe.Pricebook2Id) + pbe.Product2Id, pbe);
+        }
+
+        List<QuoteLineItem> children = new List<QuoteLineItem>();
+        Set<Id> builtHeaderIds = new Set<Id>();
+        for (QuoteLineItem h : headers) {
+            QuoteLineItem triggerRecord = triggerHeaders.get(h.Id);
+            HoursPerRate__c rate = rates.get(h.Type_of_Days__c);
+            if (rate == null) {
+                triggerRecord.addError('"' + h.Type_of_Days__c + '" is not a valid Type of Days. Valid values: ' + validTypes(rates));
+                continue;
+            }
+            List<QuoteLineItem> mine = new List<QuoteLineItem>();
+            String problem = addChild(mine, h, 'regular time', rate.RegularTime__c, h.Product2.RegularTime__c, h.Product2.RegularTime__r, h.RT_Margin__c, pbeByBookAndProduct);
+            if (problem == null) problem = addChild(mine, h, 'overtime', rate.Overtime__c, h.Product2.Overtime__c, h.Product2.Overtime__r, h.OT_Margin__c, pbeByBookAndProduct);
+            if (problem == null) problem = addChild(mine, h, 'double time', rate.DoubleTime__c, h.Product2.DoubleTime__c, h.Product2.DoubleTime__r, h.DT_Margin__c, pbeByBookAndProduct);
+            if (problem != null) {
+                triggerRecord.addError(problem);
+                continue;
+            }
+            children.addAll(mine);
+            builtHeaderIds.add(h.Id);
+            quoteIds.add(h.QuoteId);
+        }
+        if (builtHeaderIds.isEmpty()) return;
+
+        // Our own DML must not be re-processed, and must not use up the run-once
+        // switches the rest of the transaction relies on.
+        Boolean bi = RecursivePrevent.quoteLineBIFirst;
+        Integer bu = RecursivePrevent.quoteLineBUFirst;
+        Boolean del = RecursivePrevent.quoteLineDeleteFirst;
+        Boolean cons = RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems;
+        running = true;
+        try {
+            if (mayHaveChildren) {
+                List<QuoteLineItem> old = [SELECT Id FROM QuoteLineItem WHERE Parent_Line_Item__c IN :builtHeaderIds];
+                if (!old.isEmpty()) delete old;
+            }
+
+            // cost, margin and price are already final: skip the before-insert recalculation
+            RecursivePrevent.quoteLineBIFirst = false;
+            if (!children.isEmpty()) insert children;
+            for (Id headerId : builtHeaderIds) autoChildren.put(headerId, new Set<Id>());
+            for (QuoteLineItem c : children) autoChildren.get(c.Parent_Line_Item__c).add(c.Id);
+
+            // consumables are a percentage of labor cost, so they move with every labor change
+            RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = true;
+            QLICreateControllerService.createUpdateConsumableLineItems(quoteIds);
+        } finally {
+            running = false;
+            RecursivePrevent.quoteLineBIFirst = bi;
+            RecursivePrevent.quoteLineBUFirst = bu;
+            RecursivePrevent.quoteLineDeleteFirst = del;
+            RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = cons;
+        }
+    }
+
+    // returns a problem message, or null when fine (including "no hours of this kind")
+    private static String addChild(List<QuoteLineItem> out, QuoteLineItem h, String label, Decimal fraction, Id childProductId,
+                                   Product2 childProduct, Decimal marginOverride, Map<String, PricebookEntry> pbeByBookAndProduct) {
+        if (fraction == null || fraction == 0 || h.Quantity == null || h.Quantity == 0) return null;
+        if (childProductId == null) {
+            return 'Labor product "' + h.Product2.Name + '" has no ' + label + ' product set up, but "' + h.Type_of_Days__c + '" needs ' + label + ' hours.';
+        }
+        PricebookEntry pbe = pbeByBookAndProduct.get(String.valueOf(h.Quote.Pricebook2Id) + childProductId);
+        if (pbe == null) {
+            return 'The ' + label + ' product "' + childProduct.Name + '" has no active price in this quote\'s price book.';
+        }
+        Decimal cost = pbe.UnitPrice;
+        Decimal margin = (marginOverride != null && marginOverride != 0) ? marginOverride : pbe.Product2.Default_Margin__c;
+        if (margin != null && margin >= 100) {
+            return 'The ' + label + ' margin must be less than 100.';
+        }
+        out.add(new QuoteLineItem(
+            QuoteId = h.QuoteId,
+            Product2Id = childProductId,
+            PricebookEntryId = pbe.Id,
+            Parent_Line_Item__c = h.Id,
+            Quantity = fraction * h.Quantity,
+            Cost__c = cost,
+            Margin__c = margin,
+            UnitPrice = price(cost, margin),
+            Description = h.Description,
+            Description__c = h.Description__c
+        ));
+        return null;
+    }
+
+    /* ---------- someone else supplied child lines: remove the automatic ones ---------- */
+    private static void giveWay(List<QuoteLineItem> lines, Map<Id, QuoteLineItem> oldMap) {
+        if (autoChildren.isEmpty()) return;
+        Set<Id> toDelete = new Set<Id>();
+        for (QuoteLineItem l : lines) {
+            Id parentId = l.Parent_Line_Item__c;
+            if (parentId == null || !autoChildren.containsKey(parentId)) continue;
+            if (autoChildren.get(parentId).contains(l.Id)) continue;                          // one of ours
+            if (oldMap != null && oldMap.get(l.Id).Parent_Line_Item__c == parentId) continue; // not newly attached
+            toDelete.addAll(autoChildren.remove(parentId));
+        }
+        if (toDelete.isEmpty()) return;
+        Boolean del = RecursivePrevent.quoteLineDeleteFirst;
+        running = true;
+        try {
+            delete [SELECT Id FROM QuoteLineItem WHERE Id IN :toDelete];
+        } finally {
+            running = false;
+            RecursivePrevent.quoteLineDeleteFirst = del;
+        }
+    }
+
+    private static Decimal price(Decimal cost, Decimal margin) {
+        if (cost == null) return 0;
+        if (margin == null || margin == 0) return cost;
+        return cost / (1 - margin / 100);
+    }
+
+    private static String validTypes(Map<String, HoursPerRate__c> rates) {
+        List<String> names = new List<String>(rates.keySet());
+        names.sort();
+        return String.join(names, ', ');
+    }
+}

@@ -1,0 +1,66 @@
+<template>
+  <div class={custombuttonclass}>
+      <template lwc:if={renameBundle}>
+          <lightning-input data-id="bundleNameChange" class="rename-field" type="text" value={bundle.bundleName} onblur={handleInputBlur}
+          minlength="4"></lightning-input>
+      </template>
+      <template lwc:else>
+        <template lwc:if={showActions}>
+
+          <button class="main-button" onclick={handleClick}>
+            <template lwc:if={isBundleChanged}><strong>* </strong></template>
+            <template lwc:if={isBundlePrimary}><strong>P </strong></template>
+            <template lwc:if={isBundleDeleted}>
+                <!-- <a href="javascript:void(0);" class="pill-link"><s>{bundle.bundleName}</s></a> -->
+                <s>{bundle.bundleName}</s>
+            </template>
+            <template lwc:else>
+                    <!-- <a href="javascript:void(0);" class="pill-link">{bundle.bundleName}</a> -->
+                    {bundle.bundleName}
+            </template>
+          </button>
+          <div class="dropdown-container">
+             
+            <lightning-button-menu
+                class="bundle-menu"
+                alternative-text="View actions"
+                variant="bare-inverse"
+                onselect={handleActionsMenuSelect}
+                menu-alignment="auto"
+                data-index={index}
+                disabled={bundleActionsDisabled}>
+                <template lwc:if={isBundleDeleted}>
+                    <lightning-menu-item label="Restore" value="undeletebundle"></lightning-menu-item>
+                </template>
+                <template lwc:elseif={isBundlePrimary} >
+                    <lightning-menu-item label="Clone" value="clonebundle"></lightning-menu-item>
+                    <lightning-menu-item label="Rename" value="renamebundle"></lightning-menu-item>
+                </template>
+                <template lwc:else>
+                    <lightning-menu-item label="Clone" value="clonebundle"></lightning-menu-item>
+                    <lightning-menu-item label="Mark Primary" value="markprimary"></lightning-menu-item>
+                    <lightning-menu-item label="Delete" value="deletebundle"></lightning-menu-item>
+                    <lightning-menu-item label="Rename" value="renamebundle"></lightning-menu-item>
+                </template>
+                <lightning-menu-item label="Go to Quote" value="gotoquote"></lightning-menu-item>
+            </lightning-button-menu>
+         
+          </div>
+    </template>
+   <template lwc:else>
+    <button class="inactive-main-button" onclick={handleClick}>
+      <template lwc:if={isBundleChanged}><strong>* </strong></template>
+      <template lwc:if={isBundlePrimary}><strong>P </strong></template>
+      <template lwc:if={isBundleDeleted}>
+          <!-- <a href="javascript:void(0);" class="pill-link"><s>{bundle.bundleName}</s></a> -->
+          <s>{bundle.bundleName}</s>
+      </template>
+      <template lwc:else>
+              <!-- <a href="javascript:void(0);" class="pill-link">{bundle.bundleName}</a> -->
+              {bundle.bundleName}
+      </template>
+    </button>
+  </template>
+  </template>
+  </div>
+</template>

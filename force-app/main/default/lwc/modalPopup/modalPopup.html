@@ -1,0 +1,22 @@
+<template>
+    <div class="slds-is-relative">
+        <div class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <!-- <button class="slds-button slds-button_icon slds-modal__close slds-button_icon-inverse" name="Cancel" onclick={handleResponse}   >
+                        <lightning-icon icon-name="utility:close" alternative-text="close" variant="inverse"></lightning-icon>
+                    </button> -->
+                    <h2 class="slds-text-heading_medium">Are you sure?</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <p>You have unsaved changes that will be lost if you leave this screen. Are you sure you want to proceed?</p>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" name="Cancel"    onclick={handleResponse}></lightning-button>
+                    <lightning-button style="padding-left:10px;" label="Discard changes and return to quote" name="Discard changes and return to quote" variant="brand" onclick={handleResponse}></lightning-button>
+                </footer>
+            </div>
+        </div>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </div>
+</template>

@@ -1,0 +1,62 @@
+<template>
+    <div class="card">
+        <div class="card-header">
+            <lightning-icon icon-name="utility:moneybag" size="small" class="icon"></lightning-icon>
+            <span class="header-text">Estimate Summary</span>
+            <span class="total-cost">Total Cost: {newTotalCost}</span>
+        </div>
+        <div class="card-body">
+            <div class="info-box-container">
+                <!-- Iterate through groupedLineItems -->
+                <template for:each={groupedLineItems} for:item="group">
+                    <!-- Non-labor families -->
+                    <template if:false={group.isLabour}>
+                        <div key={group.productFamilyName} class="info-box">
+                            <div class="info-box-header">
+                                <lightning-icon icon-name={group.icon} size="xx-small" class="box-icon"></lightning-icon>
+                                <span class="box-header-text">{group.productFamilyName}</span>
+                            </div>
+                            <div class="info-box-content">
+                                <div class="table-row">
+                                    <span class="column-header">Items</span>
+                                    <span class="column-header">Total Cost</span>
+                                </div>
+                                <hr class="separator-line" />
+                                <div class="table-row">
+                                    <span class="row-item">{group.totalItems}</span>
+                                    <span class="row-item">{group.usdTotal}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <!-- Labor families -->
+                    <template if:true={group.isLabour}>
+                        <div key={group.productFamilyName} class="info-box">
+                            <div class="info-box-header">
+                                <lightning-icon icon-name={group.icon} size="xx-small" class="box-icon"></lightning-icon>
+                                <span class="box-header-text">{group.productFamilyName}</span>
+                            </div>
+                            <div class="info-box-content">
+                                <div class="table-row-labor">
+                                    <span class="column-header">RT</span>
+                                    <span class="column-header">OT</span>
+                                    <span class="column-header">DT</span>
+                                    <span class="column-header">Total Hours</span>
+                                    <span class="column-header">Total Cost</span>
+                                </div>
+                                <hr class="separator-line" />
+                                <div class="table-row-labor">
+                                    <span class="row-item">{group.RT}</span>
+                                    <span class="row-item">{group.OT}</span>
+                                    <span class="row-item">{group.DT}</span>
+                                    <span class="row-item">{group.totalHours}</span>
+                                    <span class="row-item">{group.usdTotal}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>

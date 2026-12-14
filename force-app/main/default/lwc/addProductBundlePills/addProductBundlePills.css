@@ -1,0 +1,91 @@
+/**/
+.custom-button-container_active {
+  background-color: #0070d2;
+  border: 1px solid #005bb5;
+  color: #ffffff;
+  padding-right: 5px;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.custom-button-container_active:active {
+  border: white; /* Slightly darker background when clicked */
+  color: #ffffff;     /* Darker border on click */
+/*   transform: scale(0.98);     Slightly shrink the element to simulate a pressed effect */
+}
+.custom-button-container_active:hover{
+  background-color: #015dad;
+}
+.custom-button-container_default {
+  background-color: #f4f6f9;
+  border: 1px solid #dcdcdc;
+  color: #54698d;
+  padding-right: 5px;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.custom-button-container_default:active {
+  border: white;  /* Slightly darker background when clicked */
+  border-color: #c5c5c5;      /* Darker border on click */
+  /* transform: scale(0.99);     Slightly shrink the element to simulate a pressed effect */
+}
+
+.custom-button-container_modifed {
+  background-color:  rgb(251 37 37);
+  border: 1px solid #005bb5;
+  color: #ffffff;
+  padding-right: 5px;
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  border-radius: 5px;
+  overflow: hidden; 
+}
+.custom-button-container_modifed:active {
+  border: white;  /* Slightly darker background when clicked */
+  border-color: #c5c5c5;      /* Darker border on click */
+  /* transform: scale(0.98);     /* Slightly shrink the element to simulate a pressed effect */
+} 
+
+
+.main-button {
+  border: none;
+  background-color:inherit;
+  color: inherit;
+  padding: 10px 5px;
+  cursor: pointer;
+  flex-grow: 1;
+  text-align: left;
+  padding-left: 30px;
+   padding-right: 10px;
+}
+.inactive-main-button{
+  border: none;
+  background-color:inherit;
+  color: inherit;
+  padding: 10px 5px;
+  cursor: pointer;
+  flex-grow: 1;
+  text-align: left;
+  padding-left: 30px;
+  padding-right: 30px;
+}
+/* .main-button:hover{
+  filter: brightness(85%);
+} */
+.rename-field {
+  border: 1px solid black;
+  color: black;
+  padding-left: 5px;
+  padding-bottom: 5px;
+}
+
+
+.dropdown-container{
+padding-right: 10px;
+}

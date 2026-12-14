@@ -1,0 +1,275 @@
+<template>
+    <div>
+      
+
+        <div class="container">
+            <!-- Bulk Actions Dropdown -->
+            <div class="bulk-actions">
+                <lightning-button-menu 
+                class="my-button"
+                    label="Bulk Actions" 
+                    alternative-text="Bulk Actions"
+                    icon-name="utility:down"
+                    
+                    onselect={handleBulkActionSelect}
+                  disabled={isBulkActionDisabled}
+                >
+                    <lightning-menu-item 
+                        label="Copy Items" 
+                        value="bulkClone" 
+                        icon-name="utility:copy"
+                        class="menu-item-left-icon"
+                    ></lightning-menu-item>
+                    <lightning-menu-item 
+                        label="Delete Items" 
+                        icon-name="utility:delete"
+                        class="menu-item-left-icon"
+                        value="bulkDelete"
+                    ></lightning-menu-item>
+                </lightning-button-menu>
+            </div>
+    
+            <!-- Table -->
+            <template if:false={isLabour}>
+                <div class="line-items-grid">
+                    <span><lightning-input type="checkbox" data-id="bulkActionChkbx" label="" variant="label-hidden"  onchange={handleCheckAll}></lightning-input></span>
+                    
+                    <span>Product Name <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                        disabled={isSortDisabled}
+                        >
+                            <lightning-menu-item 
+                                label="Sort Asc" 
+                                value="asceproductName" 
+                                icon-name="utility:arrowdown"
+                                class="menu-item-left-icon"
+                            ></lightning-menu-item>
+                            <lightning-menu-item 
+                                label="Sort Desc" 
+                                icon-name="utility:arrowup"
+                                class="menu-item-left-icon"
+                                value="descproductName"
+                            ></lightning-menu-item>
+                        </lightning-button-menu></span>
+                    <span>Prefix <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                         disabled={isSortDisabled}
+                        > <lightning-menu-item 
+                        label="Sort Asc" 
+                        value="asceprefix" 
+                        icon-name="utility:arrowdown"
+                        class="menu-item-left-icon"
+                    ></lightning-menu-item>
+                    <lightning-menu-item 
+                        label="Sort Desc" 
+                        icon-name="utility:arrowup"
+                        class="menu-item-left-icon"
+                        value="descprefix"
+                    ></lightning-menu-item>
+                </lightning-button-menu>
+                </span>
+                    <span>Description <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                         disabled={isSortDisabled}
+                        >
+                            <lightning-menu-item 
+                                label="Sort Asc" 
+                                value="asceproductDescription" 
+                                icon-name="utility:arrowdown"
+                                class="menu-item-left-icon"
+                            ></lightning-menu-item>
+                            <lightning-menu-item 
+                                label="Sort Desc" 
+                                icon-name="utility:arrowup"
+                                class="menu-item-left-icon"
+                                value="descproductDescription"
+                            ></lightning-menu-item>
+                        </lightning-button-menu></span>
+
+                    <span style="padding-left: 10px;"> Qty <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                         disabled={isSortDisabled}
+                        >
+                            <lightning-menu-item 
+                                label="Sort Asc" 
+                                value="asceqty" 
+                                icon-name="utility:arrowdown"
+                                class="menu-item-left-icon"
+                            ></lightning-menu-item>
+                            <lightning-menu-item 
+                                label="Sort Desc" 
+                                icon-name="utility:arrowup"
+                                class="menu-item-left-icon"
+                                value="descqty"
+                            ></lightning-menu-item>
+                        </lightning-button-menu> </span>
+
+                    <span>Unit Cost <lightning-button-menu  
+                                    alternative-text="View actions"
+                                    variant="bare"
+                                    onselect={handleSortSelect}
+                                    menu-alignment="auto"
+                                     disabled={isSortDisabled}
+                                    >
+                                        <lightning-menu-item 
+                                            label="Sort Asc" 
+                                            value="asceunitCost" 
+                                            icon-name="utility:arrowdown"
+                                            class="menu-item-left-icon"
+                                        ></lightning-menu-item>
+                                        <lightning-menu-item 
+                                            label="Sort Desc" 
+                                            icon-name="utility:arrowup"
+                                            class="menu-item-left-icon"
+                                            value="descunitCost"
+                                        ></lightning-menu-item>
+                        </lightning-button-menu></span>
+
+                    <span>Total <lightning-button-menu  
+                                        alternative-text="View actions"
+                                        variant="bare"
+                                        onselect={handleSortSelect}
+                                        menu-alignment="auto"
+                                         disabled={isSortDisabled}
+                                        >
+                                            <lightning-menu-item 
+                                                label="Sort Asc" 
+                                                value="ascetotal" 
+                                                icon-name="utility:arrowdown"
+                                                class="menu-item-left-icon"
+                                            ></lightning-menu-item>
+                                            <lightning-menu-item 
+                                                label="Sort Desc" 
+                                                icon-name="utility:arrowup"
+                                                class="menu-item-left-icon"
+                                                value="desctotal"
+                                            ></lightning-menu-item>
+                        </lightning-button-menu></span>
+                    <span>Type <lightning-button-menu  
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                         disabled={isSortDisabled}
+                        >
+                            <lightning-menu-item 
+                                label="Sort Asc" 
+                                value="asceproductFamilyName" 
+                                icon-name="utility:arrowdown"
+                                class="menu-item-left-icon"
+                            ></lightning-menu-item>
+                            <lightning-menu-item 
+                                label="Sort Desc" 
+                                icon-name="utility:arrowup"
+                                class="menu-item-left-icon"
+                                value="descproductFamilyName"
+                            ></lightning-menu-item>
+        </lightning-button-menu></span>
+                    <span>Actions</span>
+                </div>
+            </template>
+    
+            <!-- Table for labour items -->
+            <template if:true={isLabour}>
+                <div class="line-items-grid-labour">
+                    <span class="col-checkbox-labor"><lightning-input type="checkbox" data-id="bulkActionChkbx" label="" variant="label-hidden" onchange={handleCheckAll}></lightning-input></span>
+                    
+                    <span class="col-name-labor">Product Name <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                        >
+                            <lightning-menu-item 
+                                label="Sort Asc" 
+                                value="asceproductName" 
+                                icon-name="utility:arrowdown"
+                                class="menu-item-left-icon"
+                            ></lightning-menu-item>
+                            <lightning-menu-item 
+                                label="Sort Desc" 
+                                icon-name="utility:arrowup"
+                                class="menu-item-left-icon"
+                                value="descproductName"
+                            ></lightning-menu-item>
+                        </lightning-button-menu></span>
+                    <span class="col-name-prefix">Prefix <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                        > <lightning-menu-item 
+                        label="Sort Asc" 
+                        value="asceprefix" 
+                        icon-name="utility:arrowdown"
+                        class="menu-item-left-icon"
+                    ></lightning-menu-item>
+                    <lightning-menu-item 
+                        label="Sort Desc" 
+                        icon-name="utility:arrowup"
+                        class="menu-item-left-icon"
+                        value="descprefix"
+                    ></lightning-menu-item>
+                </lightning-button-menu></span></span>
+                    <span class="col-desc-labor">Description <lightning-button-menu 
+                        alternative-text="View actions"
+                        variant="bare"
+                        onselect={handleSortSelect}
+                        menu-alignment="auto"
+                        >
+                            <lightning-menu-item 
+                                label="Sort Asc" 
+                                value="asceproductDescription" 
+                                icon-name="utility:arrowdown"
+                                class="menu-item-left-icon"
+                            ></lightning-menu-item>
+                            <lightning-menu-item 
+                                label="Sort Desc" 
+                                icon-name="utility:arrowup"
+                                class="menu-item-left-icon"
+                                value="descproductDescription"
+                            ></lightning-menu-item>
+                        </lightning-button-menu></span>
+                    <span class="col-type-labor">Type Of Days</span>
+                    <span class="col-crew-labor">Multiplier</span>
+                    <span class="col-days-labor">Hours</span>
+                    <span class="col-hours-labor">Total Hours</span>
+                    <span class="col-rt">RT</span>
+                    <span class="col-ot">OT</span>
+                    <span class="col-dt">DT</span>
+                    <!-- <span class="col-total-labor" style="padding-right: 20px !important;">Total Cost</span> -->
+                    
+                    <span class="col-action-labor" style="padding-right: 20px !important;">Actions</span>
+                </div>
+            </template>
+        </div>
+        
+        <!-- Child Component for Line Items -->
+        <template for:each={selectedpfwithexistingproduct} for:item="lineItem">
+            <template  if:false={lineItem.isDelete}>
+                <c-add-product-lines-child
+                    key={lineItem.lineItemId}
+                    line-item={lineItem}
+                    selectedpfwithnewproductschild={selectedpfwithnewproducts}
+                    for-labour={isLabour}
+                    hours-rate-map={hoursRateMap}
+                    picklist-options={picklistOptions}
+                    selectedproductfamily={selectedProductFamily}
+                    is-any-line-item-editing={isAnyLineItemEditing}
+                ></c-add-product-lines-child>
+            </template>
+        </template>
+    </div>
+</template>

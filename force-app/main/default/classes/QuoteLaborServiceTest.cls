@@ -1,0 +1,231 @@
+/*
+Purpose : Tests for QuoteLaborService (automatic regular / overtime / double time
+          lines under a labor header).
+
+SeeAllData=true for the same reason as QuoteLineApiTest: inserting a Quote in this org
+needs the standard price book, and the tests use the org's real HoursPerRate__c
+records ("5 - 10's" = 0.8 / 0.2 / 0, "Sat & Sun Only" = 0 / 0.5 / 0.5).
+*/
+@isTest(SeeAllData=true)
+private class QuoteLaborServiceTest {
+
+    private class Ctx {
+        Id quoteId;
+        Id divLaborPbe;
+        Id divLaborNoDtPbe;
+        Id miscPbe;
+        Id rtId; Id otId; Id dtId;
+    }
+
+    private static Ctx makeData() {
+        Account acct = new Account(Name = 'QuoteLaborService Test Account');
+        insert acct;
+        Id stdPb = Test.getStandardPricebookId();
+        Opportunity opp = new Opportunity(Name = 'QuoteLaborService Test Opp', AccountId = acct.Id, StageName = 'Qualification',
+                                          CloseDate = Date.today().addDays(30), Pricebook2Id = stdPb);
+        insert opp;
+        Quote q = new Quote(Name = 'QuoteLaborService Test Quote', OpportunityId = opp.Id, Pricebook2Id = stdPb);
+        QuoteTriggerHandler.quoteCreatedFromBuilder = true;
+        insert q;
+
+        Id laborRtId = Schema.SObjectType.Product2.getRecordTypeInfosByName().get('Labor').getRecordTypeId();
+        Id divLaborRtId = Schema.SObjectType.Product2.getRecordTypeInfosByName().get('Division Labor').getRecordTypeId();
+        Product2 rt = new Product2(Name = 'ZZTEST LABOR - Regular time', IsActive = true, RecordTypeId = laborRtId, Default_Margin__c = 20);
+        Product2 ot = new Product2(Name = 'ZZTEST LABOR - Over time', IsActive = true, RecordTypeId = laborRtId, Default_Margin__c = 50);
+        Product2 dt = new Product2(Name = 'ZZTEST LABOR - Double time', IsActive = true, RecordTypeId = laborRtId, Default_Margin__c = 25);
+        Product2 misc = new Product2(Name = 'ZZTEST MISC', IsActive = true, Default_Margin__c = 20);
+        insert new List<Product2>{ rt, ot, dt, misc };
+        Product2 divLabor = new Product2(Name = 'ZZTEST LABOR - Division', IsActive = true, RecordTypeId = divLaborRtId,
+                                         RegularTime__c = rt.Id, Overtime__c = ot.Id, DoubleTime__c = dt.Id);
+        Product2 divLaborNoDt = new Product2(Name = 'ZZTEST LABOR - Division no DT', IsActive = true, RecordTypeId = divLaborRtId,
+                                             RegularTime__c = rt.Id, Overtime__c = ot.Id);
+        insert new List<Product2>{ divLabor, divLaborNoDt };
+
+        List<PricebookEntry> pbes = new List<PricebookEntry>{
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = rt.Id, UnitPrice = 100, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = ot.Id, UnitPrice = 150, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = dt.Id, UnitPrice = 200, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = misc.Id, UnitPrice = 40, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = divLabor.Id, UnitPrice = 0, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = divLaborNoDt.Id, UnitPrice = 0, IsActive = true)
+        };
+        insert pbes;
+
+        Ctx ctx = new Ctx();
+        ctx.quoteId = q.Id;
+        ctx.miscPbe = pbes[3].Id;
+        ctx.divLaborPbe = pbes[4].Id;
+        ctx.divLaborNoDtPbe = pbes[5].Id;
+        ctx.rtId = rt.Id; ctx.otId = ot.Id; ctx.dtId = dt.Id;
+        return ctx;
+    }
+
+    // a header the way a plain API record insert sends it: product, hours, type of days, description
+    private static QuoteLineItem header(Ctx ctx, Decimal hours, String typeOfDays) {
+        return new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.divLaborPbe, Quantity = hours,
+                                 UnitPrice = 0, Type_of_Days__c = typeOfDays, Description = 'install');
+    }
+
+    private static Map<Id, QuoteLineItem> childrenByProduct(Id headerId) {
+        Map<Id, QuoteLineItem> out = new Map<Id, QuoteLineItem>();
+        for (QuoteLineItem c : [SELECT Id, Product2Id, Quantity, Cost__c, Margin__c, UnitPrice, TotalPrice, Description
+                                FROM QuoteLineItem WHERE Parent_Line_Item__c = :headerId]) {
+            out.put(c.Product2Id, c);
+        }
+        return out;
+    }
+
+    @isTest
+    static void plainInsertBuildsBreakdown() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        Test.startTest();
+        insert h;
+        Test.stopTest();
+
+        QuoteLineItem stored = [SELECT isLabor__c, UnitPrice, Cost__c, Quantity FROM QuoteLineItem WHERE Id = :h.Id];
+        System.assertEquals(true, stored.isLabor__c);
+        System.assertEquals(0, stored.UnitPrice);
+        System.assertEquals(0, stored.Cost__c);
+        System.assertEquals(40, stored.Quantity);
+
+        Map<Id, QuoteLineItem> kids = childrenByProduct(h.Id);
+        System.assertEquals(2, kids.size(), 'regular and overtime only for 5 - 10\'s');
+        QuoteLineItem rt = kids.get(ctx.rtId);
+        System.assertEquals(32, rt.Quantity);
+        System.assertEquals(100, rt.Cost__c);
+        System.assertEquals(20, rt.Margin__c);
+        System.assertEquals(125, rt.UnitPrice);
+        System.assertEquals(4000, rt.TotalPrice);
+        System.assertEquals('install', rt.Description);
+        QuoteLineItem ot = kids.get(ctx.otId);
+        System.assertEquals(8, ot.Quantity);
+        System.assertEquals(150, ot.Cost__c);
+        System.assertEquals(300, ot.UnitPrice);
+    }
+
+    @isTest
+    static void marginOverridesAndDoubleTime() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 10, 'Sat & Sun Only');
+        h.OT_Margin__c = 25;
+        insert h;
+        Map<Id, QuoteLineItem> kids = childrenByProduct(h.Id);
+        System.assertEquals(2, kids.size(), 'overtime and double time only');
+        System.assertEquals(5, kids.get(ctx.otId).Quantity);
+        System.assertEquals(25, kids.get(ctx.otId).Margin__c);
+        System.assertEquals(200, kids.get(ctx.otId).UnitPrice);   // 150 / (1 - 0.25)
+        System.assertEquals(5, kids.get(ctx.dtId).Quantity);
+        System.assertEquals(25, kids.get(ctx.dtId).Margin__c);    // product default
+    }
+
+    @isTest
+    static void changingHoursOrTypeRebuilds() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        Test.startTest();
+        h.Quantity = 20;
+        h.Type_of_Days__c = 'Sat & Sun Only';
+        update h;
+        Test.stopTest();
+        Map<Id, QuoteLineItem> kids = childrenByProduct(h.Id);
+        System.assertEquals(2, kids.size());
+        System.assertEquals(null, kids.get(ctx.rtId), 'regular time line removed');
+        System.assertEquals(10, kids.get(ctx.otId).Quantity);
+        System.assertEquals(10, kids.get(ctx.dtId).Quantity);
+    }
+
+    @isTest
+    static void missingTypeOfDaysIsRefused() {
+        Ctx ctx = makeData();
+        String message = '';
+        try { insert header(ctx, 40, null); } catch (DmlException e) { message = e.getMessage(); }
+        System.assert(message.contains('Type of Days'), message);
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :ctx.quoteId AND PricebookEntryId = :ctx.divLaborPbe]);
+    }
+
+    @isTest
+    static void missingChildProductIsRefused() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.divLaborNoDtPbe, Quantity = 10,
+                                            UnitPrice = 0, Type_of_Days__c = 'Sat & Sun Only');
+        String message = '';
+        try { insert h; } catch (DmlException e) { message = e.getMessage(); }
+        System.assert(message.contains('double time'), message);
+    }
+
+    @isTest
+    static void ordinaryLinesAreLeftAlone() {
+        Ctx ctx = makeData();
+        QuoteLineItem m = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 2, UnitPrice = 40, Cost__c = 40);
+        insert m;
+        System.assertEquals(false, [SELECT isLabor__c FROM QuoteLineItem WHERE Id = :m.Id].isLabor__c);
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :m.Id]);
+    }
+
+    @isTest
+    static void headerArrivingWithItsOwnChildLinesIsLeftAlone() {
+        // clone and copy paths insert headers and child lines together
+        Ctx ctx = makeData();
+        QuoteLineItem other = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 1, UnitPrice = 40, Cost__c = 40);
+        insert other;
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        QuoteLineItem ownChild = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 1, UnitPrice = 40,
+                                                   Cost__c = 40, Parent_Line_Item__c = other.Id);
+        insert new List<QuoteLineItem>{ h, ownChild };
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id]);
+    }
+
+    @isTest
+    static void automaticLinesGiveWayToSuppliedChildLines() {
+        // screens and QuoteLineApi insert the header, then their own child lines, in one transaction
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        System.assertEquals(2, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id]);
+        QuoteLineItem supplied = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 1, UnitPrice = 40,
+                                                   Cost__c = 40, Parent_Line_Item__c = h.Id);
+        insert supplied;
+        List<QuoteLineItem> kids = [SELECT Id FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id];
+        System.assertEquals(1, kids.size());
+        System.assertEquals(supplied.Id, kids[0].Id);
+    }
+
+    @isTest
+    static void skipSwitchTurnsItOff() {
+        Ctx ctx = makeData();
+        QuoteLaborService.skip = true;
+        QuoteLineItem h = header(ctx, 40, null);
+        insert h;
+        QuoteLaborService.skip = false;
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id]);
+    }
+
+    @isTest
+    static void deletingHeaderRemovesBreakdown() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        List<QuoteLineItem> consumables = [SELECT Cost__c FROM QuoteLineItem WHERE QuoteId = :ctx.quoteId AND Product2.ProductCode = 'Consumables'];
+        System.assertEquals(1, consumables.size(), 'consumables line created with the labor');
+        System.assert(consumables[0].Cost__c > 0, 'consumables follow labor cost');
+        RecursivePrevent.quoteLineDeleteFirst = true;
+        Test.startTest();
+        delete h;
+        Test.stopTest();
+        System.assertEquals(0, [SELECT Cost__c FROM QuoteLineItem WHERE Id = :consumables[0].Id].Cost__c, 'consumables drop when the labor is removed');
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :ctx.quoteId AND Product2Id IN :new List<Id>{ ctx.rtId, ctx.otId }]);
+    }
+
+    @isTest
+    static void bulkInsertAcrossHeaders() {
+        Ctx ctx = makeData();
+        List<QuoteLineItem> hs = new List<QuoteLineItem>();
+        for (Integer i = 0; i < 20; i++) hs.add(header(ctx, 10 + i, '5 - 10\'s'));
+        Test.startTest();
+        insert hs;
+        Test.stopTest();
+        System.assertEquals(40, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c IN :hs]);
+    }
+}

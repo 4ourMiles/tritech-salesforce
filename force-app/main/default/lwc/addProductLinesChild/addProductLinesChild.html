@@ -1,0 +1,356 @@
+<template>
+    <template if:false={forLabour}>
+        <!-- Non-Labor Line Item Row -->
+        <tr class="line-item-row">
+            <td class="col-checkbox">
+                <lightning-input
+                    data-id="linteItemCheckbox" 
+                    type="checkbox"
+                    label=""
+                    class="line-item-input"
+                    value=""
+                    variant="label-hidden"
+                    onchange={handleCheckbox}
+                    
+                ></lightning-input>
+            </td>
+            
+            <td class="col-product">
+                <template lwc:if={productNameValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-combobox
+                    name="productName"
+                    label="Product"
+                    class="product-input"
+                    options={formattedProductOptions}
+                    value={defaultProductId}
+                    onchange={handleProductSelection}
+                    variant="label-hidden"
+                    disabled={isProductNameDisabled}
+                    required
+                ></lightning-combobox>
+            </td>
+            <td class="col-prefix">
+                <lightning-input
+                    type="text"
+                    name="prefix"
+                    label="Prefix"
+                    class="line-item-input"
+                    value={editedLineItem.prefix}
+                    onchange={handleProductSelection}
+                    variant="label-hidden"
+                    disabled={isDisabled}
+                ></lightning-input>
+            </td>
+            <td class="col-description">
+                <template lwc:if={productDescriptionValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-input
+                    type="text"
+                    name="productDescription"
+                    label="Description"
+                    class="line-item-input"
+                    value={editedLineItem.productDescription}
+                    onchange={handleProductSelection}
+                    variant="label-hidden"
+                    disabled={isDisabled}
+                    required
+                ></lightning-input>
+            </td>
+            <td class="col-qty">
+                <template lwc:if={qtyValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-input
+                    type="number"
+                    label="Qty"
+                    class="line-item-input"
+                    value={editedLineItem.qty}
+                    name="qty"
+                    onchange={handleProductSelection}
+                    variant="label-hidden"
+                    disabled={isDisabled}
+                    required
+                    step=".01"
+                    min="0.1"
+                ></lightning-input>
+            </td>
+            <td class="col-unit-cost">
+                <template lwc:if={unitCostValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-input
+                    type="number"
+                    label="Unit Cost"
+                    class="line-item-input"
+                    value={editedLineItem.unitCost}
+                    name="unitCost"
+                    onchange={handleProductSelection}
+                    variant="label-hidden"
+                  
+                    disabled={isDisabled}
+                    
+                    required
+                    formatter="currency"
+                    step=".01"
+                ></lightning-input>
+            </td>
+            <td class="col-total">
+                <span>{formattedTotal}</span>
+            </td>
+            <td class="col-product-family">
+                <span>{lineItem.productFamilyName}</span>
+            </td>
+            <td class="col-actions">
+                <template if:false={hideActionsForAll}>
+                    <!-- <template if:false={hideActionsForMiscCosts}> -->
+                        <template if:false={isDisabled}>
+                            <lightning-button-icon
+                                icon-name="utility:lock"
+                                class="line-item-save"
+                                alternative-text="Save"
+                                onclick={handleSave}
+                                title="Save"
+                                size="small"
+                            ></lightning-button-icon>
+                        </template>
+                        <template if:true={isDisabled}>
+                            <lightning-button-icon
+                                icon-name="utility:unlock"
+                                class="line-item-edit"
+                                alternative-text="Edit"
+                                onclick={handleEdit}
+                                title="Edit"
+                                size="small"
+                            ></lightning-button-icon>
+                        </template>
+
+                        <template if:false={editedLineItem.isEditable}>
+                            <lightning-button-icon
+                                icon-name="action:clone"
+                                class="line-item-clone {disabledButtonClass}"
+                                alternative-text="Clone"
+                                onclick={handleClone}
+                                title="Clone"
+                                size="small"
+                            ></lightning-button-icon>
+                        </template>
+
+                        <lightning-button-icon
+                            icon-name="action:delete"
+                            class="line-item-delete {disabledButtonClass}"
+                            alternative-text="Delete"
+                            onclick={handleDelete}
+                            title="Delete"
+                            size="small"
+                        ></lightning-button-icon>
+                    <!-- </template> -->
+                </template>
+            </td>
+        </tr>
+    </template>
+
+    <template if:true={forLabour}>
+        <!-- Labor Line Item Row -->
+        <tr class="line-item-row-labour">
+            <td class="col-checkbox">
+                <lightning-input
+                    data-id="linteItemCheckbox" 
+                    type="checkbox"
+                    label=""
+                    class="line-item-input"
+                    value=""
+                    variant="label-hidden"
+                    onchange={handleCheckbox}
+                ></lightning-input>
+            </td>
+            
+            <td class="col-product-labor">
+                <template lwc:if={productNameValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-combobox
+                    name="productName"
+                    label="Product"
+                    class="product-input-labour"
+                    options={formattedProductOptions}
+                    value={defaultProductId}
+                    onchange={handleLabourLineUpdate}
+                    variant="label-hidden"
+                    disabled={isDisabled}
+                    required
+                ></lightning-combobox>
+            </td>
+            <td class="col-prefix">
+                <lightning-input
+                    type="text"
+                    name="prefix"
+                    label="Prefix"
+                    class="line-item-input"
+                    value={editedLineItem.prefix}
+                    onchange={handleProductSelection}
+                    variant="label-hidden"
+                    disabled={isDisabled}
+                ></lightning-input>
+            </td>
+            <td class="col-desc-labor">
+                <template lwc:if={productDescriptionValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-input
+                    type="text"
+                    label="Description"
+                    name="productDescription"
+                    class="line-item-input"
+                    value={editedLineItem.productDescription}
+                    onchange={handleLabourLineUpdate}
+                    variant="label-hidden"
+                    disabled={isDisabled}
+                    required
+                ></lightning-input>
+            </td>
+            <td class="col-type-labor">
+                <template lwc:if={typeOfDaysValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-combobox
+                    label="Type Of Days"
+                    name="typeOfDays"
+                    placeholder="Choose an option"
+                    options={picklistOptions}
+                    variant="label-hidden"
+                    onchange={handleLabourLineUpdate}
+                    value={editedLineItem.typeOfDays}
+                    class="type-of-days"
+                    disabled={isDisabled}
+                  
+                    
+                    required
+                >
+                </lightning-combobox>
+            </td>
+
+            <td class="col-crew-labor">
+                <template lwc:if={crewsizeValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-input
+                    type="number"
+                    name="crewsize"
+                    label="Crew Size"
+                    class="line-item-input"
+                    value={editedLineItem.crewsize}
+                    variant="label-hidden"
+                    onchange={handleLabourLineUpdate}
+                    style="width:80px;"
+                    disabled={isDisabled}
+                    step=".01"
+                    required
+                ></lightning-input>
+            </td>
+
+
+            <td class="col-days-labor">
+                <template lwc:if={noofhoursValid}>
+                    <span style="color:red">*</span>
+                </template>
+                <lightning-input
+                    type="number"
+                    name="noofhours"
+                    label="Hours"
+                    class="line-item-input"
+                    value={editedLineItem.noofhours}
+                    variant="label-hidden"
+                    onchange={handleLabourLineUpdate}
+                    style="width:80px;"
+                    disabled={isDisabled}
+                    step=".01"
+                    required
+                ></lightning-input>
+            </td>
+
+            <td class="col-hours-labor">
+                {editedLineItem.qty}
+            </td>
+            <td class="col-rt">
+                <lightning-input
+                    type="number"
+                    name="rt"
+                    label=""
+                    class="line-item-input"
+                    value={otherTimeValue.rt}
+                    read-only
+                    variant="label-hidden"
+                ></lightning-input>
+            </td>
+            <td class="col-ot">
+                <lightning-input
+                    type="number"
+                    name="ot"
+                    label=""
+                    class="line-item-input"
+                    value={otherTimeValue.ot}
+                    read-only
+                    variant="label-hidden"
+                ></lightning-input>
+            </td>
+            <td class="col-dt">
+                <lightning-input
+                    type="number"
+                    name="dt"
+                    label=""
+                    class="line-item-input"
+                    value={otherTimeValue.dt}
+                    read-only
+                    variant="label-hidden"
+                ></lightning-input>
+            </td>
+            <td class="col-actions-labor">
+                <template if:false={hideActionsForAll}>
+                    <!-- <template if:false={hideActionsForMiscCosts}> -->
+                        <template if:false={isDisabled}>
+                            <lightning-button-icon
+                                icon-name="utility:lock"
+                                class="line-item-save"
+                                alternative-text="Save"
+                                onclick={handleSave}
+                                title="Save"
+                                size="small"
+                            ></lightning-button-icon>
+                        </template>
+                        <template if:true={isDisabled}>
+                            <lightning-button-icon
+                                icon-name="utility:unlock"
+                                class="line-item-edit"
+                                alternative-text="Edit"
+                                onclick={handleEdit}
+                                title="Edit"
+                                size="small"
+                            ></lightning-button-icon>
+                        </template>
+                        <template if:false={editedLineItem.isEditable}>
+                            <lightning-button-icon
+                                icon-name="action:clone"
+                                class="line-item-clone {disabledButtonClass}"
+                                alternative-text="Clone"
+                                onclick={handleClone}
+                                title="Clone"
+                                size="small"
+                            ></lightning-button-icon>
+                        </template>
+                        <lightning-button-icon
+                            icon-name="action:delete"
+                            class="line-item-delete {disabledButtonClass}"
+                            alternative-text="Delete"
+                            onclick={handleDelete}
+                            title="Delete"
+                            size="small"
+                        ></lightning-button-icon>
+                    <!-- </template> -->
+                </template>
+            </td>
+        </tr>
+    </template>
+</template>

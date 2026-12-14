@@ -1,0 +1,159 @@
+.line-items-header {
+    border-bottom: 1px solid #dcdcdc;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0;
+    font-weight: bold;
+}
+
+.line-items-grid {
+    display: grid;
+    grid-template-columns: 0.3fr  3fr 1fr 3fr .8fr 1fr 1fr 1fr 1fr; /* Columns for Product Name, Description, Qty, Unit Cost, Total, Actions */
+    gap: 1rem;
+    align-items: center; /* Ensure content aligns vertically */
+    padding: 0.5rem 0;
+    padding-left: 3px;
+    /* border-bottom: 1px solid #dcdcdc; Add a separator between rows */
+    font-weight: bold;
+}
+
+.line-items-grid-labour {
+    display: grid;
+    grid-template-columns: 0.3fr  1fr 0.5fr 1fr 1fr 1fr 0.5fr 0.5fr 0.4fr 0.4fr 0.4fr 0.4fr 0.4fr; /* Columns for Product Name, Description, Qty, Unit Cost, Total, Actions */
+    gap: 1rem;
+    align-items: center; /* Ensure content aligns vertically */
+    padding: 0.5rem;
+    padding-left: 4px;
+    /* border-bottom: 1px solid #dcdcdc; Add a separator between rows */
+    font-weight: bold;
+
+}
+
+/* General Styles */
+.container {
+    padding: 3px;
+    background-color: #f3f3f3;
+    position: sticky; /* Sticky position */
+    top: 0; /* Sticks to the top of the container when scrolling */
+    z-index: 10; /* Ensure it stays above other content */
+}
+
+.table-container {
+    overflow-x: auto; /* Enable horizontal scroll if needed */
+    background-color: #ffffff;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-top: 10px;
+}
+
+.custom-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed; /* Ensure columns respect defined widths */
+    text-align: left;
+}
+
+.custom-table th,
+.custom-table td {
+    padding: 10px;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.custom-table th {
+    background-color: #f9f9f9;
+    color: #000;
+    font-weight: bold;
+}
+
+/* Define Fixed Column Widths */
+.col-checkbox {
+    width: 20px; /* Checkbox column */
+    text-align: center;
+}
+
+.col-product {
+    width: 180px; /* Product column */
+    text-align: center;
+}
+
+.col-description {
+    width: 180px; /* Description column */
+    text-align: left;
+}
+
+.col-qty {
+    width: 50px; /* Quantity column */
+    text-align: left;
+    padding-left: 10px;
+}
+
+.col-unit-cost,
+.col-total {
+    width: 50px; /* Unit Cost and Total columns */
+    text-align: left;
+}
+
+.col-type{
+    width: 80px; /* Unit Cost and Total columns */
+    text-align: left;
+}
+.col-type-of-days,
+.col-total-hours {
+    width: 100px; /* Type, Type of Days, and Total Hours columns */
+    text-align: left;
+}
+
+.col-rt,
+.col-ot,
+.col-dt {
+    /* width: 80px; RT, OT, and DT columns */
+    /* text-align: left; */
+}
+
+/* Add Hover Effect for Rows */
+.custom-table tbody tr:hover {
+    background-color: #f4f4f4;
+}
+.family-active{
+    background-color: #f4f4f4;
+}
+
+/* Bulk Actions Dropdown Styling */
+.bulk-actions {
+    margin-bottom: 10px;
+}
+
+.menu-item-left-icon lightning-menu-item {
+    padding-left: 30px; /* Ensure icon appears aligned to the left */
+}
+
+.col-desc-labor{
+    margin-left:25px;
+}
+.col-type-labor{
+    margin-left:25px;
+}
+
+.col-crew-labor{
+    margin-left:15px;
+}
+
+.col-total-labor{
+    margin-left:-5px;
+}
+.col-name-prefix{
+    margin-left:25px;
+    width: 60px;
+}
+
+.sticky {
+    position: sticky;
+    top: 0;
+    background-color: #f4f6f9; /* Light background to differentiate headers */
+    z-index: 10; /* Ensure headers stay above other content */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Adjust columns as needed */
+    padding: 10px 0;
+    border-bottom: 2px solid #d8dde6; /* Optional: Add a bottom border for separation */
+}

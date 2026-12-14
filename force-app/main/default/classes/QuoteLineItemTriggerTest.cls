@@ -79,6 +79,9 @@ public with sharing class QuoteLineItemTriggerTest {
         
         
         delete lstQLI[0];
+
+        // The steps above and below are separate user actions; give the second half its own limits.
+        Test.startTest();
         
         lstOpp[0].SyncedQuoteId = lstQuote[0].id; 
 		update lstOpp[0];
@@ -106,6 +109,7 @@ public with sharing class QuoteLineItemTriggerTest {
         lstQLI[2].Type_of_Days__c = '6 - 12\'s';
         lstQLI[2].Equipment_Type__c = lstEquipmentType[0].Id;
         insert lstQLI[2];   
+        Test.stopTest();
         
         
     }  

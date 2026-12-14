@@ -1,0 +1,144 @@
+.product-family-container {
+    display: flex;
+    justify-content: space-between; /* Space between left and right sections */
+    align-items: center;
+    padding: 0.5rem 0.8rem; /* Reduced padding for smaller container */
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+    cursor: pointer;
+    margin: 0.3rem 0; /* Reduced margin between items */
+}
+
+.product-family-container:hover {
+    background-color: #f4f6f9;
+    border-color: #dcdcdc;
+}
+
+.product-family-container.selected {
+    background-color: #0070d2;
+    color: white;
+    border-color: #005bb5;
+}
+
+.product-family-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem; /* Space between icon and name */
+}
+
+.family-name {
+    font-size: 0.85rem; /* Slightly smaller text */
+    font-weight: 500;
+    color: #54698d;
+}
+
+.product-family-right {
+    display: flex;
+    align-items: center;
+}
+
+.add-icon {
+    font-size: 0.85rem;
+    color: #0070d2;
+    transition: transform 0.2s ease;
+}
+
+.add-icon:hover {
+    transform: scale(1.1); /* Slightly enlarge the icon on hover */
+}
+
+.product-family-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+    background-color: #f8f8f8;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 15px;
+    border-bottom: 1px solid #e0e0e0;
+    background-color: white;
+    transition: background-color 0.3s;
+    cursor: pointer;
+}
+
+.list-item:last-child {
+    border-bottom: none;
+}
+
+.list-item:hover {
+    background-color: #add9ff
+}
+.list-item.selected {
+    background-color: #0070D2;
+    border-color: #dcdcdc;
+    .item-name {
+        flex: 1;
+        font-size: 16px;
+        color: white;
+    }
+}
+
+/* Clicked (active) state */
+.list-item:active {
+    background-color: #e0e5ea;  /* Slightly darker background when clicked */
+    border-color: #c5c5c5;      /* Darker border on click */
+    transform: scale(0.98);     /* Slightly shrink the element to simulate a pressed effect */
+}
+
+.item-icon {
+    display: flex;
+    align-items: center;
+    margin-right: 10px;
+}
+
+.circle {
+    width: 20px;
+    height: 20px;
+    background-color: #d6d6d6;
+    border-radius: 50%;
+}
+
+.item-name {
+    flex: 1;
+    font-size: 16px;
+    color: #000;
+}
+
+.item-action {
+    display: flex;
+    align-items: center;
+}
+
+.add-icon {
+    color: #0070d2;
+    cursor: pointer;
+    width: 20px;
+    height: 20px;
+    border: none;
+    box-shadow: none; /* Ensure no shadows */
+    background: none; /* Transparent background */
+    padding: 0; /* Remove any default padding */
+}
+
+.product-line-item{
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+    background-color: #f8f8f8;
+    border-radius: 8px;
+    background-color: #ffffff;
+    height: 33rem; /* Fixed height */
+    overflow-y: auto;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+    height: 518px;
+}

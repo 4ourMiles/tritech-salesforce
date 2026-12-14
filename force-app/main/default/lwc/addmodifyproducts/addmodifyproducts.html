@@ -1,0 +1,130 @@
+<template>
+    <div class="backdrop" onclick={handleGHCLick}></div>
+    <div class="contentValid">
+        <template if:true={isLoading}>
+            <lightning-spinner alternative-text="Loading..."></lightning-spinner>
+        </template>
+
+        <template if:false={isLoading}>
+            <template lwc:if={showModal}>
+                <c-modal-popup onclosemodal={handleModalClose}></c-modal-popup>
+            </template>
+
+            <div class="container sticky-header">
+              <div class="header">
+                <div class="header-icon"><lightning-icon icon-name="action:quote" alternative-text="Quote"></lightning-icon></div>
+                <div class="header-title">
+                  Add Products
+                </div>
+                <div class="header-button">
+                    <lightning-button variant="brand" data-name="goToQuote" label="Back To Quote" title="Back To Quote" onclick={redirectToQuote} class="slds-m-left_x-small"></lightning-button>
+                </div>
+              </div>
+              <div class="content">
+                <div class="row-group">
+                  <div class="content-row">
+                    <div class="content-label">Opportunity Name</div>
+                    <div class="content-value"><a href={quoteData.oppLink} target="_blank">{quoteData.oppName}</a></div>
+                  </div>
+                  <div class="content-row">
+                    <div class="content-label">Account Name</div>
+                    <div class="content-value"><a href={quoteData.accLink} target="_blank">{quoteData.accName}</a></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="estimate-summary">
+                <div class="summary-content">
+                    <template if:true={activeBundle}>
+                        <c-add-products-estimate-summary
+                            active-bundle={activeBundle}
+                        ></c-add-products-estimate-summary>
+                    </template>
+                </div>
+            </div>
+
+            <div class="line-items">
+                <div class="line-items-content">
+                    <template if:true={activeBundle}>
+                        <c-add-product-selection-comp 
+                            active-bundle={activeBundle}
+                            onaddrow={handleAddRow}
+                            line-item-json={lineItemJson}
+                            productfamilywithproducts={mapofallpfandproducts}
+                            onlineitemmodification={handleLIModification}
+                            forlabour=false
+                            onlineitemeditopen={handleLIEditOpen}
+                            onclone={handleCloneLineItem}
+                            ondelete={handleDeleteLineItem}
+                            onproductchange={handleProductSelection}
+                            onmarklineitem={handleBulkAction}
+                            onmarkall={handleMarkAll}
+                            onsortclicked={handleSortClicked}
+                            is-any-line-item-editing={isAnyLineItemEditing}
+                            >
+                        </c-add-product-selection-comp>
+                    </template>
+                </div>
+            </div>
+
+        </br> </br> 
+
+            <div class="line-items">
+                <div class="line-items-content">
+                    <template if:true={activeBundle}>
+                        <c-add-product-selection-comp 
+                            active-bundle={activeBundle} 
+                            onaddrow={handleAddRow}
+                            line-item-json={lineItemJson}
+                            productfamilywithproducts={mapofallpfandproducts}
+                            forlabour=true
+                            onlineitemeditopen={handleLIEditOpen}
+                            hours-rate-map={hourPerRateMap}
+                            onclone={handleCloneLineItem}
+                            ondelete={handleDeleteLineItem}
+                            onmarklineitem={handleBulkAction}
+                            onmarkall={handleMarkAll}
+                            picklist-options={picklistOptions}
+                            onlabouritemsmodification={handleLabourModification}
+                            onsortclicked={handleSortClicked}
+                            is-any-line-item-editing={isAnyLineItemEditing}
+                            >
+                        </c-add-product-selection-comp>
+                    </template>
+                </div>
+            </div>
+
+            <footer class="footer sticky-footer">
+                <div class="bundle-pills">
+                    <lightning-button-icon
+                        icon-name="utility:add"
+                        alternative-text="Add Product Family"
+                        class="add-icon"
+                        variant="bare"
+                        onclick={handleAddBundle}
+                    ></lightning-button-icon>
+                    <template for:each={bundleList} for:item="bundle" for:index="index">
+                        <c-add-product-bundle-pills
+                            key={bundle.bundleId}
+                            bundle={bundle}
+                            is-active={bundle.isActive}
+                            index={index}
+                            onbundlechange={handleBundleChange}
+                            onclonebundle={handleCloneBundle}
+                            onmarkprimary={handleMarkPrimary}
+                            ondeletebundle={handleDeleteBundle}
+                            onundeletebundle={handleUnDeleteBundle}
+                            onrenamebundle={handleRenameBundle}
+                            ongotoquote={redirectToQuote}
+                        ></c-add-product-bundle-pills>
+                    </template>
+                </div>
+                <div class="actions">
+                    <button class="reset-btn" onclick={handleReset}>RESET</button>
+                    <button class="save-btn" onclick={handleSave}>SAVE</button>
+                </div>
+            </footer>
+        </template>
+    </div>
+</template>

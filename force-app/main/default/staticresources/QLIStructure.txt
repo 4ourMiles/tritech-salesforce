@@ -1,0 +1,14 @@
+﻿{
+  "bundleId": "",
+  "icon": "utility:bundle_config",
+  "isDelete": false,
+  "isLabour": false,
+  "productDescription": "",
+  "productFamilyName": "",
+  "productId": "",
+  "productName": "",
+  "qty": 1,
+  "total": 0,
+  "unitCost": 0,
+  "isEditing": false
+}

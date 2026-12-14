@@ -1,0 +1,200 @@
+.line-item-row {
+    display: grid;
+    grid-template-columns: 0.3fr  3fr 1fr 3fr .8fr 1fr 1fr 1fr 1fr; /* Match parent column structure */
+    gap: 0.5rem; /* Spacing between columns */
+    align-items: center; /* Vertically align items */
+    padding: 0.5rem 0; /* Add padding for better readability */
+    border-bottom: 1px solid #dcdcdc; /* Optional: add separator between rows */
+}
+
+.line-item-row-labour {
+    display: grid;
+    grid-template-columns: 0.3fr  1fr .5fr 1fr 1fr 1fr 0.5fr 0.5fr 0.4fr 0.4fr 0.4fr 0.4fr 0.4fr; /* Match parent column structure */
+    gap: 0.5rem; /* Spacing between columns */
+    align-items: center; /* Vertically align items */
+    padding-left: 7px;
+    /* padding: 0.5rem 0; */
+    padding-right: 13px;
+    padding-top: 10px;
+    padding-bottom: 10px;/* Add padding for better readability */
+    border-bottom: 1px solid #dcdcdc; /* Optional: add separator between rows */
+}
+
+.line-item-cell {   
+    display: flex;
+    align-items: center;
+    margin-top: 15px; /* Align content vertically */
+}
+
+.line-item-input {
+    width: 100%; /* Ensure inputs span the full cell width */
+  
+}
+
+.line-item-delete {
+    margin: auto; /* Center the delete button in its cell */
+}
+
+.slds-combobox-fixed-width lightning-combobox {
+    --slds-combobox-input-width: 150px;  /* Set your desired fixed width */
+}
+
+/* General Styles */
+.container {
+    padding: 10px;
+}
+
+.table-container {
+    overflow-x: auto; /* Enable horizontal scroll if needed */
+    background-color: #ffffff;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    margin-top: 10px;
+}
+
+.custom-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed; /* Ensure columns respect defined widths */
+    text-align: left;
+}
+
+.custom-table th,
+.custom-table td {
+    padding: 10px;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.custom-table th {
+    background-color: #f9f9f9;
+    color: #000;
+    font-weight: bold;
+}
+
+/* Define Fixed Column Widths */
+.col-checkbox {
+    width: 37px; /* Checkbox column */
+    text-align: center;
+}
+
+.col-product {
+    width: 180px; /* Product column */
+    text-align: left;
+    display: flex;
+}
+
+.col-description {
+    width: 300px; /* Description column */
+    text-align: left;
+    display: flex;
+}
+
+.col-qty {
+    width: 70px; /* Quantity column */
+    text-align: left;
+    display: flex;
+    
+}
+.col-unit-cost{
+    width: 100px; /* Unit Cost column */
+    text-align: left;
+    display: flex;
+}
+
+.col-total {
+    width: 70px; /* Total column */
+    text-align: left;
+    display: flex;
+}
+
+.col-type{
+    width: 80px; /* Unit Cost and Total columns */
+    text-align: left;
+}
+.col-type-of-days,
+.col-total-hours {
+    width: 100px; /* Type, Type of Days, and Total Hours columns */
+    text-align: left;
+    display: flex;
+}
+
+.col-rt,
+.col-ot,
+.col-dt {
+    width: 70px; /* RT, OT, and DT columns */
+}
+
+/* Add Hover Effect for Rows */
+.custom-table tbody tr:hover {
+    background-color: #f4f4f4;
+}
+
+/* Bulk Actions Dropdown Styling */
+.bulk-actions {
+    margin-bottom: 10px;
+}
+
+.menu-item-left-icon lightning-menu-item {
+    padding-left: 30px; /* Ensure icon appears aligned to the left */
+}
+
+.col-product-labor{
+    margin-left: -10px;
+    display: flex;
+}
+.col-desc-labor{
+    /* margin-left: -5px; */
+    text-align: left;
+    display: flex;
+}
+
+.col-type-labor{
+    margin-left: -5px;
+    margin-right: 10px;
+    display: flex;
+}
+.col-crew-labor{
+    margin-left: -5px;
+    margin-right: 10px;
+    display: flex;
+}
+.col-days-labor{
+    margin-left: -5px;
+    margin-right: 10px;
+    display: flex;
+}
+.col-hours-labor{
+    margin-left: 15px;
+    margin-right: 10px;
+    display: flex;
+}
+.col-total-labor{
+    margin-left: -30px;
+    margin-right: 10px;
+}
+.col-actions-labor{
+    margin-left: -20px;
+    margin-right: -30px;
+}
+
+/* Style for the Edit (Pencil) Button - Blue Color */
+.line-item-edit {
+    color: blue;
+}
+
+/* Style for the Save Button - Green Color */
+.line-item-save {
+    color: green;
+}
+
+.greyed-out {
+    opacity: 0.5; /* Reduce opacity */
+    pointer-events: none; /* Prevent interaction */
+    cursor: not-allowed; /* Show not-allowed cursor */
+}
+
+.slds-form-element__help{
+    visibility: hidden !important; 
+}

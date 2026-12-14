@@ -1,0 +1,98 @@
+<template>
+    <div class="slds-grid slds-wrap">
+        <!-- Left Panel: Product Families List -->
+        <div class="slds-size_1-of-6 slds-p-around_medium">
+            <!-- <lightning-card title="Product Families">
+                <div class="slds-card__body_inner">
+                    <ul class="slds-has-dividers_around-space">
+                        <template for:each={filteredProductFamily.groupedLineItems} for:item="family">
+                            <li key={family.productFamilyName} class="slds-item">
+                                <div
+                                    class="product-family-container {family.productFamilyName === selectedProductFamily ? 'selected' : ''}"
+                                    data-family={family.productFamilyName}
+                                    onclick={handleProductFamilyClick}
+                                >
+                                    <div class="product-family-left">
+                                        <lightning-icon
+                                            icon-name={family.icon}
+                                            alternative-text={family.productFamilyName}
+                                            size="x-small"
+                                        ></lightning-icon>
+                                        <span class="family-name">{family.productFamilyName}</span>
+                                    </div>
+                                    <div class="product-family-right">
+                                        <template if:false={family.isAll}>
+                                            <lightning-button-icon
+                                                icon-name="utility:add"
+                                                alternative-text="Add Product Family"
+                                                class="add-icon"
+                                                data-id={family.productFamilyName}
+                                                variant="bare"
+                                                onclick={handleAddLineItem}
+                                            ></lightning-button-icon>
+                                        </template>
+                                    </div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </lightning-card> -->
+            <div class="product-family-list">
+                <template for:each={filteredProductFamily.groupedLineItems} for:item="family">
+                    <div  class={family.familyClass} key={family.productFamilyName} data-family={family.productFamilyName} onclick={handleProductFamilyClick}>
+                        <div class="item-icon">
+                            <div class="circle">
+                                <lightning-icon
+                                icon-name={family.icon}
+                                alternative-text={family.productFamilyName}
+                                size="x-small"
+                                style="margin-left:2px;margin-top: 2px;"
+                            ></lightning-icon>
+                        </div>
+                        </div>
+                        <div class="item-name" >
+                            {family.productFamilyName}
+                        </div>
+                        <div class="item-action">
+                            <template if:false={family.isAll}>
+                                <lightning-button-icon
+                                    icon-name="utility:add"
+                                    alternative-text="Add Product Family"
+                                    class="add-icon"
+                                    data-id={family.productFamilyName}
+                                    variant={family.addButtonVariant}
+                                    onclick={handleAddLineItem}
+                                ></lightning-button-icon>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Right Panel: Product Lines -->
+        <div class="slds-size_5-of-6 slds-p-around_medium">
+            <div class="product-line-item">
+                <template if:true={selectedProductFamily}>
+
+                    <c-add-product-lines-parent
+                        active-bundle={_activeBundle}
+                        selected-product-family={selectedProductFamily}
+                        selectedpfwithexistingproduct={selectedPFWithExistingProducts}
+                        selectedpfwithnewproducts={selectedPFWithNewProducts}
+                        hours-rate-map={hoursRateMap}
+                        for-labour={forlabour}
+                        picklist-options={picklistOptions}
+                        is-any-line-item-editing={isAnyLineItemEditing}>
+                    ></c-add-product-lines-parent>
+                </template>
+                <template if:false={selectedProductFamily}>
+                    <div class="product-lines-placeholder">
+                        <p>Please select a product family to view the associated product lines.</p>
+                    </div>
+                </template>
+           </div>
+        </div>
+    </div>
+</template>
