@@ -146,10 +146,11 @@ function render(){
   var html=section('Labor',fmt(tot.hrs,'num')+' hours','lab',L.lab,tot.lab)+section('Non Labor Costs','','oth',L.oth,tot.oth);
   if(L.auto.length){n=0;html+='<section class="sec"><h2>Calculated by Salesforce<span>Consumables follow labor cost. Use tax updates on save.</span><b>$'+fmt(tot.auto,'money')+'</b></h2><div class="scroll"><table>'+head('auto')+'<tbody>'+L.auto.map(function(r){n++;return '<tr class="auto"><td class="rn"></td><td class="acts"></td>'+cells(r,'auto',null)+'</tr>';}).join('')+'</tbody></table></div></section>';}
   grid.innerHTML=html;
-  var cat=function(k,v,z){return '<span'+(z?' class="z"':'')+'><span class="k">'+esc(k)+'</span><span class="v">'+v+'</span></span>';};
-  var th='<span><span class="k">Labor Hours</span><span class="v">'+fmt(tot.hrs,'num')+'</span></span>';
-  L.lab.concat(L.oth).forEach(function(g){var c=0;g.rows.forEach(function(r){c+=X[r.id].tc;});th+=cat(g.name,'$'+fmt(c,'money'),!g.rows.length);});
-  L.auto.forEach(function(r){th+=cat(r.code==='Use Tax'?'Use Tax':'Consumables','$'+fmt(X[r.id].tc,'money'));});
+  // only categories that carry a cost are listed
+  var cat=function(k,v){return '<span><span class="k">'+esc(k)+'</span><span class="v">'+v+'</span></span>';};
+  var th=tot.hrs?cat('Labor Hours',fmt(tot.hrs,'num')):'';
+  L.lab.concat(L.oth).forEach(function(g){var c=0;g.rows.forEach(function(r){c+=X[r.id].tc;});if(c)th+=cat(g.name,'$'+fmt(c,'money'));});
+  L.auto.forEach(function(r){var c=X[r.id].tc;if(c)th+=cat(r.code==='Use Tax'?'Use Tax':'Consumables','$'+fmt(c,'money'));});
   $('tot').innerHTML=th+'<span class="big"><span class="k">Total Cost</span><span class="v">$'+fmt(tot.tc,'money')+'</span></span>';
   $('qname').textContent=s.name;
   $('qsub').textContent=[D.acctName,D.oppName,D.recordTypeName].filter(Boolean).join(' · ');
