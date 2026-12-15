@@ -129,6 +129,9 @@ private class QuoteGridControllerTest {
             System.assertEquals('5 - 10\'s', back.t);
         }
         System.assertEquals(UserInfo.getName(), hist[0].changedBy);
+        // the newest entries carry the quote total after that save: 4 x 60 cost, 4 x 75 price
+        System.assertEquals(240, hist[0].quoteCost);
+        System.assertEquals(300, hist[0].quotePrice);
     }
 
     @isTest

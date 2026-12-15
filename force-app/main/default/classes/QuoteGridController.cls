@@ -73,6 +73,8 @@ public with sharing class QuoteGridController {
         @AuraEnabled public String product;
         @AuraEnabled public String description;
         @AuraEnabled public String details;
+        @AuraEnabled public Decimal quotePrice;   // what the quote came to straight after that save
+        @AuraEnabled public Decimal quoteCost;
         @AuraEnabled public String restore;   // for a removed line: the line as JSON, so the grid can put it back
     }
 
@@ -278,7 +280,7 @@ public with sharing class QuoteGridController {
         }
         List<Change> out = new List<Change>();
         for (Quote_Cost_Change__c c : [
-            SELECT Id, CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c
+            SELECT Id, CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c, Quote_Price__c, Quote_Cost__c
             FROM Quote_Cost_Change__c WHERE Quote__c IN :ids
             ORDER BY CreatedDate DESC, Name DESC LIMIT 300
         ]) {
@@ -293,6 +295,8 @@ public with sharing class QuoteGridController {
             x.description = c.Line_Description__c;
             x.details = c.Details__c;
             x.restore = c.Line_Data__c;
+            x.quotePrice = c.Quote_Price__c;
+            x.quoteCost = c.Quote_Cost__c;
             out.add(x);
         }
         return out;
@@ -548,7 +552,22 @@ public with sharing class QuoteGridController {
             update off;
         }
 
-        if (!log.isEmpty()) insert log;
+        if (!log.isEmpty()) {
+            // stamp each entry with what its quote comes to now that every change in this save is in
+            Set<Id> logged = new Set<Id>();
+            for (Quote_Cost_Change__c c : log) logged.add(c.Quote__c);
+            Map<Id, AggregateResult> totals = new Map<Id, AggregateResult>();
+            for (AggregateResult ar : [SELECT QuoteId q, SUM(TotalPrice) price, SUM(Total_Costs__c) cost
+                                       FROM QuoteLineItem WHERE QuoteId IN :logged GROUP BY QuoteId]) {
+                totals.put((Id) ar.get('q'), ar);
+            }
+            for (Quote_Cost_Change__c c : log) {
+                AggregateResult ar = totals.get(c.Quote__c);
+                c.Quote_Price__c = ar == null ? 0 : nz((Decimal) ar.get('price')).setScale(2);
+                c.Quote_Cost__c = ar == null ? 0 : nz((Decimal) ar.get('cost')).setScale(2);
+            }
+            insert log;
+        }
         if (!putBack.isEmpty()) new LogKeeper().used(putBack, allowed.keySet());
 
         // stay on the quote the page was opened for, unless it was removed

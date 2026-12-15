@@ -4,6 +4,7 @@
 export function mountGrid(root, D, hooks, opts) {
 opts=opts||{};
 function $(id){return root.querySelector('#'+id);}
+var offs=[];function onRoot(type,fn){root.addEventListener(type,fn);offs.push(function(){root.removeEventListener(type,fn);});}
 var P={},PL=[];
 D.products.forEach(function(p){P[p.id]={id:p.id,n:p.n,g:p.g,c:p.c,pick:p.pick,lab:p.lab?{rt:[p.rt],ot:[p.ot],dt:[p.dt]}:null};if(p.pick)PL.push(P[p.id]);});
 var SCHED=Object.keys(D.rates);
@@ -329,7 +330,7 @@ grid.addEventListener('dblclick',function(ev){if(ev.target.closest('td[data-k]')
 pick.addEventListener('mousedown',function(ev){var d=ev.target.closest('div[data-i]');if(!d||!S.edit)return;ev.preventDefault();endEdit(true,0,1,S.edit.opts[+d.getAttribute('data-i')].v);});
 grid.addEventListener('focus',function(){gridFocus=true;});
 grid.addEventListener('blur',function(){gridFocus=false;});
-root.addEventListener('keydown',function(ev){
+onRoot('keydown',function(ev){
   var e=S.edit,k=ev.key,mod=ev.ctrlKey||ev.metaKey;
   if(S.busy)return;
   if(e){
@@ -342,8 +343,8 @@ root.addEventListener('keydown',function(ev){
   if(!gridFocus)return;
   if(mod&&(k==='z'||k==='Z')){ev.preventDefault();ev.shiftKey?redo():undo();return;}
   if(mod&&(k==='y'||k==='Y')){ev.preventDefault();redo();return;}
-  if(mod&&(k==='d'||k==='D')){ev.preventDefault();dupRow();return;}
-  if(mod&&(k==='Backspace'||k==='Delete')){ev.preventDefault();delRow();return;}
+  if(mod&&(k==='d'||k==='D')){ev.preventDefault();if(!ev.repeat)dupRow();return;}
+  if(mod&&(k==='Backspace'||k==='Delete')){ev.preventDefault();if(!ev.repeat)delRow();return;}
   if(mod||ev.altKey)return;
   if(k==='ArrowDown'){ev.preventDefault();move(1,0);}
   else if(k==='ArrowUp'){ev.preventDefault();move(-1,0);}
@@ -355,7 +356,7 @@ root.addEventListener('keydown',function(ev){
   else if(k.length===1){ev.preventDefault();startEdit(k);}
 });
 /* paste a block from Excel: tabs between cells, one line per row, in the column order of the section you are in */
-root.addEventListener('paste',function(ev){
+onRoot('paste',function(ev){
   if(S.busy||(!gridFocus&&!(S.edit&&ev.target===S.edit.inp)))return;
   var txt=(ev.clipboardData||window.clipboardData).getData('text');if(!txt)return;
   if(S.edit&&!/[\t\n]/.test(txt.replace(/\r?\n$/,'')))return;      // a single value into an open cell: let the input take it
@@ -408,8 +409,8 @@ var histAll=false,histRows=null;
 function drawHist(){
   var box=$('histbox'),q=sh(),rows=(histRows||[]).filter(function(h){return histAll||!q.sfId||h.quoteId===q.sfId;});
   var body=histRows===null?'<p class="empty">Loading…</p>':(!rows.length?'<p class="empty">'+(histAll?'No changes have been saved from the Cost Grid for these quotes yet.':'No changes have been saved from the Cost Grid for this quote yet.')+'</p>'
-    :'<div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th>'+(histAll?'<th scope="col">Quote</th>':'')+'<th scope="col">What</th><th scope="col">Line</th><th scope="col">Change</th><th scope="col"></th></tr></thead><tbody>'
-      +rows.map(function(h){var when=h.changedAt?new Date(h.changedAt):null;return '<tr><td>'+(when?esc(when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'')+'</td><td>'+esc(h.changedBy||'')+'</td>'+(histAll?'<td>'+esc(h.quoteName||'')+'</td>':'')+'<td>'+esc(h.action||'')+'</td><td>'+esc([h.product,h.description].filter(Boolean).join(' · '))+'</td><td>'+esc(h.details||'')+'</td><td>'+putBack(h,(histRows||[]).indexOf(h))+'</td></tr>';}).join('')+'</tbody></table></div>');
+    :'<div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th>'+(histAll?'<th scope="col">Quote</th>':'')+'<th scope="col">What</th><th scope="col">Line</th><th scope="col">Change</th><th scope="col" class="n" title="Total cost of the quote straight after that save">Quote Cost</th><th scope="col" class="n" title="Total price of the quote straight after that save">Quote Price</th><th scope="col"></th></tr></thead><tbody>'
+      +rows.map(function(h){var when=h.changedAt?new Date(h.changedAt):null;return '<tr><td>'+(when?esc(when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'')+'</td><td>'+esc(h.changedBy||'')+'</td>'+(histAll?'<td>'+esc(h.quoteName||'')+'</td>':'')+'<td>'+esc(h.action||'')+'</td><td>'+esc([h.product,h.description].filter(Boolean).join(' · '))+'</td><td>'+esc(h.details||'')+'</td><td class="n">'+(h.quoteCost==null?'':'$'+fmt(h.quoteCost,'money'))+'</td><td class="n">'+(h.quotePrice==null?'':'$'+fmt(h.quotePrice,'money'))+'</td><td>'+putBack(h,(histRows||[]).indexOf(h))+'</td></tr>';}).join('')+'</tbody></table></div>');
   box.innerHTML='<div class="panel" role="dialog" aria-modal="true" aria-label="Cost change history"><div class="hd"><h2>Cost change history</h2><label><input type="checkbox" id="histall"'+(histAll?' checked':'')+'> All quotes in this group</label><button type="button" class="slds-button" id="histclose">Close</button></div>'+body+'<p class="foot">Changes saved from this Cost Grid only. Lines changed on other screens or by integrations are not listed.</p></div>';
   box.className='on';
   $('histclose').onclick=closeHist;$('histall').onchange=function(){histAll=this.checked;drawHist();};
@@ -434,7 +435,7 @@ $('histbox').addEventListener('click',function(ev){
   S.sel=r.id;S.k='d';
   render();drawHist();                       // the panel stays open; the entry's button now reads Added
   var done=$('histclose');if(done)done.focus();
-  note('"'+(d.d||P[d.p].n)+'" is back on the quote. Save to keep it.');
+  note('"'+(d.d||P[d.p].n)+'" added');
 });
 function closeHist(){var box=$('histbox');box.className='';box.innerHTML='';grid.focus();}
 $('hist').onclick=function(){
@@ -489,7 +490,7 @@ menu.addEventListener('click',function(ev){
   else grid.focus();
 });
 menu.addEventListener('keydown',function(ev){ev.stopPropagation();if(ev.key==='Escape'){closeMenu();grid.focus();}});
-root.addEventListener('mousedown',function(ev){if(menu.style.display==='block'&&!ev.target.closest('#tabmenu')&&!ev.target.closest('[data-menu]'))closeMenu();});
+onRoot('mousedown',function(ev){if(menu.style.display==='block'&&!ev.target.closest('#tabmenu')&&!ev.target.closest('[data-menu]'))closeMenu();});
 $('tabs').addEventListener('click',function(ev){
   if(S.busy)return;
   if(ev.target.closest('[data-menu]')){if(S.edit)endEdit(true);if(menu.style.display==='block')closeMenu();else openMenu(false);return;}
@@ -530,5 +531,5 @@ window.addEventListener('scroll',onScroll,true);
 render();
 placeFoot();setTimeout(placeFoot,400);
 if(opts.message)note(opts.message);
-return {destroy:function(){window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',placeFoot);window.removeEventListener('beforeunload',onLeave);closeMenu();},note:note,isDirty:dirty};
+return {destroy:function(){offs.forEach(function(off){off();});window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',placeFoot);window.removeEventListener('beforeunload',onLeave);closeMenu();},note:note,isDirty:dirty};
 }
