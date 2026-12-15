@@ -177,5 +177,6 @@ private class QuoteGridControllerTest {
         Quote made = [SELECT Id, Status, OpportunityId FROM Quote WHERE Name = 'Option B' AND Opportunity.Name = 'QuoteGrid Test Opp'];
         System.assertEquals('Draft', made.Status);
         System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :made.Id AND Product2Id = :c.miscId]);
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLinesCleanup__c WHERE quoteid__c = :made.Id], 'no pending copy-lines job is left on the new quote');
     }
 }

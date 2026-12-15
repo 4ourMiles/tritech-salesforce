@@ -86,6 +86,8 @@ public with sharing class QuoteGridController {
             return build(quoteId);
         } catch (AuraHandledException e) {
             throw e;
+        } catch (GridException e) {
+            throw e;
         } catch (Exception e) {
             throw fail(e.getMessage());
         }
@@ -260,6 +262,9 @@ public with sharing class QuoteGridController {
         } catch (AuraHandledException e) {
             Database.rollback(sp);
             throw e;
+        } catch (GridException e) {
+            Database.rollback(sp);
+            throw e;
         } catch (DmlException e) {
             Database.rollback(sp);
             throw fail(e.getDmlMessage(0));
@@ -304,19 +309,30 @@ public with sharing class QuoteGridController {
         }
         if (allowed.size() - removing.size() + created.size() > 6) throw fail('A quote group can hold up to 6 quotes.');
         if (allowed.size() - removing.size() + created.size() < 1) throw fail('A quote group needs at least one quote.');
-        if (!created.isEmpty() && q.Quote_Grouping__c == null) {
-            // Quotes are shown together through their quote group. Give this quote one (as QuoteLineApi does)
-            // so the new quotes appear beside it.
-            List<Quote_Grouping__c> groups = [SELECT Id FROM Quote_Grouping__c WHERE Opportunity__c = :q.OpportunityId ORDER BY CreatedDate ASC LIMIT 1];
-            Quote_Grouping__c grp = groups.isEmpty() ? new Quote_Grouping__c(Opportunity__c = q.OpportunityId, Status__c = 'Inactive') : groups[0];
-            if (grp.Id == null) insert grp;
-            update new Quote(Id = q.Id, Quote_Grouping__c = grp.Id, Quote_Grouping_Status__c = 'Active Quote');
-            for (Quote nq : created) nq.Quote_Grouping__c = grp.Id;
+        if (!created.isEmpty()) {
+            // Quotes are shown together through their quote group. If this quote has none (or points at one that
+            // no longer exists, as in a partial sandbox copy), give the quotes on screen one, as QuoteLineApi does.
+            Boolean hasGroup = q.Quote_Grouping__c != null && ![SELECT Id FROM Quote_Grouping__c WHERE Id = :q.Quote_Grouping__c].isEmpty();
+            if (!hasGroup) {
+                List<Quote_Grouping__c> groups = [SELECT Id FROM Quote_Grouping__c WHERE Opportunity__c = :q.OpportunityId ORDER BY CreatedDate ASC LIMIT 1];
+                Quote_Grouping__c grp = groups.isEmpty() ? new Quote_Grouping__c(Opportunity__c = q.OpportunityId, Status__c = 'Inactive') : groups[0];
+                if (grp.Id == null) insert grp;
+                List<Quote> attach = new List<Quote>();
+                for (Id sid : allowed.keySet()) attach.add(new Quote(Id = sid, Quote_Grouping__c = grp.Id, Quote_Grouping_Status__c = 'Active Quote'));
+                update attach;
+                for (Quote nq : created) nq.Quote_Grouping__c = grp.Id;
+            }
         }
         if (!created.isEmpty()) {
             QuoteTriggerHandler.quoteCreatedFromBuilder = true;   // no default lines: the screen sends its own
             insert created;
             for (Integer i = 0; i < created.size(); i++) createdFrom[i].id = created[i].Id;
+            // Creating a second quote on an opportunity queues a "copy the synced quote's lines into it" job that
+            // runs on the next line insert (QuoteTriggerHandler / QuoteLineItemTriggerHandler). The grid sends the
+            // new quote's lines itself, so cancel that job, as the Add/Modify Products screen effectively does.
+            Set<String> createdIds = new Set<String>();
+            for (Quote nq : created) { createdIds.add(String.valueOf(nq.Id)); createdIds.add(String.valueOf(nq.Id).left(15)); }
+            delete [SELECT Id FROM QuoteLinesCleanup__c WHERE quoteid__c IN :createdIds];
         }
         if (!renames.isEmpty()) update renames;
 
@@ -470,7 +486,12 @@ public with sharing class QuoteGridController {
     private static Id idOf(String s, String what) {
         try { return Id.valueOf(s); } catch (Exception e) { throw fail('The page sent a ' + what + ' that Salesforce does not recognise. Reload the page and try again.'); }
     }
-    private static AuraHandledException fail(String message) {
+    // AuraHandledException can only be thrown to a Lightning page. Scripts (anonymous Apex, data fixes) set
+    // plainErrors = true to get an ordinary exception with the same message instead.
+    public class GridException extends Exception {}
+    public static Boolean plainErrors = false;
+    private static Exception fail(String message) {
+        if (plainErrors) return new GridException(message);
         AuraHandledException e = new AuraHandledException(message);
         e.setMessage(message);
         return e;
