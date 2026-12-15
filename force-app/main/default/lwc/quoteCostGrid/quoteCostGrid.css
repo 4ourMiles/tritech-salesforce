@@ -80,8 +80,8 @@
 .qg [id="pick"] div.hi{background:var(--fill)}
 .qg [id="pick"] div span{color:var(--muted);font-size:12px}
 .qg [id="pick"] .none{color:var(--muted);cursor:default}
-.qg [id="foot"]{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 4px rgba(0,0,0,.06)}
-.qg [id="tabs"]{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;width:100%;box-sizing:border-box;padding:0 var(--s4);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--fill)}
+.qg [id="foot"]{position:fixed;left:0;right:0;bottom:var(--qg-foot-bottom,0px);z-index:5;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 4px rgba(0,0,0,.08)}
+.qg [id="tabs"]{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;width:100%;box-sizing:border-box;padding:0 var(--s4);border-top:0;border-bottom:1px solid var(--line);background:var(--fill)}
 .qg [id="tabs"] .fill{flex:1 1 auto}
 .qg [id="tabs"] button{font:inherit;display:inline-flex;align-items:center;gap:var(--s2);border:0;border-right:1px solid var(--line);background:transparent;padding:var(--s2) var(--s4);max-width:320px;color:var(--ink);cursor:pointer;border-top:3px solid transparent;margin-top:-1px}
 .qg [id="tabs"] button .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

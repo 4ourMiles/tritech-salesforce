@@ -426,6 +426,26 @@ $('tabs').addEventListener('dblclick',function(ev){
   var b=ev.target.closest('button[data-s]');if(!b||isNaN(+b.getAttribute('data-s'))||ev.target.closest('[data-menu]'))return;
   renameTab(+b.getAttribute('data-s'));
 });
+/* The tab bar is fixed to the bottom of the window. Rest it on top of whatever Salesforce pins there
+   (the utility bar with Macros, Notes, History...) and leave room under the last line so nothing hides behind it. */
+function placeFoot(){
+  var foot=$('foot'),wrap=$('wrap'),lift=0;if(!foot)return;
+  try{
+    foot.style.pointerEvents='none';
+    var el=document.elementFromPoint(12,window.innerHeight-3),bar=null;
+    while(el&&el!==document.body&&el!==document.documentElement){
+      if(root.contains(el))break;
+      var r=el.getBoundingClientRect();
+      if(r.height<=72&&r.width>=window.innerWidth*0.6&&r.bottom>=window.innerHeight-2)bar=r;
+      el=el.parentElement;
+    }
+    if(bar)lift=Math.max(0,Math.round(window.innerHeight-bar.top));
+  }catch(x){lift=0;}
+  foot.style.pointerEvents='';
+  root.style.setProperty('--qg-foot-bottom',lift+'px');
+  if(wrap)wrap.style.paddingBottom=(foot.offsetHeight+16)+'px';
+}
+window.addEventListener('resize',placeFoot);
 var onScroll=function(ev){if(ev.target===pick||!S.edit||S.edit.col.t!=='pick')return;var b=S.edit.inp.getBoundingClientRect();pick.style.left=b.left+'px';pick.style.top=b.bottom+'px';};
 window.addEventListener('scroll',onScroll,true);
 
@@ -439,6 +459,7 @@ $('tabs').addEventListener('dblclick',function(ev){
   inp.addEventListener('blur',function(){finish(true);});
 });
 render();
+placeFoot();setTimeout(placeFoot,400);
 if(opts.message)note(opts.message);
-return {destroy:function(){window.removeEventListener('scroll',onScroll,true);closeMenu();},note:note,isDirty:dirty};
+return {destroy:function(){window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',placeFoot);closeMenu();},note:note,isDirty:dirty};
 }
