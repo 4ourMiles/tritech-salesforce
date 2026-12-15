@@ -71,6 +71,7 @@ public with sharing class QuoteGridController {
         @AuraEnabled public String product;
         @AuraEnabled public String description;
         @AuraEnabled public String details;
+        @AuraEnabled public String restore;   // for a removed line: the line as JSON, so the grid can put it back
     }
 
     // what the screen sends back
@@ -275,7 +276,7 @@ public with sharing class QuoteGridController {
         }
         List<Change> out = new List<Change>();
         for (Quote_Cost_Change__c c : [
-            SELECT CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c
+            SELECT CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c
             FROM Quote_Cost_Change__c WHERE Quote__c IN :ids
             ORDER BY CreatedDate DESC, Name DESC LIMIT 300
         ]) {
@@ -288,6 +289,7 @@ public with sharing class QuoteGridController {
             x.product = c.Product__c;
             x.description = c.Line_Description__c;
             x.details = c.Details__c;
+            x.restore = c.Line_Data__c;
             out.add(x);
         }
         return out;
@@ -479,9 +481,15 @@ public with sharing class QuoteGridController {
                 guard(old, qid);
                 toDelete.add(new QuoteLineItem(Id = old.Id));
                 Boolean goneLabor = old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null;
-                note(qid, 'Line removed', old.Product2.Name, old.Description,
+                Quote_Cost_Change__c gone = note(qid, 'Line removed', old.Product2.Name, old.Description,
                      goneLabor ? num(old.Crew_Size__c) + ' x ' + num(old.Hours_Each__c) + ' hours, ' + old.Type_of_Days__c
                                : 'Qty ' + num(old.Quantity) + ', Unit Cost ' + num(old.Cost__c), old.Id);
+                // keep the line itself, so History can put it back
+                Line was = new Line();
+                was.p = old.Product2Id; was.px = old.Product_Prefix__c; was.d = old.Description;
+                was.q = old.Quantity; was.c = goneLabor ? null : old.Cost__c;
+                was.t = old.Type_of_Days__c; was.cr = goneLabor ? old.Crew_Size__c : null; was.he = goneLabor ? old.Hours_Each__c : null;
+                gone.Line_Data__c = JSON.serialize(was, true);
                 changedQuotes.add(qid);
             }
         }

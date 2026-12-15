@@ -120,6 +120,14 @@ private class QuoteGridControllerTest {
         System.assertEquals(1, byAction.get('Line removed'));
         System.assertEquals(1, byAction.get('Quote renamed'));
         System.assertEquals('Qty 3 to 4; Unit Cost 50 to 60', changed);
+        for (QuoteGridController.Change h : hist) {
+            if (h.action != 'Line removed') { System.assertEquals(null, h.restore); continue; }
+            QuoteGridController.Line back = (QuoteGridController.Line) JSON.deserialize(h.restore, QuoteGridController.Line.class);
+            System.assertEquals(String.valueOf(c.laborId), back.p, 'a removed line carries what is needed to put it back');
+            System.assertEquals(2, back.cr);
+            System.assertEquals(20, back.he);
+            System.assertEquals('5 - 10\'s', back.t);
+        }
         System.assertEquals(UserInfo.getName(), hist[0].changedBy);
     }
 

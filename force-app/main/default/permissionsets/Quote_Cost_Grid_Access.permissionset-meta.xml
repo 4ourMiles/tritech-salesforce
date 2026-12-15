@@ -19,6 +19,11 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
+        <field>Quote_Cost_Change__c.Line_Data__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
         <field>Quote_Cost_Change__c.Line_Description__c</field>
         <readable>true</readable>
     </fieldPermissions>

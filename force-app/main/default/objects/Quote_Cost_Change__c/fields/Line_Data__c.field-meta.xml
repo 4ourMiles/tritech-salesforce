@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Line_Data__c</fullName>
+    <description>For a removed line: its product and values as the Cost Grid holds them, so the History panel can put the line back. Machine-readable; not meant to be read or edited by hand.</description>
+    <label>Line Data</label>
+    <length>4000</length>
+    <type>LongTextArea</type>
+    <visibleLines>2</visibleLines>
+</CustomField>

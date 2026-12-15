@@ -138,3 +138,6 @@
 .qg [id="histbox"] td:first-child,.qg [id="histbox"] td:nth-child(2){white-space:nowrap}
 .qg [id="histbox"] .empty{padding:2rem var(--s4);margin:0;color:var(--muted);text-align:center}
 .qg [id="histbox"] .foot{margin:0;padding:var(--s2) var(--s4);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.qg [id="histbox"] td:last-child{white-space:nowrap;text-align:right}
+.qg [id="histbox"] td .slds-button{line-height:1.5rem;padding:0 var(--s3)}
+.qg [id="histbox"] td .done{color:var(--muted);font-size:12px}

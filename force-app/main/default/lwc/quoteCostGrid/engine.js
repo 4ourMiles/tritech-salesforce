@@ -408,12 +408,34 @@ var histAll=false,histRows=null;
 function drawHist(){
   var box=$('histbox'),q=sh(),rows=(histRows||[]).filter(function(h){return histAll||!q.sfId||h.quoteId===q.sfId;});
   var body=histRows===null?'<p class="empty">Loading…</p>':(!rows.length?'<p class="empty">'+(histAll?'No changes have been saved from the Cost Grid for these quotes yet.':'No changes have been saved from the Cost Grid for this quote yet.')+'</p>'
-    :'<div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th>'+(histAll?'<th scope="col">Quote</th>':'')+'<th scope="col">What</th><th scope="col">Line</th><th scope="col">Change</th></tr></thead><tbody>'
-      +rows.map(function(h){var when=h.changedAt?new Date(h.changedAt):null;return '<tr><td>'+(when?esc(when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'')+'</td><td>'+esc(h.changedBy||'')+'</td>'+(histAll?'<td>'+esc(h.quoteName||'')+'</td>':'')+'<td>'+esc(h.action||'')+'</td><td>'+esc([h.product,h.description].filter(Boolean).join(' · '))+'</td><td>'+esc(h.details||'')+'</td></tr>';}).join('')+'</tbody></table></div>');
+    :'<div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th>'+(histAll?'<th scope="col">Quote</th>':'')+'<th scope="col">What</th><th scope="col">Line</th><th scope="col">Change</th><th scope="col"></th></tr></thead><tbody>'
+      +rows.map(function(h){var when=h.changedAt?new Date(h.changedAt):null;return '<tr><td>'+(when?esc(when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'')+'</td><td>'+esc(h.changedBy||'')+'</td>'+(histAll?'<td>'+esc(h.quoteName||'')+'</td>':'')+'<td>'+esc(h.action||'')+'</td><td>'+esc([h.product,h.description].filter(Boolean).join(' · '))+'</td><td>'+esc(h.details||'')+'</td><td>'+putBack(h,(histRows||[]).indexOf(h))+'</td></tr>';}).join('')+'</tbody></table></div>');
   box.innerHTML='<div class="panel" role="dialog" aria-modal="true" aria-label="Cost change history"><div class="hd"><h2>Cost change history</h2><label><input type="checkbox" id="histall"'+(histAll?' checked':'')+'> All quotes in this group</label><button type="button" class="slds-button" id="histclose">Close</button></div>'+body+'<p class="foot">Changes saved from this Cost Grid only. Lines changed on other screens or by integrations are not listed.</p></div>';
   box.className='on';
   $('histclose').onclick=closeHist;$('histall').onchange=function(){histAll=this.checked;drawHist();};
 }
+// a removed line can be put back: it returns to the grid as a new, unsaved line on the quote it came from
+function putBack(h,i){
+  if(h.action!=='Line removed'||!h.restore)return '';
+  var d;try{d=JSON.parse(h.restore);}catch(x){return '';}
+  if(h.restored)return '<span class="done">Put back</span>';
+  if(!S.sheets.some(function(q){return q.sfId===h.quoteId;}))return '<span class="done" title="That quote is no longer in this group">Quote removed</span>';
+  if(!P[d.p]||!P[d.p].pick)return '<span class="done" title="This product can no longer be added to quotes">Product retired</span>';
+  return '<button type="button" class="slds-button" data-back="'+i+'">Put back</button>';
+}
+$('histbox').addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-back]');if(!b)return;
+  var h=histRows[+b.getAttribute('data-back')],d=JSON.parse(h.restore),lab=!!P[d.p].lab,si=0;
+  S.sheets.forEach(function(q,i){if(q.sfId===h.quoteId)si=i;});
+  if(S.edit)endEdit(false);
+  S.si=si;snap();
+  var cr=lab?(d.cr||1):null,r=mkRow({p:d.p,px:d.px||'',d:d.d||'',q:lab?round2(cr*(d.he||0)):d.q,c:lab?null:d.c,t:lab?d.t:null,cr:cr,he:lab?d.he:null,sec:lab?'lab':'oth'});
+  sh().rows.push(r);sh().shut=sh().shut||{};sh().shut[P[d.p].g]=false;
+  h.restored=true;S.sel=r.id;S.k='d';
+  closeHist();render();
+  var tr=grid.querySelector('tr[data-sel="'+r.id+'"]');if(tr){tr.classList.add('flash');if(tr.scrollIntoView)tr.scrollIntoView({block:'nearest'});setTimeout(function(){tr.classList.remove('flash');},1600);}
+  note('"'+(d.d||P[d.p].n)+'" is back on the quote. Save to keep it.');
+});
 function closeHist(){var box=$('histbox');box.className='';box.innerHTML='';grid.focus();}
 $('hist').onclick=function(){
   histRows=null;drawHist();$('histclose').focus();
