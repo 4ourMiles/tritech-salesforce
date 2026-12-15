@@ -42,6 +42,7 @@ public with sharing class QuoteGridController {
     public class QuoteData {
         @AuraEnabled public String id;
         @AuraEnabled public String name;
+        @AuraEnabled public Boolean primary;  // the quote synced to the opportunity
         @AuraEnabled public List<Line> rows = new List<Line>();
     }
     public class Family {
@@ -65,12 +66,14 @@ public with sharing class QuoteGridController {
     public class QuoteChange {
         public String id;                    // null for a new quote
         public String name;
+        public Boolean primary;              // make this the quote synced to the opportunity
         public List<Line> adds;
         public List<Line> updates;
         public List<String> deletes;
     }
     public class Changes {
         public List<QuoteChange> quotes;
+        public List<String> removes;         // quotes to take out of the group (set to Inactive Quote, not deleted)
     }
 
     private static final Set<String> LABOR_FAMILIES = new Set<String>{ 'Labor', 'PM/Engineering' };
@@ -90,7 +93,7 @@ public with sharing class QuoteGridController {
 
     private static Quote thisQuote(Id quoteId) {
         List<Quote> qs = [
-            SELECT Id, Name, OpportunityId, Pricebook2Id, Quote_Grouping__c, ContactId,
+            SELECT Id, Name, OpportunityId, Pricebook2Id, Quote_Grouping__c, Quote_Grouping_Status__c, ContactId, IsSyncing,
                    Service_or_Job__c, Terms__c, Price_Terms_Selection__c,
                    Opportunity.Name, Opportunity.Pricebook2Id, Opportunity.RecordType.Name,
                    Opportunity.Account.Name, Opportunity.Account.Consumable_Adjust__c
@@ -104,13 +107,13 @@ public with sharing class QuoteGridController {
     private static List<Quote> siblings(Quote q) {
         List<Quote> out = new List<Quote>();
         if (q.Quote_Grouping__c != null) {
-            out = [SELECT Id, Name FROM Quote
+            out = [SELECT Id, Name, IsSyncing FROM Quote
                    WHERE Quote_Grouping__c = :q.Quote_Grouping__c AND Quote_Grouping_Status__c = 'Active Quote'
                    ORDER BY CreatedDate ASC LIMIT 12];
         }
         Boolean found = false;
         for (Quote s : out) if (s.Id == q.Id) found = true;
-        if (!found) out.add(new Quote(Id = q.Id, Name = q.Name));
+        if (!found && q.Quote_Grouping_Status__c != 'Inactive Quote') out.add([SELECT Id, Name, IsSyncing FROM Quote WHERE Id = :q.Id]);
         return out;
     }
 
@@ -143,6 +146,7 @@ public with sharing class QuoteGridController {
             QuoteData qd = new QuoteData();
             qd.id = s.Id;
             qd.name = s.Name;
+            qd.primary = s.IsSyncing;
             byQuote.put(s.Id, qd);
             g.quotes.add(qd);
         }
@@ -269,7 +273,14 @@ public with sharing class QuoteGridController {
         Quote q = thisQuote(quoteId);
         Id pricebookId = pricebookOf(q);
         Map<Id, Quote> allowed = new Map<Id, Quote>(siblings(q));
-        if (ch == null || ch.quotes == null) return q.Id;
+        if (ch == null) return q.Id;
+        if (ch.quotes == null) ch.quotes = new List<QuoteChange>();
+        Set<Id> removing = new Set<Id>();
+        for (String r : ch.removes == null ? new List<String>() : ch.removes) {
+            Id rid = idOf(r, 'quote');
+            if (!allowed.containsKey(rid)) throw fail('A quote you removed is no longer part of this quote group. Reload the page and try again.');
+            removing.add(rid);
+        }
 
         // ---- quotes: renames and new quotes
         List<Quote> renames = new List<Quote>();
@@ -286,11 +297,22 @@ public with sharing class QuoteGridController {
                     Service_or_Job__c = q.Service_or_Job__c, Terms__c = q.Terms__c, Price_Terms_Selection__c = q.Price_Terms_Selection__c));
                 createdFrom.add(qc);
             } else {
+                if (removing.contains(qc.id)) throw fail('A removed quote cannot also be changed. Reload the page and try again.');
                 if (!allowed.containsKey(qc.id)) throw fail('One of the quotes on screen is no longer part of this quote group. Reload the page and try again.');
                 if (!String.isBlank(qc.name) && qc.name != allowed.get(qc.id).Name) renames.add(new Quote(Id = qc.id, Name = qc.name.left(255)));
             }
         }
-        if (allowed.size() + created.size() > 6) throw fail('A quote group can hold up to 6 quotes.');
+        if (allowed.size() - removing.size() + created.size() > 6) throw fail('A quote group can hold up to 6 quotes.');
+        if (allowed.size() - removing.size() + created.size() < 1) throw fail('A quote group needs at least one quote.');
+        if (!created.isEmpty() && q.Quote_Grouping__c == null) {
+            // Quotes are shown together through their quote group. Give this quote one (as QuoteLineApi does)
+            // so the new quotes appear beside it.
+            List<Quote_Grouping__c> groups = [SELECT Id FROM Quote_Grouping__c WHERE Opportunity__c = :q.OpportunityId ORDER BY CreatedDate ASC LIMIT 1];
+            Quote_Grouping__c grp = groups.isEmpty() ? new Quote_Grouping__c(Opportunity__c = q.OpportunityId, Status__c = 'Inactive') : groups[0];
+            if (grp.Id == null) insert grp;
+            update new Quote(Id = q.Id, Quote_Grouping__c = grp.Id, Quote_Grouping_Status__c = 'Active Quote');
+            for (Quote nq : created) nq.Quote_Grouping__c = grp.Id;
+        }
         if (!created.isEmpty()) {
             QuoteTriggerHandler.quoteCreatedFromBuilder = true;   // no default lines: the screen sends its own
             insert created;
@@ -375,8 +397,25 @@ public with sharing class QuoteGridController {
             QLICreateControllerService.createUpdateConsumableLineItems(changedQuotes);
             checkPerDiem(changedQuotes);
         }
-        // stay on the quote the page was opened for
-        return q.Id;
+        // ---- primary quote (synced to the opportunity) and removed quotes
+        Id newPrimary;
+        for (QuoteChange qc : ch.quotes) if (qc.primary == true) newPrimary = qc.id;
+        if (newPrimary != null && removing.contains(newPrimary)) throw fail('The primary quote cannot be removed.');
+        if (newPrimary != null) update new Opportunity(Id = q.OpportunityId, SyncedQuoteId = newPrimary);
+        if (!removing.isEmpty()) {
+            List<Quote> off = new List<Quote>();
+            for (Id rid : removing) {
+                if (allowed.get(rid).IsSyncing && newPrimary == null) throw fail('"' + allowed.get(rid).Name + '" is the primary quote. Make another quote primary before removing it.');
+                off.add(new Quote(Id = rid, Quote_Grouping_Status__c = 'Inactive Quote'));
+            }
+            update off;
+        }
+
+        // stay on the quote the page was opened for, unless it was removed
+        if (!removing.contains(q.Id)) return q.Id;
+        if (newPrimary != null) return newPrimary;
+        for (Id other : allowed.keySet()) if (!removing.contains(other)) return other;
+        return created[0].Id;
     }
 
     private static void fill(QuoteLineItem li, Line l, Boolean labor, String label, Map<String, HoursPerRate__c> rates) {

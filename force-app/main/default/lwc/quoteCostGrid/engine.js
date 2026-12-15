@@ -23,15 +23,16 @@ function mkRow(o){var r={id:uid++,sfId:null,sec:'oth',fam:null,p:null,px:'',d:''
 function fromSf(q){return q.rows.map(function(x){
   var lab=P[x.p]&&P[x.p].lab,cr=lab?(x.cr||1):null;
   return mkRow({sfId:x.id,p:x.p,px:x.px||'',d:x.d||'',q:x.q,c:lab?null:x.c,t:x.t||null,cr:cr,he:lab?(x.he!=null?x.he:x.q/cr):null,auto:!!x.auto,code:x.code,sec:lab?'lab':'oth'});});}
-var S={sheets:D.quotes.map(function(q){var rows=fromSf(q);return{sfId:q.id,name:q.name,name0:q.name,rows:rows,orig:JSON.stringify(rows),undo:[],redo:[]};}),si:0,sel:null,k:'p',edit:null,busy:false};
+var S={sheets:D.quotes.map(function(q){var rows=fromSf(q);return{sfId:q.id,name:q.name,name0:q.name,primary:!!q.primary,primary0:!!q.primary,rows:rows,orig:JSON.stringify(rows),undo:[],redo:[]};}),si:0,sel:null,k:'p',edit:null,busy:false};
 S.sheets.forEach(function(q,i){if(q.sfId===(opts.activeQuoteId||D.quoteId))S.si=i;});
 if(opts.activeName)S.sheets.forEach(function(q,i){if(q.name===opts.activeName)S.si=i;});
 var MAXQ=D.maxQuotes||6,gridFocus=false;
+S.removed=[];      // Salesforce Ids of quotes taken out of the group, applied on Save
 function sh(){return S.sheets[S.si];}
 function isLab(r){return !!(r.p&&P[r.p]&&P[r.p].lab);}
 function secOf(r){return r.auto?'auto':(r.p&&P[r.p]?(P[r.p].lab?'lab':'oth'):r.sec);}
 function pname(r){return r.p?(P[r.p]?P[r.p].n:(r.pn||'')):'';}
-function dirty(){return S.sheets.some(function(q){return q.renamed||!q.sfId||q.diffN;});}
+function dirty(){return S.removed.length>0||S.sheets.some(function(q){return q.renamed||!q.sfId||q.diffN||q.primary!==q.primary0;});}
 function price(c,m){c=+c||0;m=+m||0;return m>0&&m<100?c/(1-m/100):c;}
 function round2(x){return Math.round(x*100)/100;}
 function byId(id){return sh().rows.filter(function(r){return r.id===id;})[0]||null;}
@@ -152,7 +153,12 @@ function render(){
   $('tot').innerHTML=th+'<span class="big"><span class="k">Total Cost</span><span class="v">$'+fmt(tot.tc,'money')+'</span></span>';
   $('qname').textContent=s.name;
   $('qsub').textContent=[D.acctName,D.oppName,D.recordTypeName].filter(Boolean).join(' · ');
-  $('tabs').innerHTML=S.sheets.map(function(q,i){return '<button type="button" data-s="'+i+'" class="'+(i===S.si?'on':'')+'" role="tab" title="'+esc(q.name)+' (double-click to rename)">'+esc(q.name)+'</button>';}).join('')+(S.sheets.length<MAXQ?'<button type="button" data-s="copy" title="Copy this quote to a new tab">+ Copy quote</button><button type="button" data-s="new">+ Blank quote</button>':'');
+  $('tabs').innerHTML=S.sheets.map(function(q,i){
+    var on=i===S.si;
+    return '<button type="button" data-s="'+i+'" class="'+(on?'on':'')+'" role="tab" title="'+esc(q.name)+(q.primary?' (primary quote, synced to the opportunity)':'')+'">'
+      +(q.primary?'<b class="pri" aria-label="Primary quote">P</b>':'')+'<span class="nm">'+esc(q.name)+'</span>'
+      +(on?'<span class="caret" data-menu="1" role="button" aria-label="Quote actions" title="Quote actions">▾</span>':'')+'</button>';
+  }).join('')+(S.sheets.length<MAXQ?'<button type="button" data-s="new" class="add">+ Blank quote</button>':'')+'<span class="fill"></span>';
   // unsaved changes, compared row by row with what was loaded
   var o=JSON.parse(s.orig),om={},add=0,chg=0,del=0,seen={};
   o.forEach(function(r){om[r.id]=JSON.stringify(r);});
@@ -160,7 +166,13 @@ function render(){
   o.forEach(function(r){if(!r.auto&&!seen[r.id])del++;});
   S.diff={add:add,chg:chg,del:del};s.diffN=add+chg+del;
   var bad=grid.querySelectorAll('td.err').length;
-  $('status').innerHTML=(add+chg+del?'<b>'+chg+'</b> changed · <b>'+add+'</b> added · <b>'+del+'</b> removed':(s.renamed?'Quote renamed':(s.sfId?'No unsaved changes':'New quote, not saved yet')))+(s.renamed&&add+chg+del?' · renamed':'')+(bad?' · <span style="color:var(--bad)">'+bad+' cell'+(bad>1?'s':'')+' to fix</span>':'');
+  var bits=[];
+  if(add+chg+del)bits.push('<b>'+chg+'</b> changed · <b>'+add+'</b> added · <b>'+del+'</b> removed');
+  if(!s.sfId)bits.push('new quote, not saved yet');
+  if(s.renamed)bits.push('renamed');
+  if(S.sheets.some(function(q){return q.primary!==q.primary0;}))bits.push('primary quote changed');
+  if(S.removed.length)bits.push(S.removed.length+' quote'+(S.removed.length>1?'s':'')+' removed');
+  $('status').innerHTML=(bits.length?bits.join(' · '):'No unsaved changes')+(bad?' · <span style="color:var(--bad)">'+bad+' cell'+(bad>1?'s':'')+' to fix</span>':'');
   $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy;$('save').textContent=S.busy?'Saving…':'Save';
   var a=grid.querySelector('td.act');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'});
 }
@@ -345,8 +357,8 @@ function changes(){
       else adds.push(line);                       // new line, or the product was swapped: the old line is removed below
     });
     Object.keys(om).forEach(function(k){var r=om[k];if(r.sfId&&!r.auto&&!kept[r.sfId])del.push(r.sfId);});
-    return {id:q.sfId||null,name:q.name,adds:adds,updates:upd,deletes:del};
-  })};
+    return {id:q.sfId||null,name:q.name,primary:q.primary&&!q.primary0,adds:adds,updates:upd,deletes:del};
+  }),removes:S.removed.slice()};
 }
 $('save').onclick=function(){
   if(S.edit)endEdit(true);
@@ -361,11 +373,59 @@ $('back').onclick=function(){
   if(dirty()&&Date.now()-leave>6000){leave=Date.now();note('You have unsaved changes. Save first, or click Back to Quote again to leave without saving.',true);return;}
   hooks.back(sh().sfId||D.quoteId);
 };
-$('tabs').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;if(S.edit)endEdit(true);var v=b.getAttribute('data-s');
-  if(v==='new'){S.sheets.push({sfId:null,name:'New quote '+(S.sheets.length+1),rows:[],orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;}
-  else if(v==='copy'){var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;});S.sheets.push({sfId:null,name:('Copy of '+sh().name).slice(0,120),rows:c,orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;}
+/* ---- quote tabs: switch, add, and the actions menu on the active tab ---- */
+var menu=document.createElement('div');menu.id='tabmenu';menu.setAttribute('role','menu');root.appendChild(menu);
+function closeMenu(){menu.style.display='none';menu.innerHTML='';}
+function openMenu(confirmDelete){
+  var q=sh(),tab=$('tabs').querySelector('button.on');if(!tab)return;
+  var only=S.sheets.length<2,full=S.sheets.length>=MAXQ,h;
+  if(confirmDelete)h='<div class="ask">Remove "'+esc(q.name)+'" from this quote group?</div><button type="button" data-m="del2" class="danger">Remove quote</button><button type="button" data-m="cancel">Cancel</button>';
+  else h='<button type="button" data-m="clone"'+(full?' disabled title="A quote group holds up to '+MAXQ+' quotes"':'')+'>Clone</button>'
+    +'<button type="button" data-m="rename">Rename</button>'
+    +(q.primary?'':'<button type="button" data-m="sync">Sync (make primary)</button>')
+    +'<button type="button" data-m="del"'+(q.primary?' disabled title="The primary quote cannot be deleted. Sync another quote first."':(only?' disabled title="This is the only quote in the group"':''))+'>Delete</button>';
+  menu.innerHTML=h;menu.style.display='block';
+  var b=tab.getBoundingClientRect();menu.style.left=b.left+'px';menu.style.bottom=(window.innerHeight-b.top+2)+'px';
+  var first=menu.querySelector('button:not([disabled])');if(first)first.focus();
+}
+function renameTab(i){
+  var b=$('tabs').querySelector('button[data-s="'+i+'"]');if(!b)return;
+  var q=S.sheets[i],inp=document.createElement('input');
+  inp.type='text';inp.id='tab-rename';inp.value=q.name;inp.maxLength=120;inp.setAttribute('aria-label','Quote name');
+  b.replaceWith(inp);inp.focus();inp.select();
+  var done=false,finish=function(keep){if(done)return;done=true;var v=inp.value.trim();if(keep&&v&&v!==q.name){q.name=v;q.renamed=!!q.sfId&&v!==q.name0;note('Quote renamed to "'+v+'". Save to keep the new name.');}render();grid.focus();};
+  inp.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();finish(true);}else if(e.key==='Escape'){e.preventDefault();finish(false);}});
+  inp.addEventListener('blur',function(){finish(true);});
+}
+function cloneTab(){
+  if(S.sheets.length>=MAXQ){note('A quote group holds up to '+MAXQ+' quotes.',true);return;}
+  var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;});
+  S.sheets.push({sfId:null,name:('Copy of '+sh().name).slice(0,120),primary:false,primary0:false,rows:c,orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;
+  S.sel=null;S.k='p';render();note('Quote cloned. Save to create it in Salesforce.');
+}
+menu.addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-m]');if(!b||b.disabled)return;var m=b.getAttribute('data-m'),q=sh();
+  if(m==='del'){openMenu(true);return;}
+  closeMenu();
+  if(m==='clone')cloneTab();
+  else if(m==='rename')renameTab(S.si);
+  else if(m==='sync'){S.sheets.forEach(function(x){x.primary=false;});q.primary=true;render();note('"'+q.name+'" will be the primary quote, synced to the opportunity, when you save.');grid.focus();}
+  else if(m==='del2'){if(q.sfId)S.removed.push(q.sfId);S.sheets.splice(S.si,1);S.si=Math.max(0,S.si-1);S.sel=null;S.k='p';render();note('Quote removed'+(q.sfId?'. Save to apply; reload the page to bring it back.':'.'));grid.focus();}
+  else grid.focus();
+});
+menu.addEventListener('keydown',function(ev){ev.stopPropagation();if(ev.key==='Escape'){closeMenu();grid.focus();}});
+root.addEventListener('mousedown',function(ev){if(menu.style.display==='block'&&!ev.target.closest('#tabmenu')&&!ev.target.closest('[data-menu]'))closeMenu();});
+$('tabs').addEventListener('click',function(ev){
+  if(S.busy)return;
+  if(ev.target.closest('[data-menu]')){if(S.edit)endEdit(true);if(menu.style.display==='block')closeMenu();else openMenu(false);return;}
+  var b=ev.target.closest('button[data-s]');if(!b)return;if(S.edit)endEdit(true);closeMenu();var v=b.getAttribute('data-s');
+  if(v==='new'){S.sheets.push({sfId:null,name:'New quote '+(S.sheets.length+1),primary:false,primary0:false,rows:[],orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;}
   else S.si=+v;
   S.sel=null;S.k='p';note('');render();grid.focus();});
+$('tabs').addEventListener('dblclick',function(ev){
+  var b=ev.target.closest('button[data-s]');if(!b||isNaN(+b.getAttribute('data-s'))||ev.target.closest('[data-menu]'))return;
+  renameTab(+b.getAttribute('data-s'));
+});
 var onScroll=function(ev){if(ev.target===pick||!S.edit||S.edit.col.t!=='pick')return;var b=S.edit.inp.getBoundingClientRect();pick.style.left=b.left+'px';pick.style.top=b.bottom+'px';};
 window.addEventListener('scroll',onScroll,true);
 
@@ -380,5 +440,5 @@ $('tabs').addEventListener('dblclick',function(ev){
 });
 render();
 if(opts.message)note(opts.message);
-return {destroy:function(){window.removeEventListener('scroll',onScroll,true);},note:note,isDirty:dirty};
+return {destroy:function(){window.removeEventListener('scroll',onScroll,true);closeMenu();},note:note,isDirty:dirty};
 }

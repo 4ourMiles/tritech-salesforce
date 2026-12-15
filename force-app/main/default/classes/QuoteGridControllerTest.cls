@@ -158,6 +158,16 @@ private class QuoteGridControllerTest {
     }
 
     @isTest
+    static void lastQuoteCannotBeRemoved() {
+        Ctx c = makeData();
+        String message = '';
+        try { QuoteGridController.save(c.quoteId, JSON.serialize(new Map<String, Object>{ 'quotes' => new List<Object>(), 'removes' => new List<Object>{ c.quoteId } })); }
+        catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assert(message.contains('at least one quote'), message);
+        System.assertEquals(false, QuoteGridController.load(c.quoteId).quotes[0].primary);
+    }
+
+    @isTest
     static void newQuoteIsCreatedWithItsLines() {
         Ctx c = makeData();
         Test.startTest();

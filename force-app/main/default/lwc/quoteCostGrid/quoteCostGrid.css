@@ -1,5 +1,5 @@
 /* The same rules are also injected with the grid (see markup.js), so they reach the manually drawn rows in every Lightning runtime.
-   Edit markup.js, then regenerate this file. Ids are written as [id="…"] because LWC style sheets do not allow # selectors. */
+   Edit markup.js, then run scripts/quote-grid-css.py. Ids are written as [id="..."] because LWC style sheets do not allow # selectors. */
 .host {
     position: relative;
     min-height: 12rem;
@@ -88,13 +88,24 @@
 .qg [id="tot"] .z .v{color:var(--line2)}
 .qg [id="tot"] .big{margin-left:auto;text-align:right}
 .qg [id="tot"] .big .v{font-size:1.25rem;font-weight:700;color:var(--title)}
-.qg [id="tabs"]{display:flex;flex-wrap:wrap;gap:0;padding:0 var(--s4);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--fill)}
-.qg [id="tabs"] button{font:inherit;border:0;border-right:1px solid var(--line);background:transparent;padding:var(--s2) var(--s4);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);cursor:pointer;border-top:3px solid transparent;margin-top:-1px}
+.qg [id="tabs"]{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;width:100%;box-sizing:border-box;padding:0 var(--s4);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--fill)}
+.qg [id="tabs"] .fill{flex:1 1 auto}
+.qg [id="tabs"] button{font:inherit;display:inline-flex;align-items:center;gap:var(--s2);border:0;border-right:1px solid var(--line);background:transparent;padding:var(--s2) var(--s4);max-width:320px;color:var(--ink);cursor:pointer;border-top:3px solid transparent;margin-top:-1px}
+.qg [id="tabs"] button .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qg [id="tabs"] button:first-child{border-left:1px solid var(--line)}
 .qg [id="tabs"] button:hover{background:var(--fill2)}
 .qg [id="tabs"] button.on{font-weight:700;background:var(--card);border-top-color:var(--accent);color:var(--accent2);box-shadow:0 2px 0 var(--card)}
-.qg [id="tabs"] button[data-s="copy"],.qg [id="tabs"] button[data-s="new"]{color:var(--accent)}
+.qg [id="tabs"] button.add{color:var(--accent)}
+.qg [id="tabs"] .pri{flex:none;display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:var(--r1);background:var(--brand);color:var(--on-brand);font-weight:700;font-size:12px;line-height:1}
+.qg [id="tabs"] .caret{flex:none;margin:-.2rem -.5rem -.2rem 0;padding:.2rem .45rem;border-radius:var(--r1);font-weight:400;color:var(--muted)}
+.qg [id="tabs"] .caret:hover{background:var(--fill2);color:var(--ink)}
 .qg [id="tabs"] input{font:inherit;font-weight:700;width:260px;margin:2px 0;padding:0 var(--s2);border:1px solid var(--accent);box-shadow:0 0 3px var(--accent);border-radius:var(--r1);outline:none}
+.qg [id="tabmenu"]{position:fixed;z-index:11;display:none;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 2px 3px rgba(0,0,0,.16),0 6px 16px rgba(0,0,0,.14);padding:var(--s1) 0}
+.qg [id="tabmenu"] button{display:block;width:100%;text-align:left;font:inherit;border:0;background:transparent;padding:var(--s2) var(--s3);color:var(--ink);cursor:pointer}
+.qg [id="tabmenu"] button:hover,.qg [id="tabmenu"] button:focus{background:var(--fill);outline:none}
+.qg [id="tabmenu"] button:disabled{color:var(--line2);cursor:default;background:transparent}
+.qg [id="tabmenu"] button.danger{color:var(--bad);font-weight:700}
+.qg [id="tabmenu"] .ask{padding:var(--s2) var(--s3);max-width:260px;border-bottom:1px solid var(--line)}
 .qg [id="help"]{padding:var(--s2) var(--s4);color:var(--muted);font-size:12px}
 .qg [id="help"] kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:var(--r1);padding:0 .3rem;background:var(--fill)}
 .qg [id="note"].bad{background:var(--slds-g-color-error-container-1,#fddde3);border-color:var(--bad)}

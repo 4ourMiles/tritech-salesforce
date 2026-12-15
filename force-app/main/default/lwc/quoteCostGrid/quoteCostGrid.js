@@ -82,6 +82,9 @@ export default class QuoteCostGrid extends NavigationMixin(LightningElement) {
         return save({ quoteId: this.recordId, changesJson: JSON.stringify(changes) })
             .then((data) => {
                 this.dispatchEvent(new ShowToastEvent({ title: 'Saved', message: 'The quote costs were saved.', variant: 'success' }));
+                // the quote the page was opened for may have been removed from the group
+                this.recordId = data.quoteId;
+                this.loadedFor = data.quoteId;
                 this.mount(data, { activeName: keep ? keep.activeName : null, message: 'Saved.' });
             })
             .catch((e) => {
