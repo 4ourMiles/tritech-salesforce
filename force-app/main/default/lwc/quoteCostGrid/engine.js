@@ -20,7 +20,7 @@ var COLS={
       {k:'q',label:'Qty',t:'num'},{k:'c',label:'Unit Cost',t:'money'},{k:'tc',label:'Total',t:'money',calc:1}]};
 COLS.auto=COLS.oth;
 var uid=1;
-function mkRow(o){var r={id:uid++,sfId:null,sec:'oth',fam:null,p:null,px:'',d:'',q:null,c:null,t:null,cr:null,he:null,auto:false,bad:null};for(var k in o)r[k]=o[k];return r;}
+function mkRow(o){var r={id:uid++,sfId:null,fromHist:null,sec:'oth',fam:null,p:null,px:'',d:'',q:null,c:null,t:null,cr:null,he:null,auto:false,bad:null};for(var k in o)r[k]=o[k];return r;}
 function fromSf(q){return q.rows.map(function(x){
   var lab=P[x.p]&&P[x.p].lab,cr=lab?(x.cr||1):null;
   return mkRow({sfId:x.id,p:x.p,px:x.px||'',d:x.d||'',q:x.q,c:lab?null:x.c,t:x.t||null,cr:cr,he:lab?(x.he!=null?x.he:x.q/cr):null,auto:!!x.auto,code:x.code,sec:lab?'lab':'oth'});});}
@@ -304,7 +304,7 @@ function endEdit(commit,dr,dc,chosen){
   if(dr||dc)move(dr||0,dc||0);else render();
 }
 function clearCell(){var r=typeof S.sel==='string'?null:byId(S.sel),col=curCol();if(!r||!editable(r,col)||col.k==='p')return;snap();if(col.k==='d')r.d='';else if(col.k==='px')r.px='';else if(col.k==='t')r.t=null;else apply(r,col,'');render();}
-function dupRow(){var r=typeof S.sel==='string'?null:byId(S.sel);if(!r||r.auto)return;snap();var n=JSON.parse(JSON.stringify(r));n.id=uid++;n.sfId=null;var rows=sh().rows;rows.splice(rows.indexOf(r)+1,0,n);S.sel=n.id;render();}
+function dupRow(){var r=typeof S.sel==='string'?null:byId(S.sel);if(!r||r.auto)return;snap();var n=JSON.parse(JSON.stringify(r));n.id=uid++;n.sfId=null;n.fromHist=null;var rows=sh().rows;rows.splice(rows.indexOf(r)+1,0,n);S.sel=n.id;render();}
 function delRow(){var r=typeof S.sel==='string'?null:byId(S.sel);if(!r||r.auto)return;snap();var L=layout(),i=L.nav.indexOf(S.sel),rows=sh().rows;rows.splice(rows.indexOf(r),1);S.sel=L.nav[i+1];render();}
 
 grid.addEventListener('click',function(ev){
@@ -386,7 +386,7 @@ function changes(){
     JSON.parse(q.orig).forEach(function(r){om[r.id]=r;});
     q.rows.forEach(function(r){
       if(r.auto||!r.p)return;
-      var line={id:null,p:r.p,px:r.px||null,d:r.d||null,q:r.q,c:r.c,t:r.t,cr:r.cr,he:r.he},was=om[r.id];
+      var line={id:null,p:r.p,px:r.px||null,d:r.d||null,q:r.q,c:r.c,t:r.t,cr:r.cr,he:r.he,hist:r.sfId?null:(r.fromHist||null)},was=om[r.id];
       if(r.sfId&&was&&was.p===r.p){kept[r.sfId]=1;if(JSON.stringify(was)!==JSON.stringify(r)){line.id=r.sfId;upd.push(line);}}
       else adds.push(line);                       // new line, or the product was swapped: the old line is removed below
     });
@@ -418,7 +418,7 @@ function drawHist(){
 function putBack(h,i){
   if(h.action!=='Line removed'||!h.restore)return '';
   var d;try{d=JSON.parse(h.restore);}catch(x){return '';}
-  if(h.restored)return '<span class="done">Put back</span>';
+  if(S.sheets.some(function(q){return q.rows.some(function(r){return r.fromHist===h.id;});}))return '<button type="button" class="slds-button" disabled title="Back on the quote. Save to keep it.">Added</button>';
   if(!S.sheets.some(function(q){return q.sfId===h.quoteId;}))return '<span class="done" title="That quote is no longer in this group">Quote removed</span>';
   if(!P[d.p]||!P[d.p].pick)return '<span class="done" title="This product can no longer be added to quotes">Product retired</span>';
   return '<button type="button" class="slds-button" data-back="'+i+'">Put back</button>';
@@ -429,11 +429,11 @@ $('histbox').addEventListener('click',function(ev){
   S.sheets.forEach(function(q,i){if(q.sfId===h.quoteId)si=i;});
   if(S.edit)endEdit(false);
   S.si=si;snap();
-  var cr=lab?(d.cr||1):null,r=mkRow({p:d.p,px:d.px||'',d:d.d||'',q:lab?round2(cr*(d.he||0)):d.q,c:lab?null:d.c,t:lab?d.t:null,cr:cr,he:lab?d.he:null,sec:lab?'lab':'oth'});
+  var cr=lab?(d.cr||1):null,r=mkRow({fromHist:h.id,p:d.p,px:d.px||'',d:d.d||'',q:lab?round2(cr*(d.he||0)):d.q,c:lab?null:d.c,t:lab?d.t:null,cr:cr,he:lab?d.he:null,sec:lab?'lab':'oth'});
   sh().rows.push(r);sh().shut=sh().shut||{};sh().shut[P[d.p].g]=false;
-  h.restored=true;S.sel=r.id;S.k='d';
-  closeHist();render();
-  var tr=grid.querySelector('tr[data-sel="'+r.id+'"]');if(tr){tr.classList.add('flash');if(tr.scrollIntoView)tr.scrollIntoView({block:'nearest'});setTimeout(function(){tr.classList.remove('flash');},1600);}
+  S.sel=r.id;S.k='d';
+  render();drawHist();                       // the panel stays open; the entry's button now reads Added
+  var done=$('histclose');if(done)done.focus();
   note('"'+(d.d||P[d.p].n)+'" is back on the quote. Save to keep it.');
 });
 function closeHist(){var box=$('histbox');box.className='';box.innerHTML='';grid.focus();}
@@ -474,7 +474,7 @@ function renameTab(i){
 }
 function cloneTab(){
   if(S.sheets.length>=MAXQ){note('A quote group holds up to '+MAXQ+' quotes.',true);return;}
-  var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;});
+  var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;r.fromHist=null;});
   S.sheets.push({sfId:null,name:('Copy of '+sh().name).slice(0,120),primary:false,primary0:false,rows:c,orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;
   S.sel=null;S.k='p';render();note('Quote cloned. Save to create it in Salesforce.');
 }

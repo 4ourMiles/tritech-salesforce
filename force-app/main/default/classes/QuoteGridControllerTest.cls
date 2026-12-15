@@ -132,6 +132,30 @@ private class QuoteGridControllerTest {
     }
 
     @isTest
+    static void removedLineCanBePutBackOnce() {
+        Ctx c = makeData();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ miscLine(c.miscId, 3, 50) }, null, null));
+        Id lineId = [SELECT Id FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.miscId].Id;
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, null, null, new List<Object>{ lineId }));
+        QuoteGridController.Change removed;
+        for (QuoteGridController.Change h : QuoteGridController.history(c.quoteId)) if (h.action == 'Line removed') removed = h;
+        System.assertNotEquals(null, removed.restore);
+
+        Map<String, Object> back = miscLine(c.miscId, 3, 50);
+        back.put('hist', removed.id);
+        Test.startTest();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ back }, null, null));
+        Test.stopTest();
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.miscId]);
+        Integer putBack = 0;
+        for (QuoteGridController.Change h : QuoteGridController.history(c.quoteId)) {
+            if (h.action == 'Line put back') putBack++;
+            if (h.action == 'Line removed') System.assertEquals(null, h.restore, 'the removed entry no longer offers Put back');
+        }
+        System.assertEquals(1, putBack);
+    }
+
+    @isTest
     static void laborHoursChangeRebuildsBreakdown() {
         Ctx c = makeData();
         QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ laborLine(c.laborId, 1, 40, '5 - 10\'s') }, null, null));

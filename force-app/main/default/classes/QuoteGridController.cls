@@ -38,6 +38,7 @@ public with sharing class QuoteGridController {
         @AuraEnabled public Decimal he;      // hours each
         @AuraEnabled public Boolean auto;    // consumables / use tax: calculated, not editable
         @AuraEnabled public String code;
+        public String hist;                  // sent with a new line that was put back from History: the Id of its "Line removed" entry
     }
     public class QuoteData {
         @AuraEnabled public String id;
@@ -63,6 +64,7 @@ public with sharing class QuoteGridController {
     }
 
     public class Change {
+        @AuraEnabled public String id;
         @AuraEnabled public Datetime changedAt;
         @AuraEnabled public String changedBy;
         @AuraEnabled public String quoteId;
@@ -276,11 +278,12 @@ public with sharing class QuoteGridController {
         }
         List<Change> out = new List<Change>();
         for (Quote_Cost_Change__c c : [
-            SELECT CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c
+            SELECT Id, CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c
             FROM Quote_Cost_Change__c WHERE Quote__c IN :ids
             ORDER BY CreatedDate DESC, Name DESC LIMIT 300
         ]) {
             Change x = new Change();
+            x.id = c.Id;
             x.changedAt = c.CreatedDate;
             x.changedBy = c.CreatedBy.Name;
             x.quoteId = c.Quote__c;
@@ -293,6 +296,17 @@ public with sharing class QuoteGridController {
             out.add(x);
         }
         return out;
+    }
+
+    // History rows are read-only to users. Once a removed line has been put back, its entry gives up the stored
+    // line so it no longer offers Put back; that one edit is made here, whoever originally removed the line.
+    private without sharing class LogKeeper {
+        void used(Set<Id> entryIds, Set<Id> quoteIds) {
+            List<Quote_Cost_Change__c> rows = [SELECT Id FROM Quote_Cost_Change__c
+                                              WHERE Id IN :entryIds AND Quote__c IN :quoteIds AND Action__c = 'Line removed'];
+            for (Quote_Cost_Change__c r : rows) r.Line_Data__c = null;
+            update rows;
+        }
     }
 
     private static String saveId;
@@ -439,6 +453,7 @@ public with sharing class QuoteGridController {
         List<QuoteLineItem> toDelete = new List<QuoteLineItem>();
         Set<Id> changedQuotes = new Set<Id>();
         List<Quote_Cost_Change__c> addNotes = new List<Quote_Cost_Change__c>();   // lines up with toInsert
+        Set<Id> putBack = new Set<Id>();     // "Line removed" entries whose line is being put back
 
         for (QuoteChange qc : ch.quotes) {
             Id qid = qc.id;
@@ -450,7 +465,8 @@ public with sharing class QuoteGridController {
                 QuoteLineItem li = new QuoteLineItem(QuoteId = qid, PricebookEntryId = pbe.Id);
                 fill(li, l, isLabor(p), p.Name, rates);
                 toInsert.add(li);
-                addNotes.add(note(qid, 'Line added', p.Name, l.d, describe(l, isLabor(p)), null));
+                addNotes.add(note(qid, String.isBlank(l.hist) ? 'Line added' : 'Line put back', p.Name, l.d, describe(l, isLabor(p)), null));
+                if (!String.isBlank(l.hist)) putBack.add(idOf(l.hist, 'history entry'));
                 changedQuotes.add(qid);
             }
             for (Line l : nvl(qc.updates)) {
@@ -533,6 +549,7 @@ public with sharing class QuoteGridController {
         }
 
         if (!log.isEmpty()) insert log;
+        if (!putBack.isEmpty()) new LogKeeper().used(putBack, allowed.keySet());
 
         // stay on the quote the page was opened for, unless it was removed
         if (!removing.contains(q.Id)) return q.Id;
