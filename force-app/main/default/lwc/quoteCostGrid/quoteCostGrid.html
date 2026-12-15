@@ -1,0 +1,13 @@
+<template>
+    <div class="host">
+        <template lwc:if={loading}>
+            <lightning-spinner alternative-text="Loading the quote" size="medium"></lightning-spinner>
+        </template>
+        <template lwc:if={error}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+                <h2>{error}</h2>
+            </div>
+        </template>
+        <div class="qg" lwc:dom="manual"></div>
+    </div>
+</template>

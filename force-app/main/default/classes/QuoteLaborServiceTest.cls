@@ -137,6 +137,26 @@ private class QuoteLaborServiceTest {
     }
 
     @isTest
+    static void rebuildKeepsMarginsSetOnChildLines() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        QuoteLineItem rt = childrenByProduct(h.Id).get(ctx.rtId);
+        rt.Margin__c = 60;                       // as the margin screen would set it
+        RecursivePrevent.quoteLineBUFirst = 1;
+        update rt;
+        Test.startTest();
+        h.Quantity = 20;
+        update h;
+        Test.stopTest();
+        Map<Id, QuoteLineItem> kids = childrenByProduct(h.Id);
+        System.assertEquals(16, kids.get(ctx.rtId).Quantity);
+        System.assertEquals(60, kids.get(ctx.rtId).Margin__c, 'margin set on the child line survives a change of hours');
+        System.assertEquals(250, kids.get(ctx.rtId).UnitPrice);   // 100 / (1 - 0.60)
+        System.assertEquals(50, kids.get(ctx.otId).Margin__c, 'untouched child keeps its default');
+    }
+
+    @isTest
     static void missingTypeOfDaysIsRefused() {
         Ctx ctx = makeData();
         String message = '';

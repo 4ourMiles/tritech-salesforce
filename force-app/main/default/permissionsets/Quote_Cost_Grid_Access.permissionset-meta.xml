@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Lets a user open and save the Quote Cost Grid.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Quote Cost Grid Access</label>
+    <classAccesses>
+        <apexClass>QuoteGridController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <tabSettings>
+        <tab>Quote_Cost_Grid</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

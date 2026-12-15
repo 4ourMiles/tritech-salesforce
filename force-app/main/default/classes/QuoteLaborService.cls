@@ -175,6 +175,15 @@ public without sharing class QuoteLaborService {
             pbeByBookAndProduct.put(String.valueOf(pbe.Pricebook2Id) + pbe.Product2Id, pbe);
         }
 
+        // On a rebuild, keep the margin each existing child line already has (margins are set on
+        // another screen, on the child lines), unless the header carries its own override.
+        List<QuoteLineItem> oldChildren = new List<QuoteLineItem>();
+        Map<String, Decimal> keptMargin = new Map<String, Decimal>();
+        if (mayHaveChildren) {
+            oldChildren = [SELECT Id, Parent_Line_Item__c, Product2Id, Margin__c FROM QuoteLineItem WHERE Parent_Line_Item__c IN :triggerHeaders.keySet()];
+            for (QuoteLineItem c : oldChildren) keptMargin.put(String.valueOf(c.Parent_Line_Item__c) + c.Product2Id, c.Margin__c);
+        }
+
         List<QuoteLineItem> children = new List<QuoteLineItem>();
         Set<Id> builtHeaderIds = new Set<Id>();
         for (QuoteLineItem h : headers) {
@@ -185,9 +194,9 @@ public without sharing class QuoteLaborService {
                 continue;
             }
             List<QuoteLineItem> mine = new List<QuoteLineItem>();
-            String problem = addChild(mine, h, 'regular time', rate.RegularTime__c, h.Product2.RegularTime__c, h.Product2.RegularTime__r, h.RT_Margin__c, pbeByBookAndProduct);
-            if (problem == null) problem = addChild(mine, h, 'overtime', rate.Overtime__c, h.Product2.Overtime__c, h.Product2.Overtime__r, h.OT_Margin__c, pbeByBookAndProduct);
-            if (problem == null) problem = addChild(mine, h, 'double time', rate.DoubleTime__c, h.Product2.DoubleTime__c, h.Product2.DoubleTime__r, h.DT_Margin__c, pbeByBookAndProduct);
+            String problem = addChild(mine, h, 'regular time', rate.RegularTime__c, h.Product2.RegularTime__c, h.Product2.RegularTime__r, pickMargin(h.RT_Margin__c, keptMargin, h.Id, h.Product2.RegularTime__c), pbeByBookAndProduct);
+            if (problem == null) problem = addChild(mine, h, 'overtime', rate.Overtime__c, h.Product2.Overtime__c, h.Product2.Overtime__r, pickMargin(h.OT_Margin__c, keptMargin, h.Id, h.Product2.Overtime__c), pbeByBookAndProduct);
+            if (problem == null) problem = addChild(mine, h, 'double time', rate.DoubleTime__c, h.Product2.DoubleTime__c, h.Product2.DoubleTime__r, pickMargin(h.DT_Margin__c, keptMargin, h.Id, h.Product2.DoubleTime__c), pbeByBookAndProduct);
             if (problem != null) {
                 triggerRecord.addError(problem);
                 continue;
@@ -206,10 +215,9 @@ public without sharing class QuoteLaborService {
         Boolean cons = RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems;
         running = true;
         try {
-            if (mayHaveChildren) {
-                List<QuoteLineItem> old = [SELECT Id FROM QuoteLineItem WHERE Parent_Line_Item__c IN :builtHeaderIds];
-                if (!old.isEmpty()) delete old;
-            }
+            List<QuoteLineItem> old = new List<QuoteLineItem>();
+            for (QuoteLineItem c : oldChildren) if (builtHeaderIds.contains(c.Parent_Line_Item__c)) old.add(c);
+            if (!old.isEmpty()) delete old;
 
             // cost, margin and price are already final: skip the before-insert recalculation
             RecursivePrevent.quoteLineBIFirst = false;
@@ -280,6 +288,11 @@ public without sharing class QuoteLaborService {
             running = false;
             RecursivePrevent.quoteLineDeleteFirst = del;
         }
+    }
+
+    private static Decimal pickMargin(Decimal headerOverride, Map<String, Decimal> kept, Id headerId, Id childProductId) {
+        if (headerOverride != null && headerOverride != 0) return headerOverride;
+        return childProductId == null ? null : kept.get(String.valueOf(headerId) + childProductId);
     }
 
     private static Decimal price(Decimal cost, Decimal margin) {

@@ -1,0 +1,439 @@
+/*
+Purpose : Server side of the Quote Cost Grid (lwc/quoteCostGrid), the spreadsheet-style
+          screen for building the costs on a quote.
+
+          load() returns the quotes in the quote's grouping with their cost lines, the
+          product list and the labor schedules. save() takes only the lines that changed
+          (added, changed, removed) and leaves every other line on the quote untouched,
+          so line Ids stay stable.
+
+          Pricing is not done here. The QuoteLineItem trigger sets margin and sell price,
+          QuoteLaborService builds the regular / overtime / double time lines under a
+          labor header, and QLICreateControllerService recalculates consumables and use tax.
+
+code coverage : QuoteGridControllerTest
+*/
+public with sharing class QuoteGridController {
+
+    public class Product {
+        @AuraEnabled public String id;
+        @AuraEnabled public String n;        // name shown
+        @AuraEnabled public String g;        // family (Product2GroupsForAddModify__c)
+        @AuraEnabled public Decimal c;       // cost from the quote's price book
+        @AuraEnabled public Boolean pick;    // offered in the product list
+        @AuraEnabled public Boolean lab;     // labor header product
+        @AuraEnabled public Decimal rt;      // cost per hour of the regular / overtime / double time products
+        @AuraEnabled public Decimal ot;
+        @AuraEnabled public Decimal dt;
+    }
+    public class Line {
+        @AuraEnabled public String id;
+        @AuraEnabled public String p;        // product Id
+        @AuraEnabled public String px;       // prefix
+        @AuraEnabled public String d;        // description
+        @AuraEnabled public Decimal q;       // quantity, or total hours for labor
+        @AuraEnabled public Decimal c;       // unit cost
+        @AuraEnabled public String t;        // type of days
+        @AuraEnabled public Decimal cr;      // multiplier (crew size)
+        @AuraEnabled public Decimal he;      // hours each
+        @AuraEnabled public Boolean auto;    // consumables / use tax: calculated, not editable
+        @AuraEnabled public String code;
+    }
+    public class QuoteData {
+        @AuraEnabled public String id;
+        @AuraEnabled public String name;
+        @AuraEnabled public List<Line> rows = new List<Line>();
+    }
+    public class Family {
+        @AuraEnabled public String name;
+        @AuraEnabled public Boolean lab;
+    }
+    public class GridData {
+        @AuraEnabled public String quoteId;
+        @AuraEnabled public String oppName;
+        @AuraEnabled public String acctName;
+        @AuraEnabled public String recordTypeName;
+        @AuraEnabled public Decimal consumablesPct;
+        @AuraEnabled public Integer maxQuotes = 6;
+        @AuraEnabled public List<QuoteData> quotes = new List<QuoteData>();
+        @AuraEnabled public List<Product> products = new List<Product>();
+        @AuraEnabled public List<Family> families = new List<Family>();
+        @AuraEnabled public Map<String, List<Decimal>> rates = new Map<String, List<Decimal>>();
+    }
+
+    // what the screen sends back
+    public class QuoteChange {
+        public String id;                    // null for a new quote
+        public String name;
+        public List<Line> adds;
+        public List<Line> updates;
+        public List<String> deletes;
+    }
+    public class Changes {
+        public List<QuoteChange> quotes;
+    }
+
+    private static final Set<String> LABOR_FAMILIES = new Set<String>{ 'Labor', 'PM/Engineering' };
+    private static final Set<String> AUTO_CODES = new Set<String>{ 'Consumables', 'Use Tax' };
+
+    /* ------------------------------------------------------------------ load */
+    @AuraEnabled
+    public static GridData load(Id quoteId) {
+        try {
+            return build(quoteId);
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            throw fail(e.getMessage());
+        }
+    }
+
+    private static Quote thisQuote(Id quoteId) {
+        List<Quote> qs = [
+            SELECT Id, Name, OpportunityId, Pricebook2Id, Quote_Grouping__c, ContactId,
+                   Service_or_Job__c, Terms__c, Price_Terms_Selection__c,
+                   Opportunity.Name, Opportunity.Pricebook2Id, Opportunity.RecordType.Name,
+                   Opportunity.Account.Name, Opportunity.Account.Consumable_Adjust__c
+            FROM Quote WHERE Id = :quoteId
+        ];
+        if (qs.isEmpty()) throw fail('This quote could not be found. It may have been deleted, or you may not have access to it.');
+        return qs[0];
+    }
+
+    // the quotes shown as tabs: the active quotes of the grouping, or just this quote when it has no grouping
+    private static List<Quote> siblings(Quote q) {
+        List<Quote> out = new List<Quote>();
+        if (q.Quote_Grouping__c != null) {
+            out = [SELECT Id, Name FROM Quote
+                   WHERE Quote_Grouping__c = :q.Quote_Grouping__c AND Quote_Grouping_Status__c = 'Active Quote'
+                   ORDER BY CreatedDate ASC LIMIT 12];
+        }
+        Boolean found = false;
+        for (Quote s : out) if (s.Id == q.Id) found = true;
+        if (!found) out.add(new Quote(Id = q.Id, Name = q.Name));
+        return out;
+    }
+
+    private static Id pricebookOf(Quote q) {
+        if (q.Pricebook2Id != null) return q.Pricebook2Id;
+        if (q.Opportunity.Pricebook2Id != null) return q.Opportunity.Pricebook2Id;
+        throw fail('This quote has no price book, so costs cannot be looked up.');
+    }
+
+    private static GridData build(Id quoteId) {
+        Quote q = thisQuote(quoteId);
+        Id pricebookId = pricebookOf(q);
+        List<Quote> quotes = siblings(q);
+
+        GridData g = new GridData();
+        g.quoteId = q.Id;
+        g.oppName = q.Opportunity.Name;
+        g.acctName = q.Opportunity.Account.Name;
+        g.recordTypeName = q.Opportunity.RecordType.Name;
+        g.consumablesPct = q.Opportunity.Account.Consumable_Adjust__c != null
+            ? q.Opportunity.Account.Consumable_Adjust__c : Decimal.valueOf(System.Label.Consumables_Percent);
+
+        for (HoursPerRate__c r : HoursPerRate__c.getAll().values()) {
+            g.rates.put(r.Name, new List<Decimal>{ nz(r.RegularTime__c), nz(r.Overtime__c), nz(r.DoubleTime__c) });
+        }
+
+        // lines: headers and ordinary lines only; the labor child lines are derived
+        Map<Id, QuoteData> byQuote = new Map<Id, QuoteData>();
+        for (Quote s : quotes) {
+            QuoteData qd = new QuoteData();
+            qd.id = s.Id;
+            qd.name = s.Name;
+            byQuote.put(s.Id, qd);
+            g.quotes.add(qd);
+        }
+        Set<Id> usedProducts = new Set<Id>();
+        for (QuoteLineItem li : [
+            SELECT Id, QuoteId, Product2Id, Product2.ProductCode, Description, Quantity, Cost__c, Type_of_Days__c,
+                   Hours_Each__c, Crew_Size__c, Product_Prefix__c
+            FROM QuoteLineItem
+            WHERE QuoteId IN :byQuote.keySet() AND Parent_Line_Item__c = null
+            ORDER BY CreatedDate ASC, Id ASC
+        ]) {
+            Line l = new Line();
+            l.id = li.Id;
+            l.p = li.Product2Id;
+            l.px = li.Product_Prefix__c;
+            l.d = li.Description;
+            l.q = li.Quantity;
+            l.c = li.Cost__c;
+            l.t = li.Type_of_Days__c;
+            l.cr = li.Crew_Size__c;
+            l.he = li.Hours_Each__c;
+            l.code = li.Product2.ProductCode;
+            l.auto = AUTO_CODES.contains(li.Product2.ProductCode);
+            byQuote.get(li.QuoteId).rows.add(l);
+            usedProducts.add(li.Product2Id);
+        }
+
+        // products: everything offered on the Add/Modify Products screen, plus anything already on these quotes
+        List<String> excluded = String.isBlank(System.Label.ExcludeProductsFromAddModify)
+            ? new List<String>() : System.Label.ExcludeProductsFromAddModify.split(',', 0);
+        List<Product2> prods = [
+            SELECT Id, Name, Display_Name__c, Product2GroupsForAddModify__c, IsActive, Product_Selection__c,
+                   RegularTime__c, Overtime__c, DoubleTime__c
+            FROM Product2
+            WHERE (IsActive = true AND Product_Selection__c = true AND Product2GroupsForAddModify__c != null AND Name NOT IN :excluded)
+               OR Id IN :usedProducts
+            ORDER BY Name
+        ];
+        Set<Id> priced = new Set<Id>();
+        for (Product2 p : prods) {
+            priced.add(p.Id);
+            priced.add(p.RegularTime__c);
+            priced.add(p.Overtime__c);
+            priced.add(p.DoubleTime__c);
+        }
+        priced.remove(null);
+        Map<Id, Decimal> cost = new Map<Id, Decimal>();
+        for (PricebookEntry pbe : [SELECT Product2Id, UnitPrice FROM PricebookEntry
+                                   WHERE Pricebook2Id = :pricebookId AND IsActive = true AND Product2Id IN :priced]) {
+            cost.put(pbe.Product2Id, pbe.UnitPrice);
+        }
+        Set<String> familiesWithProducts = new Set<String>();
+        for (Product2 p : prods) {
+            Product x = new Product();
+            x.id = p.Id;
+            x.n = p.Display_Name__c != null ? p.Display_Name__c : p.Name;
+            x.g = p.Product2GroupsForAddModify__c;
+            x.c = cost.get(p.Id);
+            x.lab = p.RegularTime__c != null || p.Overtime__c != null || p.DoubleTime__c != null;
+            x.pick = p.IsActive && p.Product_Selection__c && p.Product2GroupsForAddModify__c != null
+                     && !excluded.contains(p.Name) && cost.containsKey(p.Id);
+            if (x.lab) {
+                x.rt = cost.get(p.RegularTime__c);
+                x.ot = cost.get(p.Overtime__c);
+                x.dt = cost.get(p.DoubleTime__c);
+            }
+            g.products.add(x);
+            if (x.g != null) familiesWithProducts.add(x.g);
+        }
+
+        // families in the order set up for the Add/Modify Products screen
+        Map<Decimal, List<String>> byOrder = new Map<Decimal, List<String>>();
+        for (Add_Product_Settings__mdt s : [SELECT Product_Group__c, Order__c FROM Add_Product_Settings__mdt WHERE Setting_Type__c = 'Product Family']) {
+            if (s.Product_Group__c == null) continue;
+            Decimal o = s.Order__c == null ? 999 : Decimal.valueOf(String.valueOf(s.Order__c));
+            if (!byOrder.containsKey(o)) byOrder.put(o, new List<String>());
+            byOrder.get(o).add(s.Product_Group__c);
+        }
+        List<Decimal> orders = new List<Decimal>(byOrder.keySet());
+        orders.sort();
+        Set<String> seen = new Set<String>();
+        for (Decimal o : orders) {
+            for (String name : byOrder.get(o)) {
+                if (seen.contains(name)) continue;
+                seen.add(name);
+                g.families.add(family(name));
+            }
+        }
+        List<String> extra = new List<String>(familiesWithProducts);
+        extra.sort();
+        for (String name : extra) {
+            if (!seen.contains(name)) { seen.add(name); g.families.add(family(name)); }
+        }
+        return g;
+    }
+
+    private static Family family(String name) {
+        Family f = new Family();
+        f.name = name;
+        f.lab = LABOR_FAMILIES.contains(name);
+        return f;
+    }
+
+    /* ------------------------------------------------------------------ save */
+    @AuraEnabled
+    public static GridData save(Id quoteId, String changesJson) {
+        Savepoint sp = Database.setSavepoint();
+        try {
+            Id stay = apply(quoteId, (Changes) JSON.deserialize(changesJson, Changes.class));
+            return build(stay);
+        } catch (AuraHandledException e) {
+            Database.rollback(sp);
+            throw e;
+        } catch (DmlException e) {
+            Database.rollback(sp);
+            throw fail(e.getDmlMessage(0));
+        } catch (Exception e) {
+            Database.rollback(sp);
+            throw fail(e.getMessage());
+        }
+    }
+
+    private static Id apply(Id quoteId, Changes ch) {
+        Quote q = thisQuote(quoteId);
+        Id pricebookId = pricebookOf(q);
+        Map<Id, Quote> allowed = new Map<Id, Quote>(siblings(q));
+        if (ch == null || ch.quotes == null) return q.Id;
+
+        // ---- quotes: renames and new quotes
+        List<Quote> renames = new List<Quote>();
+        List<Quote> created = new List<Quote>();
+        List<QuoteChange> createdFrom = new List<QuoteChange>();
+        Id draftRt = Schema.SObjectType.Quote.getRecordTypeInfosByName().get('Draft').getRecordTypeId();
+        for (QuoteChange qc : ch.quotes) {
+            if (String.isBlank(qc.id)) {
+                if (String.isBlank(qc.name)) throw fail('Every new quote needs a name.');
+                created.add(new Quote(
+                    Name = qc.name.left(255), OpportunityId = q.OpportunityId, Pricebook2Id = pricebookId,
+                    Quote_Grouping__c = q.Quote_Grouping__c, Quote_Grouping_Status__c = 'Active Quote',
+                    RecordTypeId = draftRt, Status = 'Draft', ContactId = q.ContactId,
+                    Service_or_Job__c = q.Service_or_Job__c, Terms__c = q.Terms__c, Price_Terms_Selection__c = q.Price_Terms_Selection__c));
+                createdFrom.add(qc);
+            } else {
+                if (!allowed.containsKey(qc.id)) throw fail('One of the quotes on screen is no longer part of this quote group. Reload the page and try again.');
+                if (!String.isBlank(qc.name) && qc.name != allowed.get(qc.id).Name) renames.add(new Quote(Id = qc.id, Name = qc.name.left(255)));
+            }
+        }
+        if (allowed.size() + created.size() > 6) throw fail('A quote group can hold up to 6 quotes.');
+        if (!created.isEmpty()) {
+            QuoteTriggerHandler.quoteCreatedFromBuilder = true;   // no default lines: the screen sends its own
+            insert created;
+            for (Integer i = 0; i < created.size(); i++) createdFrom[i].id = created[i].Id;
+        }
+        if (!renames.isEmpty()) update renames;
+
+        // ---- lines
+        Set<Id> productIds = new Set<Id>();
+        Set<Id> touchedLines = new Set<Id>();
+        for (QuoteChange qc : ch.quotes) {
+            for (Line l : nvl(qc.adds)) productIds.add(idOf(l.p, 'product'));
+            for (Line l : nvl(qc.updates)) touchedLines.add(idOf(l.id, 'line'));
+            for (String d : qc.deletes == null ? new List<String>() : qc.deletes) touchedLines.add(idOf(d, 'line'));
+        }
+        Map<Id, QuoteLineItem> existing = new Map<Id, QuoteLineItem>([
+            SELECT Id, QuoteId, Product2Id, Parent_Line_Item__c, Product2.ProductCode,
+                   Product2.RegularTime__c, Product2.Overtime__c, Product2.DoubleTime__c
+            FROM QuoteLineItem WHERE Id IN :touchedLines
+        ]);
+        Map<Id, Product2> products = new Map<Id, Product2>([
+            SELECT Id, Name, RegularTime__c, Overtime__c, DoubleTime__c FROM Product2 WHERE Id IN :productIds
+        ]);
+        Map<Id, PricebookEntry> pbeByProduct = new Map<Id, PricebookEntry>();
+        for (PricebookEntry pbe : [SELECT Id, Product2Id FROM PricebookEntry
+                                   WHERE Pricebook2Id = :pricebookId AND IsActive = true AND Product2Id IN :productIds]) {
+            pbeByProduct.put(pbe.Product2Id, pbe);
+        }
+        Map<String, HoursPerRate__c> rates = HoursPerRate__c.getAll();
+
+        List<QuoteLineItem> toInsert = new List<QuoteLineItem>();
+        List<QuoteLineItem> toUpdate = new List<QuoteLineItem>();
+        List<QuoteLineItem> toDelete = new List<QuoteLineItem>();
+        Set<Id> changedQuotes = new Set<Id>();
+
+        for (QuoteChange qc : ch.quotes) {
+            Id qid = qc.id;
+            for (Line l : nvl(qc.adds)) {
+                Product2 p = products.get(l.p);
+                if (p == null) throw fail('A product on a new line could not be found.');
+                PricebookEntry pbe = pbeByProduct.get(p.Id);
+                if (pbe == null) throw fail('"' + p.Name + '" has no active price in this quote\'s price book.');
+                QuoteLineItem li = new QuoteLineItem(QuoteId = qid, PricebookEntryId = pbe.Id);
+                fill(li, l, isLabor(p), p.Name, rates);
+                toInsert.add(li);
+                changedQuotes.add(qid);
+            }
+            for (Line l : nvl(qc.updates)) {
+                QuoteLineItem old = existing.get(l.id);
+                if (old == null) throw fail('A line you changed has been deleted by someone else. Reload the page and try again.');
+                guard(old, qid);
+                QuoteLineItem li = new QuoteLineItem(Id = old.Id);
+                fill(li, l, old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null, 'This line', rates);
+                toUpdate.add(li);
+                changedQuotes.add(qid);
+            }
+            for (String d : qc.deletes == null ? new List<String>() : qc.deletes) {
+                QuoteLineItem old = existing.get(d);
+                if (old == null) continue;            // already gone
+                guard(old, qid);
+                toDelete.add(new QuoteLineItem(Id = old.Id));
+                changedQuotes.add(qid);
+            }
+        }
+
+        // Same as the Add/Modify Products screen: a quote whose lines change goes back to Draft.
+        List<Quote> backToDraft = new List<Quote>();
+        for (Id qid : changedQuotes) {
+            if (allowed.containsKey(qid)) backToDraft.add(new Quote(Id = qid, RecordTypeId = draftRt, Status = 'Draft'));
+        }
+        if (!backToDraft.isEmpty()) update backToDraft;
+
+        // One statement of each kind: the trigger's pricing step runs once per transaction unless re-armed.
+        if (!toDelete.isEmpty()) { RecursivePrevent.quoteLineDeleteFirst = true; delete toDelete; }
+        if (!toUpdate.isEmpty()) { RecursivePrevent.quoteLineBUFirst = 1; update toUpdate; }
+        if (!toInsert.isEmpty()) { RecursivePrevent.quoteLineBIFirst = true; insert toInsert; }
+
+        if (!changedQuotes.isEmpty()) {
+            // consumables and use tax follow every cost change
+            RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = true;
+            RecursivePrevent.quoteLineBUFirst = 1;
+            QLICreateControllerService.createUpdateConsumableLineItems(changedQuotes);
+            checkPerDiem(changedQuotes);
+        }
+        // stay on the quote the page was opened for
+        return q.Id;
+    }
+
+    private static void fill(QuoteLineItem li, Line l, Boolean labor, String label, Map<String, HoursPerRate__c> rates) {
+        li.Description = l.d;
+        li.Description__c = l.d;
+        li.Product_Prefix__c = l.px;
+        if (labor) {
+            if (String.isBlank(l.t) || !rates.containsKey(l.t)) throw fail(label + ' needs a Type of Days.');
+            Decimal crew = (l.cr == null || l.cr == 0) ? 1 : l.cr;
+            if (l.he == null || l.he <= 0) throw fail(label + ' needs Hours greater than zero.');
+            li.Type_of_Days__c = l.t;
+            li.Crew_Size__c = crew;
+            li.Hours_Each__c = l.he;
+            li.Quantity = crew * l.he;
+            if (li.Id == null) { li.Cost__c = 0; li.UnitPrice = 0; li.isLabor__c = true; }
+        } else {
+            if (l.q == null || l.q == 0) throw fail(label + ' needs a quantity.');
+            if (l.c == null) throw fail(label + ' needs a unit cost.');
+            li.Quantity = l.q;
+            li.Cost__c = l.c;
+            if (li.Id == null) li.UnitPrice = l.c;   // the trigger turns cost into price using the product's margin
+        }
+    }
+
+    private static void guard(QuoteLineItem old, Id quoteId) {
+        if (old.QuoteId != quoteId) throw fail('A line does not belong to the quote it was sent with. Reload the page and try again.');
+        if (old.Parent_Line_Item__c != null || AUTO_CODES.contains(old.Product2.ProductCode)) {
+            throw fail('Calculated lines cannot be changed here.');
+        }
+    }
+
+    // same rule as the Add/Modify Products screen: per diem needs mileage with a quantity above 1
+    private static void checkPerDiem(Set<Id> quoteIds) {
+        Map<Id, Boolean> perDiem = new Map<Id, Boolean>();
+        Map<Id, Decimal> mileage = new Map<Id, Decimal>();
+        for (QuoteLineItem li : [SELECT QuoteId, Product2Id, Quantity FROM QuoteLineItem
+                                 WHERE QuoteId IN :quoteIds
+                                 AND (Product2Id = :System.Label.PerDiemProductId OR Product2Id = :System.Label.MileageProductId)]) {
+            if (li.Product2Id == (Id) System.Label.PerDiemProductId) perDiem.put(li.QuoteId, true);
+            else mileage.put(li.QuoteId, nz(mileage.get(li.QuoteId)) + nz(li.Quantity));
+        }
+        for (Id qid : perDiem.keySet()) {
+            if (nz(mileage.get(qid)) <= 1) throw fail('A quote with per diem also needs mileage with a quantity greater than 1.');
+        }
+    }
+
+    private static Boolean isLabor(Product2 p) {
+        return p.RegularTime__c != null || p.Overtime__c != null || p.DoubleTime__c != null;
+    }
+    private static List<Line> nvl(List<Line> x) { return x == null ? new List<Line>() : x; }
+    private static Decimal nz(Decimal d) { return d == null ? 0 : d; }
+    private static Id idOf(String s, String what) {
+        try { return Id.valueOf(s); } catch (Exception e) { throw fail('The page sent a ' + what + ' that Salesforce does not recognise. Reload the page and try again.'); }
+    }
+    private static AuraHandledException fail(String message) {
+        AuraHandledException e = new AuraHandledException(message);
+        e.setMessage(message);
+        return e;
+    }
+}

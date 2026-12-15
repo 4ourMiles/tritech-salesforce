@@ -1,0 +1,171 @@
+/*
+Purpose : Tests for QuoteGridController (Quote Cost Grid).
+SeeAllData=true for the same reason as QuoteLineApiTest: inserting a Quote in this org needs the
+standard price book, and labor uses the org's real HoursPerRate__c records.
+*/
+@isTest(SeeAllData=true)
+private class QuoteGridControllerTest {
+
+    private class Ctx { Id quoteId; Id laborId; Id miscId; Id rtId; Id otId; }
+
+    private static Ctx makeData() {
+        Account acct = new Account(Name = 'QuoteGrid Test Account');
+        insert acct;
+        Id stdPb = Test.getStandardPricebookId();
+        Opportunity opp = new Opportunity(Name = 'QuoteGrid Test Opp', AccountId = acct.Id, StageName = 'Qualification',
+                                          CloseDate = Date.today().addDays(30), Pricebook2Id = stdPb);
+        insert opp;
+        Quote q = new Quote(Name = 'QuoteGrid Test Quote', OpportunityId = opp.Id, Pricebook2Id = stdPb);
+        QuoteTriggerHandler.quoteCreatedFromBuilder = true;
+        insert q;
+        Id laborRt = Schema.SObjectType.Product2.getRecordTypeInfosByName().get('Labor').getRecordTypeId();
+        Id divRt = Schema.SObjectType.Product2.getRecordTypeInfosByName().get('Division Labor').getRecordTypeId();
+        Product2 rt = new Product2(Name = 'ZZGRID LABOR - Regular time', IsActive = true, RecordTypeId = laborRt, Default_Margin__c = 20);
+        Product2 ot = new Product2(Name = 'ZZGRID LABOR - Over time', IsActive = true, RecordTypeId = laborRt, Default_Margin__c = 50);
+        Product2 misc = new Product2(Name = 'ZZGRID MISC', IsActive = true, Default_Margin__c = 20, Product_Selection__c = true, Product2GroupsForAddModify__c = 'Misc');
+        insert new List<Product2>{ rt, ot, misc };
+        Product2 labor = new Product2(Name = 'ZZGRID LABOR', IsActive = true, RecordTypeId = divRt, RegularTime__c = rt.Id, Overtime__c = ot.Id,
+                                      Product_Selection__c = true, Product2GroupsForAddModify__c = 'Labor');
+        insert labor;
+        insert new List<PricebookEntry>{
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = rt.Id, UnitPrice = 100, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = ot.Id, UnitPrice = 150, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = misc.Id, UnitPrice = 40, IsActive = true),
+            new PricebookEntry(Pricebook2Id = stdPb, Product2Id = labor.Id, UnitPrice = 0, IsActive = true)
+        };
+        Ctx c = new Ctx();
+        c.quoteId = q.Id; c.laborId = labor.Id; c.miscId = misc.Id; c.rtId = rt.Id; c.otId = ot.Id;
+        return c;
+    }
+
+    private static String changes(String quoteId, String name, List<Object> adds, List<Object> updates, List<Object> deletes) {
+        return JSON.serialize(new Map<String, Object>{ 'quotes' => new List<Object>{ new Map<String, Object>{
+            'id' => quoteId, 'name' => name, 'adds' => adds, 'updates' => updates, 'deletes' => deletes } } });
+    }
+    private static Map<String, Object> laborLine(Id productId, Decimal crew, Decimal hours, String typeOfDays) {
+        return new Map<String, Object>{ 'p' => productId, 'd' => 'install', 'px' => 'A1', 't' => typeOfDays, 'cr' => crew, 'he' => hours };
+    }
+    private static Map<String, Object> miscLine(Id productId, Decimal qty, Decimal cost) {
+        return new Map<String, Object>{ 'p' => productId, 'd' => 'freight', 'q' => qty, 'c' => cost };
+    }
+    private static QuoteGridController.QuoteData quoteOf(QuoteGridController.GridData g, Id quoteId) {
+        for (QuoteGridController.QuoteData q : g.quotes) if (q.id == quoteId) return q;
+        return null;
+    }
+
+    @isTest
+    static void loadReturnsProductsFamiliesAndRates() {
+        Ctx c = makeData();
+        QuoteGridController.GridData g = QuoteGridController.load(c.quoteId);
+        System.assertEquals(1, g.quotes.size());
+        System.assert(g.rates.containsKey('5 - 10\'s'));
+        Boolean labor = false, misc = false;
+        for (QuoteGridController.Product p : g.products) {
+            if (p.id == c.laborId) { labor = true; System.assertEquals(true, p.lab); System.assertEquals(100, p.rt); System.assertEquals(150, p.ot); System.assertEquals(true, p.pick); }
+            if (p.id == c.miscId) { misc = true; System.assertEquals(40, p.c); System.assertEquals(false, p.lab); }
+        }
+        System.assert(labor && misc, 'both test products are offered');
+        Boolean laborFamily = false;
+        for (QuoteGridController.Family f : g.families) if (f.name == 'Labor') laborFamily = f.lab;
+        System.assertEquals(true, laborFamily);
+    }
+
+    @isTest
+    static void saveAddsChangesAndRemovesOnlyTheLinesSent() {
+        Ctx c = makeData();
+        Test.startTest();
+        QuoteGridController.GridData g = QuoteGridController.save(c.quoteId, changes(c.quoteId, null,
+            new List<Object>{ laborLine(c.laborId, 2, 20, '5 - 10\'s'), miscLine(c.miscId, 3, 50) }, null, null));
+        Test.stopTest();
+
+        QuoteLineItem header = [SELECT Id, Quantity, UnitPrice, Product_Prefix__c, Crew_Size__c FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.laborId];
+        System.assertEquals(40, header.Quantity);
+        System.assertEquals(0, header.UnitPrice);
+        System.assertEquals('A1', header.Product_Prefix__c);
+        System.assertEquals(32, [SELECT Quantity FROM QuoteLineItem WHERE Parent_Line_Item__c = :header.Id AND Product2Id = :c.rtId].Quantity);
+        System.assertEquals(8, [SELECT Quantity FROM QuoteLineItem WHERE Parent_Line_Item__c = :header.Id AND Product2Id = :c.otId].Quantity);
+        QuoteLineItem misc = [SELECT Id, Quantity, Cost__c, Margin__c, UnitPrice FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.miscId];
+        System.assertEquals(50, misc.Cost__c);
+        System.assertEquals(20, misc.Margin__c);
+        System.assertEquals(62.5, misc.UnitPrice);   // 50 / (1 - 0.20), set by the trigger
+
+        // the grid shows the two lines plus the calculated consumables line; child lines are not listed
+        Integer editable = 0, calculated = 0;
+        for (QuoteGridController.Line l : quoteOf(g, c.quoteId).rows) { if (l.auto) calculated++; else editable++; }
+        System.assertEquals(2, editable);
+        System.assert(calculated >= 1);
+
+        // second save: change the misc line, remove the labor line, leave nothing else touched
+        Id miscId = misc.Id;
+        Map<String, Object> upd = miscLine(c.miscId, 4, 60);
+        upd.put('id', miscId);
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, 'Renamed quote', null, new List<Object>{ upd }, new List<Object>{ header.Id }));
+        misc = [SELECT Id, Quantity, Cost__c, UnitPrice FROM QuoteLineItem WHERE Id = :miscId];
+        System.assertEquals(4, misc.Quantity);
+        System.assertEquals(60, misc.Cost__c);
+        System.assertEquals(75, misc.UnitPrice);     // margin kept, price follows the new cost
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND (Product2Id = :c.laborId OR Product2Id = :c.rtId OR Product2Id = :c.otId)]);
+        System.assertEquals('Renamed quote', [SELECT Name FROM Quote WHERE Id = :c.quoteId].Name);
+    }
+
+    @isTest
+    static void laborHoursChangeRebuildsBreakdown() {
+        Ctx c = makeData();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ laborLine(c.laborId, 1, 40, '5 - 10\'s') }, null, null));
+        QuoteLineItem header = [SELECT Id FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.laborId];
+        Map<String, Object> upd = laborLine(c.laborId, 1, 10, 'All OT');
+        upd.put('id', header.Id);
+        Test.startTest();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, null, new List<Object>{ upd }, null));
+        Test.stopTest();
+        List<QuoteLineItem> kids = [SELECT Product2Id, Quantity FROM QuoteLineItem WHERE Parent_Line_Item__c = :header.Id];
+        System.assertEquals(1, kids.size());
+        System.assertEquals(c.otId, kids[0].Product2Id);
+        System.assertEquals(10, kids[0].Quantity);
+    }
+
+    @isTest
+    static void badLinesAreRefusedAndNothingIsSaved() {
+        Ctx c = makeData();
+        String message = '';
+        try {
+            QuoteGridController.save(c.quoteId, changes(c.quoteId, null,
+                new List<Object>{ miscLine(c.miscId, 1, 10), laborLine(c.laborId, 1, 8, null) }, null, null));
+        } catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assert(message.contains('Type of Days'), message);
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId]);
+
+        message = '';
+        try { QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ miscLine(c.miscId, null, 10) }, null, null)); }
+        catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assert(message.contains('quantity'), message);
+
+        message = '';
+        try { QuoteGridController.load('0Q0000000000000AAA'); } catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assert(message.contains('could not be found'), message);
+    }
+
+    @isTest
+    static void calculatedAndForeignLinesCannotBeChanged() {
+        Ctx c = makeData();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ laborLine(c.laborId, 1, 40, '5 - 10\'s') }, null, null));
+        QuoteLineItem child = [SELECT Id FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.rtId];
+        String message = '';
+        try { QuoteGridController.save(c.quoteId, changes(c.quoteId, null, null, null, new List<Object>{ child.Id })); }
+        catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assert(message.contains('Calculated lines'), message);
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :child.Id]);
+    }
+
+    @isTest
+    static void newQuoteIsCreatedWithItsLines() {
+        Ctx c = makeData();
+        Test.startTest();
+        QuoteGridController.save(c.quoteId, JSON.serialize(new Map<String, Object>{ 'quotes' => new List<Object>{
+            new Map<String, Object>{ 'id' => null, 'name' => 'Option B', 'adds' => new List<Object>{ miscLine(c.miscId, 2, 25) } } } }));
+        Test.stopTest();
+        Quote made = [SELECT Id, Status, OpportunityId FROM Quote WHERE Name = 'Option B' AND Opportunity.Name = 'QuoteGrid Test Opp'];
+        System.assertEquals('Draft', made.Status);
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :made.Id AND Product2Id = :c.miscId]);
+    }
+}
