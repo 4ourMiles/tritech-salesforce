@@ -85,7 +85,7 @@ export default class QuoteCostGrid extends NavigationMixin(LightningElement) {
                 // the quote the page was opened for may have been removed from the group
                 this.recordId = data.quoteId;
                 this.loadedFor = data.quoteId;
-                this.mount(data, { activeName: keep ? keep.activeName : null, message: 'Saved.' });
+                this.mount(data, { activeName: keep ? keep.activeName : null });
             })
             .catch((e) => {
                 throw this.message(e);
