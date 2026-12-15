@@ -21,7 +21,7 @@
 .qg .slds-button:disabled{color:var(--muted);border-color:var(--line);background:var(--card);cursor:default;opacity:.6}
 .qg .slds-button_brand{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .qg .slds-button_brand:hover{background:var(--accent2);border-color:var(--accent2);color:var(--on-brand)}
-@media (prefers-reduced-motion:reduce){.qg *,.qg *::before,.qg *::after{animation:none!important;transition:none!important}.qg #busy .spin{animation:qgspin 2.4s linear infinite!important}}
+@media (prefers-reduced-motion:reduce){.qg *,.qg *::before,.qg *::after{animation:none!important;transition:none!important}.qg [id="busy"] .spin{animation:qgspin 2.4s linear infinite!important}}
 .qg [id="top"]{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;margin:var(--s3) var(--s4) 0;padding:var(--s3) var(--s4);background:var(--card);border:1px solid var(--line);border-radius:var(--r4);box-shadow:var(--shadow)}
 .qg [id="top"] .ico{width:2rem;height:2rem;border-radius:var(--r2);background:#3ba755;display:grid;place-items:center;flex:none}
 .qg [id="top"] .obj{font-size:12px;color:var(--muted);line-height:1.2}
