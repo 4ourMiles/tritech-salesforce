@@ -65,6 +65,7 @@ public with sharing class QuoteGridController {
 
     public class Change {
         @AuraEnabled public String id;
+        @AuraEnabled public String saveId;    // the same on every change made by one press of Save
         @AuraEnabled public Datetime changedAt;
         @AuraEnabled public String changedBy;
         @AuraEnabled public String quoteId;
@@ -280,12 +281,13 @@ public with sharing class QuoteGridController {
         }
         List<Change> out = new List<Change>();
         for (Quote_Cost_Change__c c : [
-            SELECT Id, CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c, Quote_Price__c, Quote_Cost__c
+            SELECT Id, CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c, Line_Data__c, Quote_Price__c, Quote_Cost__c, Save_Id__c
             FROM Quote_Cost_Change__c WHERE Quote__c IN :ids
             ORDER BY CreatedDate DESC, Name DESC LIMIT 300
         ]) {
             Change x = new Change();
             x.id = c.Id;
+            x.saveId = c.Save_Id__c;
             x.changedAt = c.CreatedDate;
             x.changedBy = c.CreatedBy.Name;
             x.quoteId = c.Quote__c;

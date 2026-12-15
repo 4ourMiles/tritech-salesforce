@@ -408,9 +408,22 @@ $('save').onclick=function(){
 var histAll=false,histRows=null;
 function drawHist(){
   var box=$('histbox'),q=sh(),rows=(histRows||[]).filter(function(h){return histAll||!q.sfId||h.quoteId===q.sfId;});
-  var body=histRows===null?'<p class="empty">Loading…</p>':(!rows.length?'<p class="empty">'+(histAll?'No changes have been saved from the Cost Grid for these quotes yet.':'No changes have been saved from the Cost Grid for this quote yet.')+'</p>'
-    :'<div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th>'+(histAll?'<th scope="col">Quote</th>':'')+'<th scope="col">What</th><th scope="col">Line</th><th scope="col">Change</th><th scope="col" class="n" title="Total cost of the quote straight after that save">Quote Cost</th><th scope="col" class="n" title="Total price of the quote straight after that save">Quote Price</th><th scope="col"></th></tr></thead><tbody>'
-      +rows.map(function(h){var when=h.changedAt?new Date(h.changedAt):null;return '<tr><td>'+(when?esc(when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'')+'</td><td>'+esc(h.changedBy||'')+'</td>'+(histAll?'<td>'+esc(h.quoteName||'')+'</td>':'')+'<td>'+esc(h.action||'')+'</td><td>'+esc([h.product,h.description].filter(Boolean).join(' · '))+'</td><td>'+esc(h.details||'')+'</td><td class="n">'+(h.quoteCost==null?'':'$'+fmt(h.quoteCost,'money'))+'</td><td class="n">'+(h.quotePrice==null?'':'$'+fmt(h.quotePrice,'money'))+'</td><td>'+putBack(h,(histRows||[]).indexOf(h))+'</td></tr>';}).join('')+'</tbody></table></div>');
+  var body;
+  if(histRows===null)body='<p class="empty">Loading…</p>';
+  else if(!rows.length)body='<p class="empty">'+(histAll?'No changes have been saved from the Cost Grid for these quotes yet.':'No changes have been saved from the Cost Grid for this quote yet.')+'</p>';
+  else{
+    // one block per press of Save (per quote): when, who and what the quote came to, then the changes made
+    var blocks=[],at={};
+    rows.forEach(function(h){var k=(h.saveId||h.changedAt)+'|'+h.quoteId;if(at[k]===undefined){at[k]=blocks.length;blocks.push({first:h,items:[]});}blocks[at[k]].items.push(h);});
+    body='<div class="scroll">'+blocks.map(function(bk){
+      var h=bk.first,when=h.changedAt?new Date(h.changedAt):null;
+      return '<section class="save"><h3><span class="when">'+(when?esc(when.toLocaleString([], {dateStyle:'medium',timeStyle:'short'})):'')+'</span><span class="who">'+esc(h.changedBy||'')+'</span>'
+        +(histAll?'<span class="qn">'+esc(h.quoteName||'')+'</span>':'')
+        +'<span class="n">'+bk.items.length+' change'+(bk.items.length===1?'':'s')+'</span>'
+        +(h.quotePrice==null?'':'<span class="tot" title="Totals of the quote straight after this save"><span>Quote cost <b>$'+fmt(h.quoteCost,'money')+'</b></span><span>Quote price <b>$'+fmt(h.quotePrice,'money')+'</b></span></span>')+'</h3>'
+        +'<table><tbody>'+bk.items.map(function(x){var kind=/removed/i.test(x.action||'')?'out':(/added|put back|created/i.test(x.action||'')?'in':'');return '<tr><td class="what"><span class="tag '+kind+'">'+esc(x.action||'')+'</span></td><td class="line">'+esc([x.product,x.description].filter(Boolean).join(' · '))+'</td><td class="chg">'+esc(x.details||'')+'</td><td class="btn">'+putBack(x,(histRows||[]).indexOf(x))+'</td></tr>';}).join('')+'</tbody></table></section>';
+    }).join('')+'</div>';
+  }
   box.innerHTML='<div class="panel" role="dialog" aria-modal="true" aria-label="Cost change history"><div class="hd"><h2>Cost change history</h2><label><input type="checkbox" id="histall"'+(histAll?' checked':'')+'> All quotes in this group</label><button type="button" class="slds-button" id="histclose">Close</button></div>'+body+'<p class="foot">Changes saved from this Cost Grid only. Lines changed on other screens or by integrations are not listed.</p></div>';
   box.className='on';
   $('histclose').onclick=closeHist;$('histall').onchange=function(){histAll=this.checked;drawHist();};

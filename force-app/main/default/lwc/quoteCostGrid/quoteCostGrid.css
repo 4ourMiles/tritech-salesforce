@@ -132,13 +132,23 @@
 .qg [id="histbox"] h2{margin:0;font-size:1.125rem;font-weight:700;color:var(--title)}
 .qg [id="histbox"] label{display:flex;align-items:center;gap:var(--s1);margin-left:auto;color:var(--ink)}
 .qg [id="histbox"] .scroll{overflow:auto;min-height:0}
-.qg [id="histbox"] table{border-collapse:collapse;width:100%}
-.qg [id="histbox"] th{position:sticky;top:0;background:var(--fill);text-align:left;font-size:12px;font-weight:700;color:var(--muted);padding:var(--s2) var(--s3);border-bottom:1px solid var(--line);white-space:nowrap}
-.qg [id="histbox"] td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--fill2);vertical-align:top}
-.qg [id="histbox"] td:first-child,.qg [id="histbox"] td:nth-child(2){white-space:nowrap}
 .qg [id="histbox"] .empty{padding:2rem var(--s4);margin:0;color:var(--muted);text-align:center}
 .qg [id="histbox"] .foot{margin:0;padding:var(--s2) var(--s4);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
-.qg [id="histbox"] td:last-child{white-space:nowrap;text-align:right}
-.qg [id="histbox"] th.n,.qg [id="histbox"] td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qg [id="histbox"] .save{border-bottom:1px solid var(--line)}
+.qg [id="histbox"] .save h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s4);margin:0;padding:var(--s2) var(--s4);background:var(--fill);font-size:13px;font-weight:400;color:var(--ink);position:sticky;top:0}
+.qg [id="histbox"] .save h3 .when{font-weight:700;color:var(--title)}
+.qg [id="histbox"] .save h3 .qn{font-weight:700}
+.qg [id="histbox"] .save h3 .n{color:var(--muted);font-size:12px}
+.qg [id="histbox"] .save h3 .tot{margin-left:auto;display:flex;gap:var(--s4);color:var(--muted);font-variant-numeric:tabular-nums}
+.qg [id="histbox"] .save h3 .tot b{color:var(--title);font-weight:700}
+.qg [id="histbox"] table{border-collapse:collapse;width:100%;table-layout:fixed}
+.qg [id="histbox"] td{padding:var(--s2) var(--s3);border-top:1px solid var(--fill2);vertical-align:top}
+.qg [id="histbox"] td.what{width:9rem;padding-left:var(--s4);font-weight:700}
+.qg [id="histbox"] td.chg{width:34%}
+.qg [id="histbox"] td.btn{width:7.5rem;text-align:right;white-space:nowrap;padding-right:var(--s4)}
 .qg [id="histbox"] td .slds-button{line-height:1.5rem;padding:0 var(--s3)}
 .qg [id="histbox"] td .done{color:var(--muted);font-size:12px}
+.qg [id="histbox"] td.what{width:10rem}
+.qg [id="histbox"] .tag{display:inline-block;padding:1px var(--s2);border-radius:var(--r1);font-size:12px;font-weight:700;background:var(--fill2);color:var(--ink)}
+.qg [id="histbox"] .tag.in{background:var(--slds-g-color-success-container-1,#cdefc4);color:var(--slds-g-color-on-success-1,#0c2912)}
+.qg [id="histbox"] .tag.out{background:var(--slds-g-color-error-container-1,#fddde3);color:var(--slds-g-color-error-1,#b60554)}
