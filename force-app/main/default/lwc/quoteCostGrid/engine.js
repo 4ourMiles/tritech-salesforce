@@ -27,6 +27,8 @@ var S={sheets:D.quotes.map(function(q){var rows=fromSf(q);return{sfId:q.id,name:
 S.sheets.forEach(function(q,i){if(q.sfId===(opts.activeQuoteId||D.quoteId))S.si=i;});
 if(opts.activeName)S.sheets.forEach(function(q,i){if(q.name===opts.activeName)S.si=i;});
 var MAXQ=D.maxQuotes||6,gridFocus=false;
+S.help=true;try{S.help=window.localStorage.getItem('quote-cost-grid-help')!=='0';}catch(x){}
+root.classList.toggle('showhelp',S.help);
 S.removed=[];      // Salesforce Ids of quotes taken out of the group, applied on Save
 function sh(){return S.sheets[S.si];}
 function isLab(r){return !!(r.p&&P[r.p]&&P[r.p].lab);}
@@ -85,7 +87,7 @@ function layout(){
   }
   L.lab=groups('lab',LABFAM);L.oth=groups('oth',OTHFAM);
   L.auto=rows.filter(function(r){return r.auto;});
-  L.lab.concat(L.oth).forEach(function(g){if(g.shut)return;g.rows.forEach(function(r){nav.push(r.id);});nav.push('new:'+g.sec+':'+g.name);});
+  L.lab.concat(L.oth).forEach(function(g){if(!g.rows.length)g.shut=false;if(g.shut)return;g.rows.forEach(function(r){nav.push(r.id);});nav.push('new:'+g.sec+':'+g.name);});
   L.nav=nav;return L;
 }
 function secOfSel(sel){if(typeof sel==='string')return sel.split(':')[1];var r=byId(sel);return r?secOf(r):'oth';}
@@ -94,12 +96,12 @@ function colsOfSel(sel){return COLS[secOfSel(sel)];}
 
 /* ---- render ---- */
 var grid=$('grid');
-var ACT='<button type="button" data-act="dup" data-id="__ID__" title="Duplicate this line" aria-label="Duplicate this line"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V3.8C3 3.1 3.6 2.5 4.3 2.5H10.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button type="button" data-act="del" data-id="__ID__" title="Delete this line" aria-label="Delete this line"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+var ACT='<button type="button" tabindex="-1" data-act="dup" data-id="__ID__" title="Duplicate this line" aria-label="Duplicate this line"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V3.8C3 3.1 3.6 2.5 4.3 2.5H10.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button type="button" tabindex="-1" data-act="del" data-id="__ID__" title="Delete this line" aria-label="Delete this line"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
 function render(){
   ensureAuto();
   var s=sh(),X=compute(),L=layout(),n=0;
   if(S.sel==null||L.nav.indexOf(S.sel)<0)S.sel=L.nav[0];
-  if(!colsOfSel(S.sel).some(function(c){return c.k===S.k;}))S.k='p';
+  if(typeof S.sel==='string'||!colsOfSel(S.sel).some(function(c){return c.k===S.k;}))S.k='p';
   function cells(r,sec,selId){
     var x=r?X[r.id]:null,t='';
     COLS[sec].forEach(function(col){
@@ -108,9 +110,9 @@ function render(){
       if(col.k==='px')c.push('px');
       if(r){
         var k=col.k;
-        if(k==='p'){v=r.bad?'<span class="bad">No match: '+esc(r.bad)+'</span>':esc(pname(r));}
+        if(k==='p'){v=r.bad?'<span class="bad">No match: '+esc(r.bad)+'</span>':esc(pname(r));if(r.bad)tip='"'+r.bad+'" is not a product in this group. Pick one from the list.';else if(pname(r).length>28)tip=pname(r);}
         else if(k==='px')v=esc(r.px||'');
-        else if(k==='d')v=esc(r.d||'');
+        else if(k==='d'){v=esc(r.d||'');if((r.d||'').length>30)tip=r.d;}
         else if(k==='t')v=esc(r.t||'');
         else if(k==='cr'||k==='he')v=fmt(r[k],'num');
         else if(k==='q')v=r.p||r.q!=null?fmt(r.q,'num'):'';
@@ -118,27 +120,34 @@ function render(){
         else if(k==='c'){v=x&&x.uc!=null?fmt(x.uc,'money'):'';if(x&&x.tip)tip=x.tip;}
         else if(k==='tc')v=r.p?fmt(x.tc,'money'):'';
         if(r.p&&!r.auto){
-          if(sec==='lab'){if(k==='he'&&!(+r.he))c.push('err');if(k==='cr'&&!(+r.cr))c.push('err');if(k==='t'&&!D.rates[r.t])c.push('err');}
-          else{if(k==='q'&&!(+r.q))c.push('err');if(k==='c'&&r.c==null)c.push('err');}
+          var why='';
+          if(sec==='lab'){if(k==='he'&&!(+r.he))why='Enter the hours per person, greater than zero.';if(k==='cr'&&!(+r.cr))why='Enter the multiplier (crew size), 1 or more.';if(k==='t'&&!D.rates[r.t])why='Pick a Type of Days so the hours can be split into regular, overtime and double time.';}
+          else{if(k==='q'&&!(+r.q))why='Enter a quantity.';if(k==='c'&&r.c==null)why='Enter a unit cost (0 is allowed).';}
+          if(why){c.push('err');tip=why;}
         }
         if(r.bad&&k==='p')c.push('err');
       }else if(col.k==='p')v='Add '+esc(String(selId).split(':').slice(2).join(':'))+'…';
       if(!ed)c.push('ro');
-      if(selId===S.sel&&col.k===S.k)c.push('act');
-      t+='<td class="'+c.join(' ')+'" data-k="'+col.k+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+v+'</td>';
+      var on=selId===S.sel&&col.k===S.k;if(on)c.push('act');
+      if(!ed&&r&&!tip&&col.calc)tip='Calculated';
+      t+='<td class="'+c.join(' ')+'" data-k="'+col.k+'"'+(tip?' title="'+esc(tip)+'"':'')+(on?' id="qg-cell" aria-label="'+esc(col.label+': '+(String(v).replace(/<[^>]+>/g,'')||'empty')+(ed?'':', calculated')+(c.indexOf('err')>=0?'. Needs fixing: '+tip:''))+'"':'')+'>'+v+'</td>';
     });
     return t;
   }
   function tr(r,sec,selId){if(r)n++;return '<tr class="'+(selId===S.sel?'cur ':'')+(r?(r.auto?'auto':''):'blank')+'" data-sel="'+selId+'"><td class="rn">'+(r?n:'+')+'</td><td class="acts">'+(r?ACT.replace(/__ID__/g,r.id):'')+'</td>'+cells(r,sec,selId)+'</tr>';}
-  function head(sec){return '<thead><tr><th></th><th class="acts"></th>'+COLS[sec].map(function(c){return '<th class="'+(c.c?'c':(c.t==='pick'||c.t==='text'?'':'n'))+'"'+(c.w?' style="width:'+c.w+'px"':'')+'>'+c.label+'</th>';}).join('')+'</tr></thead>';}
+  function head(sec){return '<thead><tr><th></th><th class="acts"></th>'+COLS[sec].map(function(c){return '<th scope="col" class="'+(c.c?'c':(c.t==='pick'||c.t==='text'?'':'n'))+'"'+(c.w?' style="width:'+c.w+'px"':'')+'>'+c.label+'</th>';}).join('')+'</tr></thead>';}
   function band(g,sec){
     var tc=0,hrs=0;g.rows.forEach(function(r){var x=X[r.id];tc+=x.tc;hrs+=(+r.q||0);});
     var span=COLS[sec].length+1;
-    return '<tr class="band'+(g.rows.length?'':' empty')+'" data-fam="'+esc(g.name)+'" title="Click to '+(g.shut?'open':'close')+' this group"><td colspan="'+span+'"><i>'+(g.shut?'▸':'▾')+'</i>'+esc(g.name)+'<span>'+(g.rows.length?g.rows.length+' line'+(g.rows.length===1?'':'s')+(sec==='lab'?' · '+fmt(hrs,'num')+' hours':''):'none yet')+'</span></td><td class="n">'+(g.rows.length?'$'+fmt(tc,'money'):'')+'</td></tr>';
+    if(!g.rows.length){
+      var sel='new:'+sec+':'+g.name,cur=sel===S.sel;
+      return '<tr class="band addband'+(cur?' cur':'')+'" data-sel="'+sel+'"><td class="rn">+</td><td class="acts"></td><td class="'+(cur?'act':'')+'" data-k="p" colspan="'+COLS[sec].length+'"'+(cur?' id="qg-cell" aria-label="Add '+esc(g.name)+'. Press Enter."':'')+'>Add '+esc(g.name)+'…<span>none yet</span></td></tr>';
+    }
+    return '<tr class="band" data-fam="'+esc(g.name)+'"><td colspan="'+span+'"><i data-toggle="1" role="button" aria-expanded="'+(g.shut?'false':'true')+'" aria-label="'+(g.shut?'Open ':'Close ')+esc(g.name)+'" title="'+(g.shut?'Open':'Close')+' this group">'+(g.shut?'▸':'▾')+'</i>'+esc(g.name)+'<span>'+g.rows.length+' line'+(g.rows.length===1?'':'s')+(sec==='lab'?' · '+fmt(hrs,'num')+' hours':'')+'</span></td><td class="n">$'+fmt(tc,'money')+'</td></tr>';
   }
   function section(title,sub,sec,groups,total){
     n=0;var h='<section class="sec"><h2>'+title+'<span>'+sub+'</span><b>$'+fmt(total,'money')+'</b></h2><div class="scroll"><table>'+head(sec)+'<tbody>';
-    groups.forEach(function(g){h+=band(g,sec);if(g.shut)return;g.rows.forEach(function(r){h+=tr(r,sec,r.id);});h+=tr(null,sec,'new:'+sec+':'+g.name);});
+    groups.forEach(function(g){h+=band(g,sec);if(g.shut||!g.rows.length)return;g.rows.forEach(function(r){h+=tr(r,sec,r.id);});h+=tr(null,sec,'new:'+sec+':'+g.name);});
     return h+'</tbody></table></div></section>';
   }
   var tot={lab:0,oth:0,auto:0,tc:0,hrs:0};
@@ -151,15 +160,15 @@ function render(){
   var th=tot.hrs?cat('Labor Hours',fmt(tot.hrs,'num')):'';
   L.lab.concat(L.oth).forEach(function(g){var c=0;g.rows.forEach(function(r){c+=X[r.id].tc;});if(c)th+=cat(g.name,'$'+fmt(c,'money'));});
   L.auto.forEach(function(r){var c=X[r.id].tc;if(c)th+=cat(r.code==='Use Tax'?'Use Tax':'Consumables','$'+fmt(c,'money'));});
-  $('tot').innerHTML=th+'<span class="big"><span class="k">Total Cost</span><span class="v">$'+fmt(tot.tc,'money')+'</span></span>';
+  $('tot').innerHTML='<span class="big"><span class="k">Total Cost</span><span class="v">$'+fmt(tot.tc,'money')+'</span></span>'+th;
   $('qname').textContent=s.name;
   $('qsub').textContent=[D.acctName,D.oppName,D.recordTypeName].filter(Boolean).join(' · ');
   $('tabs').innerHTML=S.sheets.map(function(q,i){
     var on=i===S.si;
-    return '<button type="button" data-s="'+i+'" class="'+(on?'on':'')+'" role="tab" title="'+esc(q.name)+(q.primary?' (primary quote, synced to the opportunity)':'')+'">'
+    return '<button type="button" data-s="'+i+'" class="'+(on?'on':'')+'" role="tab" aria-selected="'+(on?'true':'false')+'" title="'+esc(q.name)+(q.primary?' (primary quote, synced to the opportunity)':'')+'">'
       +(q.primary?'<b class="pri" aria-label="Primary quote">P</b>':'')+'<span class="nm">'+esc(q.name)+'</span>'
       +(on?'<span class="caret" data-menu="1" role="button" aria-label="Quote actions" title="Quote actions">▾</span>':'')+'</button>';
-  }).join('')+(S.sheets.length<MAXQ?'<button type="button" data-s="new" class="add">+ Blank quote</button>':'')+'<span class="fill"></span>';
+  }).join('')+(S.sheets.length<MAXQ?'<button type="button" data-s="new" class="add">+ Blank quote</button>':'')+'<span class="fill"></span><button type="button" data-s="help" class="helpbtn" aria-expanded="'+(S.help?'true':'false')+'" title="'+(S.help?'Hide':'Show')+' keyboard help">?</button>';
   // unsaved changes, compared row by row with what was loaded
   var o=JSON.parse(s.orig),om={},add=0,chg=0,del=0,seen={};
   o.forEach(function(r){om[r.id]=JSON.stringify(r);});
@@ -174,7 +183,8 @@ function render(){
   if(S.sheets.some(function(q){return q.primary!==q.primary0;}))bits.push('primary quote changed');
   if(S.removed.length)bits.push(S.removed.length+' quote'+(S.removed.length>1?'s':'')+' removed');
   $('status').innerHTML=(bits.length?bits.join(' · '):'No unsaved changes')+(bad?' · <span style="color:var(--bad)">'+bad+' cell'+(bad>1?'s':'')+' to fix</span>':'');
-  $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy;$('busy').className=S.busy?'on':'';
+  $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy||!dirty();$('busy').className=S.busy?'on':'';
+  if(grid.querySelector('#qg-cell'))grid.setAttribute('aria-activedescendant','qg-cell');else grid.removeAttribute('aria-activedescendant');
   var a=grid.querySelector('td.act');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
@@ -230,6 +240,14 @@ function move(dr,dc){
   if(dr){i=Math.max(0,Math.min(L.nav.length-1,i+dr));S.sel=L.nav[i];if(!colsOfSel(S.sel).some(function(c){return c.k===S.k;}))S.k='p';}
   if(dc){var cols=colsOfSel(S.sel),ci=0;cols.forEach(function(c,j){if(c.k===S.k)ci=j;});ci=Math.max(0,Math.min(cols.length-1,ci+dc));S.k=cols[ci].k;}
   render();}
+function tabMove(back){
+  var L=layout(),cols=colsOfSel(S.sel),ci=0;cols.forEach(function(c,j){if(c.k===S.k)ci=j;});
+  var blank=typeof S.sel==='string';
+  if(!blank&&ci+(back?-1:1)>=0&&ci+(back?-1:1)<cols.length){S.k=cols[ci+(back?-1:1)].k;render();return true;}
+  var i=L.nav.indexOf(S.sel)+(back?-1:1);
+  if(i<0||i>=L.nav.length)return false;              // first or last cell: let the browser move focus out of the grid
+  S.sel=L.nav[i];var nc=colsOfSel(S.sel);S.k=(back&&typeof S.sel!=='string')?nc[nc.length-1].k:'p';render();return true;
+}
 function curCol(){return colsOfSel(S.sel).filter(function(c){return c.k===S.k;})[0];}
 
 /* ---- editing ---- */
@@ -283,7 +301,7 @@ grid.addEventListener('click',function(ev){
   grid.focus();});
 grid.addEventListener('mousedown',function(ev){
   if(ev.target.closest('button[data-act]'))return;
-  var bd=ev.target.closest('tr.band');if(bd){if(S.edit)endEdit(true);var sh0=sh();sh0.shut=sh0.shut||{};var f=bd.getAttribute('data-fam');sh0.shut[f]=!sh0.shut[f];render();grid.focus();ev.preventDefault();return;}
+  var tg=ev.target.closest('[data-toggle]');if(tg){if(S.edit)endEdit(true);var sh0=sh();sh0.shut=sh0.shut||{};var f=tg.closest('tr').getAttribute('data-fam');sh0.shut[f]=!sh0.shut[f];render();grid.focus();ev.preventDefault();return;}
   var td=ev.target.closest('td[data-k]');if(!td||ev.target.tagName==='INPUT')return;
   var sel=td.parentNode.getAttribute('data-sel');if(!sel||sel==='null')return;
   if(S.edit)endEdit(true);
@@ -303,7 +321,7 @@ root.addEventListener('keydown',function(ev){
   if(e){
     if(k==='Escape'){ev.preventDefault();endEdit(false);}
     else if(k==='Enter'){ev.preventDefault();endEdit(true,1,0);}
-    else if(k==='Tab'){ev.preventDefault();endEdit(true,0,ev.shiftKey?-1:1);}
+    else if(k==='Tab'){ev.preventDefault();endEdit(true);tabMove(ev.shiftKey);}
     else if(e.col.t==='pick'&&(k==='ArrowDown'||k==='ArrowUp')&&e.opts){ev.preventDefault();e.hi=Math.max(0,Math.min(e.opts.length-1,e.hi+(k==='ArrowDown'?1:-1)));showPick();}
     return;
   }
@@ -317,7 +335,7 @@ root.addEventListener('keydown',function(ev){
   else if(k==='ArrowUp'){ev.preventDefault();move(-1,0);}
   else if(k==='ArrowRight'){ev.preventDefault();move(0,1);}
   else if(k==='ArrowLeft'){ev.preventDefault();move(0,-1);}
-  else if(k==='Tab'){ev.preventDefault();move(0,ev.shiftKey?-1:1);}
+  else if(k==='Tab'){if(tabMove(ev.shiftKey))ev.preventDefault();}
   else if(k==='Enter'||k==='F2'){ev.preventDefault();startEdit();}
   else if(k==='Delete'||k==='Backspace'){ev.preventDefault();clearCell();}
   else if(k.length===1){ev.preventDefault();startEdit(k);}
@@ -364,9 +382,10 @@ function changes(){
 }
 $('save').onclick=function(){
   if(S.edit)endEdit(true);
+  sh().shut={};render();                       // open every group so a cell that needs fixing cannot hide in a closed one
   var bad=grid.querySelectorAll('td.err').length,un=sh().rows.filter(function(r){return !r.auto&&!r.p&&(r.d||r.px);}).length;
   if(bad){note('Fix the '+bad+' outlined cell'+(bad>1?'s':'')+' before saving.',true);grid.focus();return;}
-  if(!dirty()){note('Nothing to save.');grid.focus();return;}
+  if(!dirty()){grid.focus();return;}
   S.busy=true;render();
   hooks.save(changes(),{activeName:sh().name}).catch(function(msg){S.busy=false;render();note('Not saved. '+msg,true);});
 };
@@ -421,6 +440,7 @@ $('tabs').addEventListener('click',function(ev){
   if(S.busy)return;
   if(ev.target.closest('[data-menu]')){if(S.edit)endEdit(true);if(menu.style.display==='block')closeMenu();else openMenu(false);return;}
   var b=ev.target.closest('button[data-s]');if(!b)return;if(S.edit)endEdit(true);closeMenu();var v=b.getAttribute('data-s');
+  if(v==='help'){S.help=!S.help;try{window.localStorage.setItem('quote-cost-grid-help',S.help?'1':'0');}catch(x){}root.classList.toggle('showhelp',S.help);render();placeFoot();return;}
   if(v==='new'){S.sheets.push({sfId:null,name:'New quote '+(S.sheets.length+1),primary:false,primary0:false,rows:[],orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;}
   else S.si=+v;
   S.sel=null;S.k='p';note('');render();grid.focus();});
@@ -448,11 +468,13 @@ function placeFoot(){
   if(wrap)wrap.style.paddingBottom=(foot.offsetHeight+16)+'px';
 }
 window.addEventListener('resize',placeFoot);
+var onLeave=function(ev){if(dirty()&&!S.busy){ev.preventDefault();ev.returnValue='';return '';}};
+window.addEventListener('beforeunload',onLeave);
 var onScroll=function(ev){if(ev.target===pick||!S.edit||S.edit.col.t!=='pick')return;var b=S.edit.inp.getBoundingClientRect();pick.style.left=b.left+'px';pick.style.top=b.bottom+'px';};
 window.addEventListener('scroll',onScroll,true);
 
 render();
 placeFoot();setTimeout(placeFoot,400);
 if(opts.message)note(opts.message);
-return {destroy:function(){window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',placeFoot);closeMenu();},note:note,isDirty:dirty};
+return {destroy:function(){window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',placeFoot);window.removeEventListener('beforeunload',onLeave);closeMenu();},note:note,isDirty:dirty};
 }
