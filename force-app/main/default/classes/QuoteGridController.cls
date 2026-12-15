@@ -62,6 +62,17 @@ public with sharing class QuoteGridController {
         @AuraEnabled public Map<String, List<Decimal>> rates = new Map<String, List<Decimal>>();
     }
 
+    public class Change {
+        @AuraEnabled public Datetime changedAt;
+        @AuraEnabled public String changedBy;
+        @AuraEnabled public String quoteId;
+        @AuraEnabled public String quoteName;
+        @AuraEnabled public String action;
+        @AuraEnabled public String product;
+        @AuraEnabled public String description;
+        @AuraEnabled public String details;
+    }
+
     // what the screen sends back
     public class QuoteChange {
         public String id;                    // null for a new quote
@@ -252,6 +263,59 @@ public with sharing class QuoteGridController {
         return f;
     }
 
+    /* --------------------------------------------------------------- history */
+    // The changes saved from the grid for this quote and the others in its group, newest first.
+    @AuraEnabled
+    public static List<Change> history(Id quoteId) {
+        Quote q = thisQuote(quoteId);
+        Set<Id> ids = new Set<Id>{ q.Id };
+        for (Quote s : siblings(q)) ids.add(s.Id);
+        if (q.Quote_Grouping__c != null) {
+            for (Quote s : [SELECT Id FROM Quote WHERE Quote_Grouping__c = :q.Quote_Grouping__c LIMIT 200]) ids.add(s.Id);
+        }
+        List<Change> out = new List<Change>();
+        for (Quote_Cost_Change__c c : [
+            SELECT CreatedDate, CreatedBy.Name, Quote__c, Quote__r.Name, Action__c, Product__c, Line_Description__c, Details__c
+            FROM Quote_Cost_Change__c WHERE Quote__c IN :ids
+            ORDER BY CreatedDate DESC, Name DESC LIMIT 300
+        ]) {
+            Change x = new Change();
+            x.changedAt = c.CreatedDate;
+            x.changedBy = c.CreatedBy.Name;
+            x.quoteId = c.Quote__c;
+            x.quoteName = c.Quote__r.Name;
+            x.action = c.Action__c;
+            x.product = c.Product__c;
+            x.description = c.Line_Description__c;
+            x.details = c.Details__c;
+            out.add(x);
+        }
+        return out;
+    }
+
+    private static String saveId;
+    private static List<Quote_Cost_Change__c> log;
+    private static Quote_Cost_Change__c note(Id quoteId, String action, String product, String description, String details, Id lineId) {
+        Quote_Cost_Change__c c = new Quote_Cost_Change__c(
+            Quote__c = quoteId, Action__c = action, Product__c = product == null ? null : product.left(255),
+            Line_Description__c = description == null ? null : description.left(255),
+            Details__c = details == null ? null : details.left(2000), Quote_Line_Item_Id__c = lineId, Save_Id__c = saveId);
+        log.add(c);
+        return c;
+    }
+    private static String num(Decimal d) { return d == null ? 'blank' : d.stripTrailingZeros().toPlainString(); }
+    private static String txt(String s) { return String.isBlank(s) ? 'blank' : '"' + s + '"'; }
+    private static String describe(Line l, Boolean labor) {
+        return labor ? num((l.cr == null || l.cr == 0) ? 1 : l.cr) + ' x ' + num(l.he) + ' hours, ' + l.t
+                     : 'Qty ' + num(l.q) + ', Unit Cost ' + num(l.c);
+    }
+    private static void diff(List<String> out, String label, String was, String now) {
+        if ((String.isBlank(was) ? '' : was) != (String.isBlank(now) ? '' : now)) out.add(label + ' ' + txt(was) + ' to ' + txt(now));
+    }
+    private static void diff(List<String> out, String label, Decimal was, Decimal now) {
+        if (was != now && !(was != null && now != null && was.setScale(4) == now.setScale(4))) out.add(label + ' ' + num(was) + ' to ' + num(now));
+    }
+
     /* ------------------------------------------------------------------ save */
     @AuraEnabled
     public static GridData save(Id quoteId, String changesJson) {
@@ -279,6 +343,8 @@ public with sharing class QuoteGridController {
         Id pricebookId = pricebookOf(q);
         Map<Id, Quote> allowed = new Map<Id, Quote>(siblings(q));
         if (ch == null) return q.Id;
+        log = new List<Quote_Cost_Change__c>();
+        saveId = String.valueOf(Datetime.now().getTime()) + '-' + String.valueOf(UserInfo.getUserId()).right(8);
         if (ch.quotes == null) ch.quotes = new List<QuoteChange>();
         Set<Id> removing = new Set<Id>();
         for (String r : ch.removes == null ? new List<String>() : ch.removes) {
@@ -304,7 +370,10 @@ public with sharing class QuoteGridController {
             } else {
                 if (removing.contains(qc.id)) throw fail('A removed quote cannot also be changed. Reload the page and try again.');
                 if (!allowed.containsKey(qc.id)) throw fail('One of the quotes on screen is no longer part of this quote group. Reload the page and try again.');
-                if (!String.isBlank(qc.name) && qc.name != allowed.get(qc.id).Name) renames.add(new Quote(Id = qc.id, Name = qc.name.left(255)));
+                if (!String.isBlank(qc.name) && qc.name != allowed.get(qc.id).Name) {
+                    renames.add(new Quote(Id = qc.id, Name = qc.name.left(255)));
+                    note(qc.id, 'Quote renamed', null, null, 'Name "' + allowed.get(qc.id).Name + '" to "' + qc.name.left(255) + '"', null);
+                }
             }
         }
         if (allowed.size() - removing.size() + created.size() > 6) throw fail('A quote group can hold up to 6 quotes.');
@@ -326,7 +395,10 @@ public with sharing class QuoteGridController {
         if (!created.isEmpty()) {
             QuoteTriggerHandler.quoteCreatedFromBuilder = true;   // no default lines: the screen sends its own
             insert created;
-            for (Integer i = 0; i < created.size(); i++) createdFrom[i].id = created[i].Id;
+            for (Integer i = 0; i < created.size(); i++) {
+                createdFrom[i].id = created[i].Id;
+                note(created[i].Id, 'Quote created', null, null, 'Created from the Cost Grid as "' + created[i].Name + '"', null);
+            }
             // Creating a second quote on an opportunity queues a "copy the synced quote's lines into it" job that
             // runs on the next line insert (QuoteTriggerHandler / QuoteLineItemTriggerHandler). The grid sends the
             // new quote's lines itself, so cancel that job, as the Add/Modify Products screen effectively does.
@@ -345,7 +417,8 @@ public with sharing class QuoteGridController {
             for (String d : qc.deletes == null ? new List<String>() : qc.deletes) touchedLines.add(idOf(d, 'line'));
         }
         Map<Id, QuoteLineItem> existing = new Map<Id, QuoteLineItem>([
-            SELECT Id, QuoteId, Product2Id, Parent_Line_Item__c, Product2.ProductCode,
+            SELECT Id, QuoteId, Product2Id, Parent_Line_Item__c, Product2.ProductCode, Product2.Name,
+                   Description, Product_Prefix__c, Quantity, Cost__c, Type_of_Days__c, Hours_Each__c, Crew_Size__c,
                    Product2.RegularTime__c, Product2.Overtime__c, Product2.DoubleTime__c
             FROM QuoteLineItem WHERE Id IN :touchedLines
         ]);
@@ -363,6 +436,7 @@ public with sharing class QuoteGridController {
         List<QuoteLineItem> toUpdate = new List<QuoteLineItem>();
         List<QuoteLineItem> toDelete = new List<QuoteLineItem>();
         Set<Id> changedQuotes = new Set<Id>();
+        List<Quote_Cost_Change__c> addNotes = new List<Quote_Cost_Change__c>();   // lines up with toInsert
 
         for (QuoteChange qc : ch.quotes) {
             Id qid = qc.id;
@@ -374,6 +448,7 @@ public with sharing class QuoteGridController {
                 QuoteLineItem li = new QuoteLineItem(QuoteId = qid, PricebookEntryId = pbe.Id);
                 fill(li, l, isLabor(p), p.Name, rates);
                 toInsert.add(li);
+                addNotes.add(note(qid, 'Line added', p.Name, l.d, describe(l, isLabor(p)), null));
                 changedQuotes.add(qid);
             }
             for (Line l : nvl(qc.updates)) {
@@ -381,8 +456,21 @@ public with sharing class QuoteGridController {
                 if (old == null) throw fail('A line you changed has been deleted by someone else. Reload the page and try again.');
                 guard(old, qid);
                 QuoteLineItem li = new QuoteLineItem(Id = old.Id);
-                fill(li, l, old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null, 'This line', rates);
+                Boolean oldLabor = old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null;
+                fill(li, l, oldLabor, 'This line', rates);
                 toUpdate.add(li);
+                List<String> what = new List<String>();
+                diff(what, 'Prefix', old.Product_Prefix__c, l.px);
+                diff(what, 'Description', old.Description, l.d);
+                if (oldLabor) {
+                    diff(what, 'Type of Days', old.Type_of_Days__c, l.t);
+                    diff(what, 'Multiplier', old.Crew_Size__c, li.Crew_Size__c);
+                    diff(what, 'Hours', old.Hours_Each__c, l.he);
+                } else {
+                    diff(what, 'Qty', old.Quantity, l.q);
+                    diff(what, 'Unit Cost', old.Cost__c, l.c);
+                }
+                if (!what.isEmpty()) note(qid, 'Line changed', old.Product2.Name, l.d, String.join(what, '; '), old.Id);
                 changedQuotes.add(qid);
             }
             for (String d : qc.deletes == null ? new List<String>() : qc.deletes) {
@@ -390,6 +478,10 @@ public with sharing class QuoteGridController {
                 if (old == null) continue;            // already gone
                 guard(old, qid);
                 toDelete.add(new QuoteLineItem(Id = old.Id));
+                Boolean goneLabor = old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null;
+                note(qid, 'Line removed', old.Product2.Name, old.Description,
+                     goneLabor ? num(old.Crew_Size__c) + ' x ' + num(old.Hours_Each__c) + ' hours, ' + old.Type_of_Days__c
+                               : 'Qty ' + num(old.Quantity) + ', Unit Cost ' + num(old.Cost__c), old.Id);
                 changedQuotes.add(qid);
             }
         }
@@ -405,6 +497,7 @@ public with sharing class QuoteGridController {
         if (!toDelete.isEmpty()) { RecursivePrevent.quoteLineDeleteFirst = true; delete toDelete; }
         if (!toUpdate.isEmpty()) { RecursivePrevent.quoteLineBUFirst = 1; update toUpdate; }
         if (!toInsert.isEmpty()) { RecursivePrevent.quoteLineBIFirst = true; insert toInsert; }
+        for (Integer i = 0; i < toInsert.size(); i++) addNotes[i].Quote_Line_Item_Id__c = toInsert[i].Id;
 
         if (!changedQuotes.isEmpty()) {
             // consumables and use tax follow every cost change
@@ -417,15 +510,21 @@ public with sharing class QuoteGridController {
         Id newPrimary;
         for (QuoteChange qc : ch.quotes) if (qc.primary == true) newPrimary = qc.id;
         if (newPrimary != null && removing.contains(newPrimary)) throw fail('The primary quote cannot be removed.');
-        if (newPrimary != null) update new Opportunity(Id = q.OpportunityId, SyncedQuoteId = newPrimary);
+        if (newPrimary != null) {
+            update new Opportunity(Id = q.OpportunityId, SyncedQuoteId = newPrimary);
+            note(newPrimary, 'Made primary', null, null, 'Synced to the opportunity', null);
+        }
         if (!removing.isEmpty()) {
             List<Quote> off = new List<Quote>();
             for (Id rid : removing) {
                 if (allowed.get(rid).IsSyncing && newPrimary == null) throw fail('"' + allowed.get(rid).Name + '" is the primary quote. Make another quote primary before removing it.');
                 off.add(new Quote(Id = rid, Quote_Grouping_Status__c = 'Inactive Quote'));
+                note(rid, 'Quote removed', null, null, 'Set to Inactive Quote', null);
             }
             update off;
         }
+
+        if (!log.isEmpty()) insert log;
 
         // stay on the quote the page was opened for, unless it was removed
         if (!removing.contains(q.Id)) return q.Id;

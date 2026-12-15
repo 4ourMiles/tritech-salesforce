@@ -106,6 +106,21 @@ private class QuoteGridControllerTest {
         System.assertEquals(75, misc.UnitPrice);     // margin kept, price follows the new cost
         System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND (Product2Id = :c.laborId OR Product2Id = :c.rtId OR Product2Id = :c.otId)]);
         System.assertEquals('Renamed quote', [SELECT Name FROM Quote WHERE Id = :c.quoteId].Name);
+
+        // every saved change is in the history, newest first
+        List<QuoteGridController.Change> hist = QuoteGridController.history(c.quoteId);
+        Map<String, Integer> byAction = new Map<String, Integer>();
+        String changed = '';
+        for (QuoteGridController.Change h : hist) {
+            byAction.put(h.action, (byAction.containsKey(h.action) ? byAction.get(h.action) : 0) + 1);
+            if (h.action == 'Line changed') changed = h.details;
+        }
+        System.assertEquals(2, byAction.get('Line added'));
+        System.assertEquals(1, byAction.get('Line changed'));
+        System.assertEquals(1, byAction.get('Line removed'));
+        System.assertEquals(1, byAction.get('Quote renamed'));
+        System.assertEquals('Qty 3 to 4; Unit Cost 50 to 60', changed);
+        System.assertEquals(UserInfo.getName(), hist[0].changedBy);
     }
 
     @isTest

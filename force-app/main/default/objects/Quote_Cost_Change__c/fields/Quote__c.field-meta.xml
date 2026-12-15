@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Quote__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>The quote whose costs were changed.</description>
+    <label>Quote</label>
+    <referenceTo>Quote</referenceTo>
+    <relationshipLabel>Cost Changes</relationshipLabel>
+    <relationshipName>Cost_Changes</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

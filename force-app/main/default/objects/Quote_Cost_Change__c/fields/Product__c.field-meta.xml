@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Product__c</fullName>
+    <description>Product name of the line that changed. Blank for changes to the quote itself.</description>
+    <label>Product</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+</CustomField>

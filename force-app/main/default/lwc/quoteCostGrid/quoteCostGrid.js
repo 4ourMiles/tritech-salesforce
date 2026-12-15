@@ -3,6 +3,7 @@ import { CurrentPageReference, NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import load from '@salesforce/apex/QuoteGridController.load';
 import save from '@salesforce/apex/QuoteGridController.save';
+import history from '@salesforce/apex/QuoteGridController.history';
 import { mountGrid } from './engine';
 import { CSS, SKELETON } from './markup';
 
@@ -71,7 +72,11 @@ export default class QuoteCostGrid extends NavigationMixin(LightningElement) {
                 {
                     save: (changes, keep) => this.save(changes, keep),
                     back: (quoteId) => this.back(quoteId),
-                    toast: (message, variant) => this.toast(message, variant)
+                    toast: (message, variant) => this.toast(message, variant),
+                    history: () =>
+                        history({ quoteId: this.recordId }).catch((e) => {
+                            throw this.message(e);
+                        })
                 },
                 opts
             );
