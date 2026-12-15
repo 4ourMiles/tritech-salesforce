@@ -70,7 +70,8 @@ export default class QuoteCostGrid extends NavigationMixin(LightningElement) {
                 JSON.parse(JSON.stringify(data)),
                 {
                     save: (changes, keep) => this.save(changes, keep),
-                    back: (quoteId) => this.back(quoteId)
+                    back: (quoteId) => this.back(quoteId),
+                    toast: (message, variant) => this.toast(message, variant)
                 },
                 opts
             );
@@ -90,6 +91,10 @@ export default class QuoteCostGrid extends NavigationMixin(LightningElement) {
             .catch((e) => {
                 throw this.message(e);
             });
+    }
+
+    toast(message, variant) {
+        this.dispatchEvent(new ShowToastEvent({ title: message, variant: variant || 'info', mode: variant === 'error' ? 'sticky' : 'dismissible' }));
     }
 
     back(quoteId) {

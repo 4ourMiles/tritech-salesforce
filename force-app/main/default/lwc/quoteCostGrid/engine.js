@@ -173,7 +173,7 @@ function render(){
   if(S.sheets.some(function(q){return q.primary!==q.primary0;}))bits.push('primary quote changed');
   if(S.removed.length)bits.push(S.removed.length+' quote'+(S.removed.length>1?'s':'')+' removed');
   $('status').innerHTML=(bits.length?bits.join(' · '):'No unsaved changes')+(bad?' · <span style="color:var(--bad)">'+bad+' cell'+(bad>1?'s':'')+' to fix</span>':'');
-  $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy;$('save').textContent=S.busy?'Saving…':'Save';
+  $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy;$('busy').className=S.busy?'on':'';
   var a=grid.querySelector('td.act');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
@@ -197,7 +197,7 @@ function swap(from,to,word){
   setTimeout(function(){trs.forEach(function(t){t.classList.remove('flash');});},1600);
   var what=hit.length?(hit.length===1?'the highlighted line':hit.length+' highlighted lines')+(hit.length===1?' is':' are')+' back to how '+(hit.length===1?'it was':'they were')+(word==='Undo'?' before':' after')+' the change':'';
   if(gone.length)what+=(what?'; ':'')+(gone.length===1?'a line was removed from ':gone.length+' lines were removed from ')+(famOf(gone[0])||'the quote');
-  note(word+': '+(what||'nothing visible changed')+'.');
+  if(gone.length)note(word+': '+what+'.');      // a changed line flashes; a removed one has nothing left to flash, so say it
 }
 function undo(){swap(sh().undo,sh().redo,'Undo');}
 function redo(){swap(sh().redo,sh().undo,'Redo');}
@@ -239,7 +239,7 @@ function startEdit(seed){
   if(!r&&col.k==='p'){
     // a group with a single product (Equipment, Material, Rental): add the line straight away and go to its description
     var fam0=famOfSel(S.sel),only=listFor(secOfSel(S.sel)).filter(function(p){return p.g===fam0;});
-    if(only.length===1){snap();var nr=rowFor(S.sel);setProduct(nr,only[0]);S.sel=nr.id;S.k='d';render();note(only[0].n+' line added. Type its description.');startEdit(seed);return;}
+    if(only.length===1){snap();var nr=rowFor(S.sel);setProduct(nr,only[0]);S.sel=nr.id;S.k='d';render();startEdit(seed);return;}
   }
   var td=grid.querySelector('td.act');if(!td)return;
   var cur='';if(r){if(col.k==='p')cur=r.bad||pname(r);else cur=r[col.k]==null?'':r[col.k];}
@@ -279,7 +279,7 @@ grid.addEventListener('click',function(ev){
   if(S.edit)endEdit(true);
   S.sel=+b.getAttribute('data-id');
   if(b.getAttribute('data-act')==='dup')dupRow();else delRow();
-  note(b.getAttribute('data-act')==='dup'?'Line duplicated.':'Line deleted. Undo brings it back.');grid.focus();});
+  grid.focus();});
 grid.addEventListener('mousedown',function(ev){
   if(ev.target.closest('button[data-act]'))return;
   var bd=ev.target.closest('tr.band');if(bd){if(S.edit)endEdit(true);var sh0=sh();sh0.shut=sh0.shut||{};var f=bd.getAttribute('data-fam');sh0.shut[f]=!sh0.shut[f];render();grid.focus();ev.preventDefault();return;}
@@ -342,7 +342,8 @@ root.addEventListener('paste',function(ev){
   note('Pasted '+n+' row'+(n===1?'':'s')+'.'+(badN?' '+badN+' product'+(badN>1?'s':'')+' shown in red '+(badN>1?'are':'is')+' not in this group: pick from the list, or paste under the right group.':''));
   render();
 });
-function note(t,bad){var n=$('note');n.textContent=t;n.className=t?(bad?'on bad':'on'):'';}
+/* messages go out as Salesforce toasts */
+function note(t,bad){if(t&&hooks.toast)hooks.toast(t,bad?'error':'info');}
 $('b-undo').onclick=function(){undo();grid.focus();};
 $('b-redo').onclick=function(){redo();grid.focus();};
 /* what Save sends: only the lines that were added, changed or removed, per quote */
@@ -365,7 +366,7 @@ $('save').onclick=function(){
   var bad=grid.querySelectorAll('td.err').length,un=sh().rows.filter(function(r){return !r.auto&&!r.p&&(r.d||r.px);}).length;
   if(bad){note('Fix the '+bad+' outlined cell'+(bad>1?'s':'')+' before saving.',true);grid.focus();return;}
   if(!dirty()){note('Nothing to save.');grid.focus();return;}
-  S.busy=true;render();note('Saving…');
+  S.busy=true;render();
   hooks.save(changes(),{activeName:sh().name}).catch(function(msg){S.busy=false;render();note('Not saved. '+msg,true);});
 };
 var leave=0;
@@ -449,15 +450,6 @@ window.addEventListener('resize',placeFoot);
 var onScroll=function(ev){if(ev.target===pick||!S.edit||S.edit.col.t!=='pick')return;var b=S.edit.inp.getBoundingClientRect();pick.style.left=b.left+'px';pick.style.top=b.bottom+'px';};
 window.addEventListener('scroll',onScroll,true);
 
-$('tabs').addEventListener('dblclick',function(ev){
-  var b=ev.target.closest('button[data-s]');if(!b||isNaN(+b.getAttribute('data-s')))return;
-  var q=S.sheets[+b.getAttribute('data-s')],inp=document.createElement('input');
-  inp.type='text';inp.id='tab-rename';inp.value=q.name;inp.maxLength=120;inp.setAttribute('aria-label','Quote name');
-  b.replaceWith(inp);inp.focus();inp.select();
-  var done=false,finish=function(keep){if(done)return;done=true;var v=inp.value.trim();if(keep&&v&&v!==q.name){q.name=v;q.renamed=!!q.sfId&&v!==q.name0;note('Quote renamed to "'+v+'". Save to keep the new name.');}render();grid.focus();};
-  inp.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'){e.preventDefault();finish(true);}else if(e.key==='Escape'){e.preventDefault();finish(false);}});
-  inp.addEventListener('blur',function(){finish(true);});
-});
 render();
 placeFoot();setTimeout(placeFoot,400);
 if(opts.message)note(opts.message);
