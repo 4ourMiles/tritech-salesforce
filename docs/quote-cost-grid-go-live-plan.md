@@ -29,7 +29,7 @@ user and every integration from the moment it is deployed.
 
 | # | Step | Command | Changes |
 |---|------|---------|---------|
-| 1 | Labor fix | `bash scripts/quote-deploy.sh <org> labor` | `QuoteLaborService` (new), the off switch (`Quote_Labor_Settings__c`), the `QuoteLineItem` trigger, one line each in `AddModifyProductsController` and `QuoteLineApi`, one test class tidied. |
+| 1 | Labor fix | `bash scripts/quote-deploy.sh <org> labor` | `QuoteLaborService` (new), the off switch (`Quote_Labor_Settings__c`), the `QuoteLineItem` trigger, one line each in `AddModifyProductsController` and `QuoteLineApi`, one test class tidied, and a test-only line in `QuoteBundleUtilities` (when a test creates a quote, its default lines use an active price book entry; production otherwise picks an inactive one and `QuoteLineItemTriggerTest` fails). |
 | 2 | Check the labor fix | Create a test quote, save labor on the old screen (totals as before), then insert one labor line through Claude and confirm it calculates. Delete the test quote. | Test data only. |
 | 3 | Cost Grid | `bash scripts/quote-deploy.sh <org> grid` | New object `Quote_Cost_Change__c` (change history), `QuoteGridController`, the two screen components, the Quote Cost Grid tab, the `Cost Grid` button action, permission set `Quote_Cost_Grid_Access`. |
 | 4 | Give access | Assign `Quote_Cost_Grid_Access` to the day-one users | Those users can open the grid and see the history. |

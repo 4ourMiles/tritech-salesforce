@@ -6,6 +6,7 @@
         <members>AddModifyProductsController</members>
         <members>QuoteLineApi</members>
         <members>QuoteLineItemTriggerTest</members>
+        <members>QuoteBundleUtilities</members>
         <members>QuoteGridController</members>
         <members>QuoteGridControllerTest</members>
         <name>ApexClass</name>
