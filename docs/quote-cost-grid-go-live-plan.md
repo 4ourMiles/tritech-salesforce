@@ -25,10 +25,9 @@ user and every integration from the moment it is deployed.
    This changes nothing. It proves the code compiles against production and the tests pass there.
    Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
 
-**Rerun the check: the clone change below was made after it passed.**
-
 **Production check passed 16 Dec 2026:** `quote-deploy.sh prod all --check` validated all 27
-components and ran 45 tests with no failures. Nothing was deployed. Rerun the check on the day
+components and ran 46 tests with no failures (rerun at 18:47 UTC, after the clone change and
+the help text change). Nothing was deployed. Rerun the check on the day
 if anything in the project or in production's quoting code has changed since.
 
 ## Go-live steps
