@@ -43,7 +43,16 @@ in the sandbox, four ways the first version could damage or block existing quote
 - New Quote on an opportunity no longer copied the primary quote's lines (the labor fix refused
   Salesforce's copy of opportunity products).
 
-To put the fixes in production, in this order:
+**Done 16 Dec 2026, 3:13 to 3:21 PM:** fixes deployed (28 components, 52 tests), 454 leftover notes
+switched off, labor fix switched back on. Checked afterwards, read-only: New Quote on an opportunity
+copied the primary quote and crossed its note off in one second; two test quotes saved from both the
+grid and Add/Modify Products add up line by line (hours split, labor cost, consumables, use tax);
+all 109 labor lines created in production since the first deploy have their breakdown lines.
+Still as of that evening: Cost Grid access is Nick Smith only; the Cost Grid action is on the Quote
+Draft Layout (last in the list, so in the dropdown) and not on Service Order; the other three
+layouts were not checked; what a user without access sees on clicking it is untested.
+
+The steps that were run, in this order:
 
 1. `bash scripts/quote-deploy.sh prod all --check`, then the same with
    `I_UNDERSTAND_THIS_IS_PRODUCTION=yes` in front and without `--check`.
