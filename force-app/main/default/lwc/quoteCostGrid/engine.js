@@ -196,7 +196,9 @@ function render(){
   if(S.sheets.some(function(q){return q.primary!==q.primary0;}))bits.push('primary quote changed');
   if(S.removed.length)bits.push(S.removed.length+' quote'+(S.removed.length>1?'s':'')+' removed');
   $('status').innerHTML=(bits.length?bits.join(' · '):'No unsaved changes')+(bad?' · <span style="color:var(--bad)">'+bad+' cell'+(bad>1?'s':'')+' to fix</span>':'');
-  $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy||!dirty();$('busy').className=S.busy?'on':'';
+  $('b-undo').disabled=S.busy||!s.undo.length;$('b-redo').disabled=S.busy||!s.redo.length;$('save').disabled=S.busy||!dirty();
+  floatPairs().forEach(function(f){$(f[0]).disabled=$(f[1]).disabled;});   // the floating bar mirrors the header buttons
+  $('busy').className=S.busy?'on':'';
   if(grid.querySelector('#qg-cell'))grid.setAttribute('aria-activedescendant','qg-cell');else grid.removeAttribute('aria-activedescendant');
   var at=grid.querySelector('td.act[data-tip]');if(at&&!S.edit)showTip(at);else hideTip();
   var a=grid.querySelector('td.act');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -385,6 +387,9 @@ onRoot('paste',function(ev){
 });
 /* messages go out as Salesforce toasts */
 function note(t,bad){if(t&&hooks.toast)hooks.toast(t,bad?'error':'info');}
+/* The same four actions float above the quote tabs, so they are in reach without scrolling to the header. */
+function floatPairs(){return [['f-undo','b-undo'],['f-save','save'],['f-redo','b-redo'],['f-hist','hist']];}
+floatPairs().forEach(function(f){$(f[0]).onclick=function(){$(f[1]).click();};});
 $('b-undo').onclick=function(){undo();grid.focus();};
 $('b-redo').onclick=function(){redo();grid.focus();};
 /* what Save sends: only the lines that were added, changed or removed, per quote */
