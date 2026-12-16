@@ -9,8 +9,10 @@ public with sharing class QuoteLineItemTriggerTest {
         
         Account objAcc=TestUtility.createAccount();
         objAcc.Customer_Number__c = 'TEST-CUST-001'; // award validation rule requires a customer number
-        objAcc.Rasmussen_Customer_Number__c = 'TEST-CUST-001';
-        objAcc.BalCon_Customer_Number__c = 'B-TEST-001';
+        // set by name so this class also compiles in an org that does not have the account merge fields yet
+        Map<String, Schema.SObjectField> acctFields = Schema.SObjectType.Account.fields.getMap();
+        if (acctFields.containsKey('Rasmussen_Customer_Number__c')) objAcc.put('Rasmussen_Customer_Number__c', 'TEST-CUST-001');
+        if (acctFields.containsKey('BalCon_Customer_Number__c')) objAcc.put('BalCon_Customer_Number__c', 'B-TEST-001');
         insert objAcc;
         
         list<Opportunity> lstOpp=TestUtility.opportunityCreation();

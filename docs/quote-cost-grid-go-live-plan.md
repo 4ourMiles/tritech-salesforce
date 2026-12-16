@@ -20,7 +20,8 @@ user and every integration from the moment it is deployed.
 
 ## Before the day
 
-1. Nick: `bash scripts/quote-deploy.sh prod labor --check`, then `... prod grid --check`.
+1. Nick: `bash scripts/quote-deploy.sh prod all --check`. (`grid --check` alone cannot pass
+   until the labor stage is really deployed, because the grid's tests need the labor fix running.)
    This changes nothing. It proves the code compiles against production and the tests pass there.
    Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
 
