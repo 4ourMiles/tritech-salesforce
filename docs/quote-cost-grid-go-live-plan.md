@@ -46,8 +46,8 @@ copy and deploying a layout overwrites the whole thing.
 - **Labor fix:** Setup > Custom Settings > Quote Labor Settings > Manage > New (or Edit) at the
   top, tick **Turn Labor Fix Off**, Save. It takes effect on the next quote line saved. Quoting
   on the Add/Modify Products screen is then exactly as before the deploy. While it is ticked,
-  labor inserted by Claude does not calculate and the Cost Grid refuses labor changes with a
-  message (other lines still save). Untick to turn it back on. Leave it unticked normally.
+  labor inserted by Claude does not calculate and the Cost Grid refuses labor changes, telling
+  the user to use Add/Modify Products for labor (other lines still save). Untick to turn it back on. Leave it unticked normally.
 
 ## What the grid does to existing quotes (agreed behaviour)
 

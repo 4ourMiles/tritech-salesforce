@@ -260,7 +260,7 @@ private class QuoteGridControllerTest {
             QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ laborLine(c.laborId, 1, 8, '5 - 10\'s') }, null, null));
             System.assert(false, 'labor should be refused');
         } catch (Exception e) {
-            System.assert(e.getMessage().contains('switched off'), e.getMessage());
+            System.assert(e.getMessage().contains('Add/Modify Products'), e.getMessage());
         }
         Test.stopTest();
         System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.laborId], 'nothing saved');

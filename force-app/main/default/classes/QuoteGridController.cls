@@ -102,7 +102,7 @@ public with sharing class QuoteGridController {
     }
 
     @TestVisible private static final String MAINTENANCE_MESSAGE = 'Maintenance Agreement quotes are built in Maintenance Builder, so the Cost Grid is not available for this quote.';
-    @TestVisible private static final String LABOR_OFF_MESSAGE = 'The automatic labor calculation is switched off (Quote Labor Settings), so labor lines cannot be added or changed in the Cost Grid right now. Other lines can still be saved.';
+    @TestVisible private static final String LABOR_OFF_MESSAGE = 'Labor can\'t be saved in the Cost Grid right now. To add or change labor, use Add/Modify Products on the quote. Undo your labor changes here to save your other lines.';
     private static final Set<String> LABOR_FAMILIES = new Set<String>{ 'Labor', 'PM/Engineering' };
     private static final Set<String> AUTO_CODES = new Set<String>{ 'Consumables', 'Use Tax' };
 
