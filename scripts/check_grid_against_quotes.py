@@ -23,7 +23,7 @@ def main(folder):
         byq[l['QuoteId']].append(l); ids.add(l['Id'])
         if l['Parent_Line_Item__c']: kids[l['Parent_Line_Item__c']].append(l)
     lab = lambda pid: pid in P and any(P[pid][k] for k in ('RegularTime__c', 'Overtime__c', 'DoubleTime__c'))
-    st, out, ldiff = C.Counter(), [], []
+    st, out, ldiff, notes = C.Counter(), [], [], C.Counter()
     for q, ls in byq.items():
         rt = ls[0]['Quote.Opportunity.RecordType.Name']
         stored = sum(f(l['Total_Costs__c']) for l in ls)
@@ -47,7 +47,7 @@ def main(folder):
                 if t not in rates: issues.add('labor line without a valid Type of Days (grid outlines it in red)'); continue
                 cr = f(l['Crew_Size__c']) or 1
                 if l['Hours_Each__c'] != '' and abs(f(l['Hours_Each__c']) * cr - qn) > 0.011:
-                    issues.add('labor hours x multiplier differs from the stored total hours by more than rounding' if abs(f(l['Hours_Each__c']) * cr - qn) > 0.5 else 'labor total hours off by rounding only')
+                    notes['older labor line holding total hours only (grid reads it as one person working the total)' if abs(f(l['Hours_Each__c']) * cr - qn) > 0.5 else 'labor total hours off by rounding only (shown as stored)'] += 1
                 g, miss = 0.0, False
                 for frac, k in zip(rates[t], ('RegularTime__c', 'Overtime__c', 'DoubleTime__c')):
                     if not frac: continue
@@ -58,7 +58,8 @@ def main(folder):
                 s = sum(f(k['Total_Costs__c']) for k in kids.get(l['Id'], []))
                 if not kids.get(l['Id']): issues.add('labor line with no breakdown lines')
                 elif abs(g - s) > max(0.05, 0.0005 * abs(s)):
-                    issues.add("labor cost: stored lines differ from today's rates"); ldiff.append((g - s, s, l['Quote.CreatedDate'][:4]))
+                    notes["labor line saved at older rates (grid shows it as saved; editing its hours reprices it)"] += 1; ldiff.append((g - s, s, l['Quote.CreatedDate'][:4]))
+                if kids.get(l['Id']): g = s            # the grid shows what the breakdown lines hold until the hours change
                 grid += g; labor += g
             else:
                 if pid not in P or not P[pid]['Product2GroupsForAddModify__c']: issues.add('line whose product has no grid family')
@@ -70,8 +71,10 @@ def main(folder):
         if cons is not None or labor:
             adj = ls[0]['Quote.Opportunity.Account.Consumable_Adjust__c']
             gc = labor * (f(adj) if adj != '' else 6.0) / 100; grid += gc
-            if cons is None: issues.add('labor but no consumables line')
-            elif abs(gc - f(cons['Total_Costs__c'])) > max(0.05, 0.0005 * gc): issues.add('consumables: stored differs from the grid')
+            if cons is None: issues.add('labor but no consumables line (grid shows one; it is created on the next save)')
+            else:
+                if abs(gc - f(cons['Total_Costs__c'])) > max(0.05, 0.0005 * gc): notes['consumables that would change on the next save'] += 1
+                grid += f(cons['Total_Costs__c']) - gc   # the grid shows the stored consumables until labor changes
         same = abs(grid - stored) <= max(0.05, 0.0001 * abs(stored))
         st['total cost equal' if same else 'total cost differs'] += 1
         st['nothing to look at' if not issues and same else 'something to look at'] += 1
@@ -80,6 +83,8 @@ def main(folder):
             out.append([q, ls[0]['Quote.Name'], rt, ls[0]['Quote.CreatedDate'][:10], ls[0]['Quote.Quote_Grouping_Status__c'], ls[0].get('Quote.Opportunity.IsClosed', ''), len(ls), round(stored, 2), round(grid, 2), round(grid - stored, 2), '; '.join(sorted(issues))])
     print('%d quotes, %d lines' % (len(byq), len(L)))
     for k, v in sorted(st.items(), key=lambda kv: (kv[0].startswith('ISSUE'), -kv[1])): print('%7d  %s' % (v, k))
+    print('Handled by the grid, listed for information:')
+    for k, v in notes.most_common(): print('%7d  %s' % (v, k))
     if ldiff:
         pct = [d / s * 100 for d, s, _ in ldiff if s]
         print('labor cost differences: %d lines, median %+.1f%% (today vs stored), by quote year %s' % (len(ldiff), statistics.median(pct), sorted(C.Counter(y for _, _, y in ldiff).items())))

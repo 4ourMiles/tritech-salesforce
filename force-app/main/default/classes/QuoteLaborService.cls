@@ -105,16 +105,39 @@ public without sharing class QuoteLaborService {
         if (skip) return;
 
         Map<Id, QuoteLineItem> headers = new Map<Id, QuoteLineItem>();
+        Map<Id, QuoteLineItem> retitled = new Map<Id, QuoteLineItem>();
         for (QuoteLineItem l : lines) {
             if (l.Parent_Line_Item__c != null || l.isLabor__c != true) continue;
             QuoteLineItem o = oldMap.get(l.Id);
             if (l.Quantity != o.Quantity || l.Type_of_Days__c != o.Type_of_Days__c
-                || l.RT_Margin__c != o.RT_Margin__c || l.OT_Margin__c != o.OT_Margin__c || l.DT_Margin__c != o.DT_Margin__c
-                || l.Description != o.Description || l.Description__c != o.Description__c) {
+                || l.RT_Margin__c != o.RT_Margin__c || l.OT_Margin__c != o.OT_Margin__c || l.DT_Margin__c != o.DT_Margin__c) {
                 headers.put(l.Id, l);
+            } else if (l.Description != o.Description || l.Description__c != o.Description__c) {
+                retitled.put(l.Id, l);
             }
         }
+        if (!retitled.isEmpty()) copyDescription(retitled);
         if (!headers.isEmpty()) build(headers, true);
+    }
+
+    // A new description is copied onto the breakdown lines as they are. They are not rebuilt, so an old quote
+    // keeps the labor cost it was saved at instead of being repriced at today's rates.
+    private static void copyDescription(Map<Id, QuoteLineItem> headers) {
+        List<QuoteLineItem> children = [SELECT Id, Parent_Line_Item__c FROM QuoteLineItem WHERE Parent_Line_Item__c IN :headers.keySet()];
+        if (children.isEmpty()) return;
+        for (QuoteLineItem c : children) {
+            c.Description = headers.get(c.Parent_Line_Item__c).Description;
+            c.Description__c = headers.get(c.Parent_Line_Item__c).Description__c;
+        }
+        Integer bu = RecursivePrevent.quoteLineBUFirst;
+        running = true;
+        try {
+            RecursivePrevent.quoteLineBUFirst = 3;      // text only: skip the price recalculation
+            update children;
+        } finally {
+            running = false;
+            RecursivePrevent.quoteLineBUFirst = bu;
+        }
     }
 
     /* ---------- after delete : consumables follow labor down as well as up ---------- */

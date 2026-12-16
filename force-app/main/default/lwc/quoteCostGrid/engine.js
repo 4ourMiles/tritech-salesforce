@@ -21,10 +21,12 @@ var COLS={
       {k:'q',label:'Qty',t:'num'},{k:'c',label:'Unit Cost',t:'money'},{k:'tc',label:'Total',t:'money',calc:1}]};
 COLS.auto=COLS.oth;
 var uid=1;
-function mkRow(o){var r={id:uid++,sfId:null,fromHist:null,sec:'oth',fam:null,p:null,px:'',d:'',q:null,c:null,t:null,cr:null,he:null,auto:false,bad:null};for(var k in o)r[k]=o[k];return r;}
+function mkRow(o){var r={id:uid++,sfId:null,fromHist:null,st:null,sec:'oth',fam:null,p:null,px:'',d:'',q:null,c:null,t:null,cr:null,he:null,auto:false,bad:null};for(var k in o)r[k]=o[k];return r;}
 function fromSf(q){return q.rows.map(function(x){
   var lab=P[x.p]&&P[x.p].lab,cr=lab?(x.cr||1):null;
-  return mkRow({sfId:x.id,p:x.p,px:x.px||'',d:x.d||'',q:x.q,c:lab?null:x.c,t:x.t||null,cr:cr,he:lab?(x.he!=null?x.he:x.q/cr):null,auto:!!x.auto,code:x.code,sec:lab?'lab':'oth'});});}
+  return mkRow({sfId:x.id,p:x.p,px:x.px||'',d:x.d||'',q:x.q,c:lab?null:x.c,t:x.t||null,cr:cr,he:lab?(x.he!=null?x.he:x.q/cr):null,auto:!!x.auto,code:x.code,sec:lab?'lab':'oth',
+    // what the line's breakdown lines hold in Salesforce, shown until its hours, multiplier, type of days or product change
+    st:(lab&&x.kids)?{key:[x.p,x.t||null,cr,(x.he!=null?x.he:x.q/cr)].join('|'),sc:x.sc||0,rt:x.srt||0,ot:x.sot||0,dt:x.sdt||0}:null});});}
 var S={sheets:D.quotes.map(function(q){var rows=fromSf(q);return{sfId:q.id,name:q.name,name0:q.name,primary:!!q.primary,primary0:!!q.primary,rows:rows,orig:JSON.stringify(rows),undo:[],redo:[]};}),si:0,sel:null,k:'p',edit:null,busy:false};
 S.sheets.forEach(function(q,i){if(q.sfId===(opts.activeQuoteId||D.quoteId))S.si=i;});
 if(opts.activeName)S.sheets.forEach(function(q,i){if(q.name===opts.activeName)S.si=i;});
@@ -42,19 +44,23 @@ function round2(x){return Math.round(x*100)/100;}
 function byId(id){return sh().rows.filter(function(r){return r.id===id;})[0]||null;}
 
 /* ---- the same math Salesforce uses ---- */
+function asSaved(r){return !!(r.sfId&&r.st&&r.st.key===[r.p,r.t||null,r.cr,r.he].join('|'));}
 function calc(r,laborCost){
   var o={h:{rt:0,ot:0,dt:0},tc:0,uc:null,tip:''};
   if(!r.p)return o;
-  if(r.auto&&r.code==='Consumables'){o.uc=laborCost*D.consumablesPct/100;o.tc=o.uc;return o;}
+  if(r.auto&&r.code==='Consumables'){
+    // unchanged labor: show the consumables Salesforce holds. Changed labor: what they will be after saving.
+    var s0=sh();o.uc=(r.sfId&&r.c!=null&&s0.labor0!=null&&Math.abs(laborCost-s0.labor0)<0.005)?+r.c:laborCost*D.consumablesPct/100;o.tc=o.uc;return o;}
   if(isLab(r)){
     var f=D.rates[r.t],L=P[r.p].lab,q=+r.q||0,tips=[];
+    if(asSaved(r)){o.h={rt:r.st.rt,ot:r.st.ot,dt:r.st.dt};o.tc=r.st.sc;o.uc=q?o.tc/q:0;o.tip='As saved on the quote. Changing the hours, multiplier or type of days reprices this line at today\'s labor rates.';return o;}
     if(!f||!q)return o;
     [['rt','Regular time'],['ot','Overtime'],['dt','Double time']].forEach(function(k,i){
       if(!f[i])return;
       var h=f[i]*q,c=L[k[0]][0];
       if(c==null)return;
       o.h[k[0]]=h;o.tc+=h*c;tips.push(k[1]+': '+fmt(h,'num')+' h at $'+fmt(c,'money'));});
-    o.uc=o.tc/q;o.tip=tips.join('\n');
+    o.uc=o.tc/q;o.tip='At today\'s labor rates. '+tips.join('; ');
     return o;
   }
   var q2=+r.q||0;o.uc=+r.c||0;o.tc=q2*o.uc;return o;
@@ -62,6 +68,7 @@ function calc(r,laborCost){
 function compute(){
   var rows=sh().rows,labor=0,out={};
   rows.forEach(function(r){if(isLab(r)){var x=calc(r,0);out[r.id]=x;labor+=x.tc;}});
+  if(sh().labor0===undefined)sh().labor0=labor;          // labor cost as loaded, to tell whether consumables still stand
   rows.forEach(function(r){if(!out[r.id])out[r.id]=calc(r,labor);});
   return out;
 }
@@ -305,7 +312,7 @@ function endEdit(commit,dr,dc,chosen){
   if(dr||dc)move(dr||0,dc||0);else render();
 }
 function clearCell(){var r=typeof S.sel==='string'?null:byId(S.sel),col=curCol();if(!r||!editable(r,col)||col.k==='p')return;snap();if(col.k==='d')r.d='';else if(col.k==='px')r.px='';else if(col.k==='t')r.t=null;else apply(r,col,'');render();}
-function dupRow(){var r=typeof S.sel==='string'?null:byId(S.sel);if(!r||r.auto)return;snap();var n=JSON.parse(JSON.stringify(r));n.id=uid++;n.sfId=null;n.fromHist=null;var rows=sh().rows;rows.splice(rows.indexOf(r)+1,0,n);S.sel=n.id;render();}
+function dupRow(){var r=typeof S.sel==='string'?null:byId(S.sel);if(!r||r.auto)return;snap();var n=JSON.parse(JSON.stringify(r));n.id=uid++;n.sfId=null;n.fromHist=null;n.st=null;var rows=sh().rows;rows.splice(rows.indexOf(r)+1,0,n);S.sel=n.id;render();}
 function delRow(){var r=typeof S.sel==='string'?null:byId(S.sel);if(!r||r.auto)return;snap();var L=layout(),i=L.nav.indexOf(S.sel),rows=sh().rows;rows.splice(rows.indexOf(r),1);S.sel=L.nav[i+1];render();}
 
 grid.addEventListener('click',function(ev){
@@ -488,7 +495,7 @@ function renameTab(i){
 }
 function cloneTab(){
   if(S.sheets.length>=MAXQ){note('A quote group holds up to '+MAXQ+' quotes.',true);return;}
-  var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;r.fromHist=null;});
+  var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;r.fromHist=null;r.st=null;});
   S.sheets.push({sfId:null,name:('Copy of '+sh().name).slice(0,120),primary:false,primary0:false,rows:c,orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;
   S.sel=null;S.k='p';render();note('Quote cloned. Save to create it in Salesforce.');
 }

@@ -159,6 +159,38 @@ private class QuoteGridControllerTest {
     }
 
     @isTest
+    static void oldLaborLineKeepsItsHoursAndCostWhenOnlyTheDescriptionChanges() {
+        Ctx c = makeData();
+        // an older-style labor line: total hours only, Hours Each left at 1, no multiplier
+        Id pbe = [SELECT Id FROM PricebookEntry WHERE Product2Id = :c.laborId AND Pricebook2Id = :Test.getStandardPricebookId()].Id;
+        QuoteLineItem h = new QuoteLineItem(QuoteId = c.quoteId, PricebookEntryId = pbe, Quantity = 40, UnitPrice = 0,
+                                            Type_of_Days__c = '5 - 10\'s', Hours_Each__c = 1, Description = 'old line');
+        insert h;
+        Id rtLine = [SELECT Id FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id AND Product2Id = :c.rtId].Id;
+
+        QuoteGridController.Line shown;
+        for (QuoteGridController.Line l : QuoteGridController.load(c.quoteId).quotes[0].rows) if (l.id == h.Id) shown = l;
+        System.assertEquals(40, shown.he, 'hours are read from the total when Hours Each disagrees with it');
+        System.assertEquals(1, shown.cr);
+        System.assertEquals(true, shown.kids);
+        System.assertEquals(32, shown.srt);
+        System.assertEquals(8, shown.sot);
+        System.assertEquals(32 * 100 + 8 * 150, shown.sc);
+
+        Map<String, Object> upd = new Map<String, Object>{ 'id' => h.Id, 'p' => c.laborId, 'd' => 'old line, renamed', 't' => '5 - 10\'s', 'cr' => 1, 'he' => 40 };
+        Test.startTest();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, null, new List<Object>{ upd }, null));
+        Test.stopTest();
+        QuoteLineItem after = [SELECT Quantity, Hours_Each__c, Description FROM QuoteLineItem WHERE Id = :h.Id];
+        System.assertEquals(40, after.Quantity, 'total hours untouched');
+        System.assertEquals('old line, renamed', after.Description);
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :rtLine], 'breakdown line kept, not rebuilt');
+        for (QuoteGridController.Change ch : QuoteGridController.history(c.quoteId)) {
+            if (ch.action == 'Line changed') System.assertEquals('Description "old line" to "old line, renamed"', ch.details);
+        }
+    }
+
+    @isTest
     static void laborHoursChangeRebuildsBreakdown() {
         Ctx c = makeData();
         QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ laborLine(c.laborId, 1, 40, '5 - 10\'s') }, null, null));

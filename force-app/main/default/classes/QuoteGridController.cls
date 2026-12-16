@@ -38,6 +38,14 @@ public with sharing class QuoteGridController {
         @AuraEnabled public Decimal he;      // hours each
         @AuraEnabled public Boolean auto;    // consumables / use tax: calculated, not editable
         @AuraEnabled public String code;
+        // For a labor line that already has its breakdown lines: what those lines hold today. The grid shows these
+        // figures until the hours, multiplier, type of days or product change, because the labor rates in the price
+        // book move over time and an old quote must not be shown, or silently repriced, at today's rates.
+        @AuraEnabled public Boolean kids;
+        @AuraEnabled public Decimal sc;      // stored total cost of the breakdown lines
+        @AuraEnabled public Decimal srt;     // stored regular / overtime / double time hours
+        @AuraEnabled public Decimal sot;
+        @AuraEnabled public Decimal sdt;
         public String hist;                  // sent with a new line that was put back from History: the Id of its "Line removed" entry
     }
     public class QuoteData {
@@ -175,14 +183,19 @@ public with sharing class QuoteGridController {
             g.quotes.add(qd);
         }
         Set<Id> usedProducts = new Set<Id>();
+        Map<Id, Line> lineById = new Map<Id, Line>();
+        Map<Id, Product2> headerProduct = new Map<Id, Product2>();
         for (QuoteLineItem li : [
             SELECT Id, QuoteId, Product2Id, Product2.ProductCode, Description, Quantity, Cost__c, Type_of_Days__c,
-                   Hours_Each__c, Crew_Size__c, Product_Prefix__c
+                   Hours_Each__c, Crew_Size__c, Product_Prefix__c,
+                   Product2.RegularTime__c, Product2.Overtime__c, Product2.DoubleTime__c
             FROM QuoteLineItem
             WHERE QuoteId IN :byQuote.keySet() AND Parent_Line_Item__c = null
             ORDER BY CreatedDate ASC, Id ASC
         ]) {
             Line l = new Line();
+            lineById.put(li.Id, l);
+            headerProduct.put(li.Id, li.Product2);
             l.id = li.Id;
             l.p = li.Product2Id;
             l.px = li.Product_Prefix__c;
@@ -192,10 +205,26 @@ public with sharing class QuoteGridController {
             l.t = li.Type_of_Days__c;
             l.cr = li.Crew_Size__c;
             l.he = li.Hours_Each__c;
+            if (li.Product2.RegularTime__c != null || li.Product2.Overtime__c != null || li.Product2.DoubleTime__c != null) {
+                l.cr = crewOf(li.Crew_Size__c);
+                l.he = hoursOf(li.Hours_Each__c, li.Crew_Size__c, li.Quantity);
+            }
             l.code = li.Product2.ProductCode;
             l.auto = AUTO_CODES.contains(li.Product2.ProductCode);
             byQuote.get(li.QuoteId).rows.add(l);
             usedProducts.add(li.Product2Id);
+        }
+
+        // what each labor line's breakdown lines hold today
+        for (QuoteLineItem c : [SELECT Parent_Line_Item__c, Product2Id, Quantity, Total_Costs__c FROM QuoteLineItem
+                                WHERE QuoteId IN :byQuote.keySet() AND Parent_Line_Item__c IN :lineById.keySet()]) {
+            Line l = lineById.get(c.Parent_Line_Item__c);
+            Product2 hp = headerProduct.get(c.Parent_Line_Item__c);
+            if (l.kids != true) { l.kids = true; l.sc = 0; l.srt = 0; l.sot = 0; l.sdt = 0; }
+            l.sc += nz(c.Total_Costs__c);
+            if (c.Product2Id == hp.RegularTime__c) l.srt += nz(c.Quantity);
+            else if (c.Product2Id == hp.Overtime__c) l.sot += nz(c.Quantity);
+            else if (c.Product2Id == hp.DoubleTime__c) l.sdt += nz(c.Quantity);
         }
 
         // products: everything offered on the Add/Modify Products screen, plus anything already on these quotes
@@ -474,7 +503,7 @@ public with sharing class QuoteGridController {
                 PricebookEntry pbe = pbeByProduct.get(p.Id);
                 if (pbe == null) throw fail('"' + p.Name + '" has no active price in this quote\'s price book.');
                 QuoteLineItem li = new QuoteLineItem(QuoteId = qid, PricebookEntryId = pbe.Id);
-                fill(li, l, isLabor(p), p.Name, rates);
+                fill(li, l, isLabor(p), p.Name, rates, null);
                 toInsert.add(li);
                 addNotes.add(note(qid, String.isBlank(l.hist) ? 'Line added' : 'Line put back', p.Name, l.d, describe(l, isLabor(p)), null));
                 if (!String.isBlank(l.hist)) putBack.add(idOf(l.hist, 'history entry'));
@@ -486,15 +515,15 @@ public with sharing class QuoteGridController {
                 guard(old, qid);
                 QuoteLineItem li = new QuoteLineItem(Id = old.Id);
                 Boolean oldLabor = old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null;
-                fill(li, l, oldLabor, 'This line', rates);
+                fill(li, l, oldLabor, 'This line', rates, old);
                 toUpdate.add(li);
                 List<String> what = new List<String>();
                 diff(what, 'Prefix', old.Product_Prefix__c, l.px);
                 diff(what, 'Description', old.Description, l.d);
                 if (oldLabor) {
                     diff(what, 'Type of Days', old.Type_of_Days__c, l.t);
-                    diff(what, 'Multiplier', old.Crew_Size__c, li.Crew_Size__c);
-                    diff(what, 'Hours', old.Hours_Each__c, l.he);
+                    diff(what, 'Multiplier', crewOf(old.Crew_Size__c), crewOf(l.cr));
+                    diff(what, 'Hours', hoursOf(old.Hours_Each__c, old.Crew_Size__c, old.Quantity), l.he);
                 } else {
                     diff(what, 'Qty', old.Quantity, l.q);
                     diff(what, 'Unit Cost', old.Cost__c, l.c);
@@ -584,7 +613,7 @@ public with sharing class QuoteGridController {
         return created[0].Id;
     }
 
-    private static void fill(QuoteLineItem li, Line l, Boolean labor, String label, Map<String, HoursPerRate__c> rates) {
+    private static void fill(QuoteLineItem li, Line l, Boolean labor, String label, Map<String, HoursPerRate__c> rates, QuoteLineItem old) {
         li.Description = l.d;
         li.Description__c = l.d;
         li.Product_Prefix__c = l.px;
@@ -592,6 +621,10 @@ public with sharing class QuoteGridController {
             if (String.isBlank(l.t) || !rates.containsKey(l.t)) throw fail(label + ' needs a Type of Days.');
             Decimal crew = (l.cr == null || l.cr == 0) ? 1 : l.cr;
             if (l.he == null || l.he <= 0) throw fail(label + ' needs Hours greater than zero.');
+            if (old != null && l.t == old.Type_of_Days__c && crew == crewOf(old.Crew_Size__c)
+                && l.he.setScale(4) == hoursOf(old.Hours_Each__c, old.Crew_Size__c, old.Quantity).setScale(4)) {
+                return;   // hours untouched: do not rewrite them, so the breakdown lines keep the cost they were saved at
+            }
             li.Type_of_Days__c = l.t;
             li.Crew_Size__c = crew;
             li.Hours_Each__c = l.he;
@@ -626,6 +659,16 @@ public with sharing class QuoteGridController {
         for (Id qid : perDiem.keySet()) {
             if (nz(mileage.get(qid)) <= 1) throw fail('A quote with per diem also needs mileage with a quantity greater than 1.');
         }
+    }
+
+    // Older labor lines carry only the total hours: Hours Each was left at its default and the multiplier blank.
+    // Read those as one person working the total, so the grid never shows (or saves) hours that disagree with the line.
+    private static Decimal crewOf(Decimal crew) { return (crew == null || crew == 0) ? 1 : crew; }
+    private static Decimal hoursOf(Decimal hoursEach, Decimal crew, Decimal quantity) {
+        Decimal c = crewOf(crew);
+        if (quantity == null) return hoursEach;
+        if (hoursEach == null || Math.abs(hoursEach * c - quantity) > 0.5) return (quantity / c).setScale(4);
+        return hoursEach;
     }
 
     private static Boolean isLabor(Product2 p) {

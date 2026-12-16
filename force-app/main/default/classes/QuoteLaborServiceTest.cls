@@ -157,6 +157,31 @@ private class QuoteLaborServiceTest {
     }
 
     @isTest
+    static void descriptionChangeDoesNotRepriceOldLabor() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        QuoteLineItem rt = childrenByProduct(h.Id).get(ctx.rtId);
+        // as if the quote was saved when regular time cost 90, not today's 100
+        QuoteLaborService.skip = true;
+        RecursivePrevent.quoteLineBUFirst = 3;
+        rt.Cost__c = 90; rt.UnitPrice = 112.5;
+        update rt;
+        QuoteLaborService.skip = false;
+        RecursivePrevent.quoteLineBUFirst = 1;
+        Test.startTest();
+        h.Description = 'install, revised';
+        h.Description__c = 'install, revised';
+        update h;
+        Test.stopTest();
+        QuoteLineItem after = [SELECT Id, Cost__c, UnitPrice, Description FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id AND Product2Id = :ctx.rtId];
+        System.assertEquals(rt.Id, after.Id, 'the breakdown line was kept, not rebuilt');
+        System.assertEquals(90, after.Cost__c, 'old labor cost kept');
+        System.assertEquals(112.5, after.UnitPrice);
+        System.assertEquals('install, revised', after.Description);
+    }
+
+    @isTest
     static void missingTypeOfDaysIsRefused() {
         Ctx ctx = makeData();
         String message = '';
