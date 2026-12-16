@@ -1,0 +1,89 @@
+# Quoting go-live plan: labor fix and Quote Cost Grid
+
+Built and tested in the `partial` sandbox. Nothing here has touched production.
+`<org>` is the CLI alias (`partial` or `prod`). The deploy script refuses to change production
+unless the command starts with `I_UNDERSTAND_THIS_IS_PRODUCTION=yes`; `--check` validates and
+runs the tests without deploying.
+
+There are two parts and they can go live on different days.
+
+| Part | What users notice | Risk |
+|------|-------------------|------|
+| 1. Labor fix | Nothing on the existing screens. A labor line inserted any other way (Claude, API, data load) now gets its regular/overtime/double time lines, consumables and use tax. | Touches the QuoteLineItem trigger, so it runs on every quote line save. |
+| 2. Quote Cost Grid | A new "Cost Grid" button on the quote, for people given the permission set. The old Add/Modify Products screen stays. | Low: nobody sees it until the button and permission set are handed out. |
+
+## Before the day
+
+1. Wider sandbox test (see "Sandbox test round").
+2. Nick: `bash scripts/quote-deploy.sh prod labor --check`, then `... prod grid --check`.
+   This changes nothing. It proves the code compiles against production and the tests pass there.
+   Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
+3. Decide which quote layouts get the Cost Grid button (see "Decisions").
+4. Decide who gets the permission set on day one.
+
+## Go-live steps
+
+| # | Step | Command | Changes |
+|---|------|---------|---------|
+| 1 | Labor fix | `bash scripts/quote-deploy.sh <org> labor` | `QuoteLaborService` (new), the `QuoteLineItem` trigger, one line each in `AddModifyProductsController` and `QuoteLineApi`, one test class tidied. |
+| 2 | Check the labor fix | Create a test quote, save labor on the old screen (totals as before), then insert one labor line through Claude and confirm it calculates. Delete the test quote. | Test data only. |
+| 3 | Cost Grid | `bash scripts/quote-deploy.sh <org> grid` | New object `Quote_Cost_Change__c` (change history), `QuoteGridController`, the two screen components, the Quote Cost Grid tab, the `Cost Grid` button action, permission set `Quote_Cost_Grid_Access`. |
+| 4 | Give access | Assign `Quote_Cost_Grid_Access` to the day-one users | Those users can open the grid and see the history. |
+| 5 | Add the button | By hand in Setup: add the `Cost Grid` action to the chosen quote layouts, after Add Modify Products | The button appears. Without the permission set it opens to an access error, so do step 4 first. |
+| 6 | Check the grid | Open a real open quote in the grid, confirm the total cost matches the quote, close without saving. Then on a test quote: add, change, remove, save, check History. | Test data only. |
+
+Layouts are added by hand, not deployed: production layouts may have changed since the sandbox
+copy and deploying a layout overwrites the whole thing.
+
+## Backing out
+
+- **Cost Grid:** remove the button from the layouts and unassign the permission set. Nothing else
+  depends on it. Quotes saved through the grid are ordinary quote lines and stay as they are.
+- **Labor fix:** redeploy the previous `QuoteLineItem` trigger (four lines removed). Keep the
+  production copy of the trigger from before step 1 so this is one command. There is no on/off
+  switch today; see "Open items".
+
+## What the grid does to existing quotes (agreed behaviour)
+
+- Maintenance Agreement quotes are blocked; they are built in Maintenance Builder.
+- An existing labor line shows the cost and hours saved on the quote. Changing its hours,
+  multiplier, type of days or product reprices that line at today's rates.
+- Any save that changes cost recalculates consumables at the current percent (6%; quotes before
+  2023 were saved at 5%) and sets the quote back to Draft, as the old screen does.
+- Checked against all 59,145 production quotes (16 Dec 2026): 58,816 load with the same total
+  cost. Of 2,952 open, active, non-maintenance quotes, 124 have something to look at, 112 of
+  them only a retired product. List: `data/prod/quote-lines/grid-check.csv` (not in git).
+
+## Sandbox test round
+
+Not done yet. Needs from Nick: who tests, and which quotes.
+
+1. Assign `Quote_Cost_Grid_Access` to the testers in the sandbox (today only the developer user has it).
+2. Add the button to the layouts chosen under "Decisions" (today only Quote Draft Layout).
+3. Each tester builds one quote from scratch and edits one existing quote, then compares cost
+   against the old screen.
+4. Things nobody has tried yet: paste from Excel inside Lightning, a quote with 100+ lines,
+   a non-admin profile (Salesperson Rasmussen, Salesperson Balcon, Manager Rasmussen,
+   Manager Balcon, Dispatcher Rasmussen are the profiles that created quotes in the last year).
+
+## Decisions
+
+1. **Which layouts get the button.** The old button is on Quote Draft, Quote Validated, Quote
+   Approved, Job Order and Service Order layouts. Saving in the grid sets the quote back to
+   Draft, so putting it on Approved, Job Order and Service Order lets a cost edit un-approve a
+   quote, exactly as the old button does today.
+2. **Who gets access first.** A few estimators, or everyone who quotes.
+3. **When the old screen goes away.** Not part of this plan; both run side by side.
+
+## Open items
+
+- No on/off switch for the labor fix. A custom setting checked by `QuoteLaborService` would make
+  backing out a tick box instead of a deploy.
+- Non-labor lines inserted by Claude probably do not refresh consumables and use tax. Untested.
+- 20 unrelated tests already fail in the sandbox. They are not in the test lists above, but a
+  production deploy that runs all tests would hit them if they fail there too.
+- Two people editing the same quote at once are not warned (accepted; the history shows who
+  changed what).
+- The grid has no sorting or bulk actions.
+- `quote-deploy.sh` has been syntax-checked but not run end to end; the same manifests were
+  deployed to the sandbox by hand.
