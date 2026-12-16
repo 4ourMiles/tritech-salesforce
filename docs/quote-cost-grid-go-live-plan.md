@@ -77,7 +77,7 @@ Pilot users (all active in production, checked 16 Dec 2026):
 Give them access (step 4 above) in one command:
 
 ```
-I_UNDERSTAND_THIS_IS_PRODUCTION=yes sf org assign permset --name Quote_Cost_Grid_Access --target-org prod \
+sf org assign permset --name Quote_Cost_Grid_Access --target-org prod \
   -b tim.ploen@rasmech.com -b dan.reeg@rasmech.com -b sam.kozan@rasmech.com -b derek.farley@rasmech.com \
   -b tom.leahy@rasmech.com -b matt.hodgson@rasmech.com -b jason.forney@rasmech.com -b kurt.sander@rasmech.com
 ```
@@ -100,8 +100,8 @@ Salesperson Rasmussen user in the sandbox and open, edit and save one quote in t
 1. **Which layouts get the button (decided).** Every quote layout except parts quotes and
    Maintenance Agreements: Quote Draft, Quote Validated, Quote Approved, Job Order, Service
    Order. Saving in the grid sets the quote back to Draft, so a cost edit un-approves a quote,
-   exactly as the old button does today. The sandbox has no parts quote layout; confirm what a
-   parts quote is in production so the grid can refuse it the way it refuses Maintenance Agreements.
+   exactly as the old button does today. Parts quotes are a
+   separate custom object, not standard quotes, so they never reach the grid and need no block.
 2. **Who gets access first (decided).** A few pilot users in production; names to come.
 3. **When the old screen goes away.** After the pilot proves the Cost Grid, Add/Modify Products
    is retired. At that point remove the off switch (`Quote_Labor_Settings__c`), the `isOff()`
