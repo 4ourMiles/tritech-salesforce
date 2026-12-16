@@ -329,6 +329,39 @@ private class QuoteLaborServiceTest {
     }
 
     @isTest
+    static void leftoverCopyNoteIsIgnoredByAPlainLineInsert() {
+        Ctx ctx = makeData();
+        QuoteLineItem existing = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 1, UnitPrice = 40, Description = 'built long ago');
+        insert existing;
+        // a note left behind when the quote was created, never run
+        QuoteLinesCleanup__c note = new QuoteLinesCleanup__c(quoteid__c = ctx.quoteId, TOsynch__c = true, TOdelete__c = true);
+        insert note;
+        QuoteLineItemTriggerHandler.freshMinutes = -60;   // every note counts as a leftover (a test cannot backdate a record here)
+        RecursivePrevent.quoteLineAIFirst = true;     // as at the start of a fresh save
+        RecursivePrevent.quoteLineBIFirst = true;
+        Test.startTest();
+        insert new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 1, UnitPrice = 40, Description = 'added by an integration');
+        Test.stopTest();
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :existing.Id], 'the quote keeps its lines');
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :ctx.quoteId AND Description = 'added by an integration']);
+    }
+
+    @isTest
+    static void salesforceCopyOfOpportunityProductsIntoANewQuoteIsNotRefused() {
+        Ctx ctx = makeData();
+        // a quote that has just been created still carries its copy note
+        insert new QuoteLinesCleanup__c(quoteid__c = ctx.quoteId, TOsynch__c = true);
+        RecursivePrevent.quoteLineAIFirst = true;
+        // Salesforce copies opportunity products in with no Type of Days and no parent
+        QuoteLineItem copied = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.divLaborPbe, Quantity = 40, UnitPrice = 0, Cost__c = 0, Margin__c = 0);
+        Test.startTest();
+        insert copied;
+        Test.stopTest();
+        System.assertNotEquals(null, copied.Id, 'the copy goes through');
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :copied.Id], 'and is left as it is');
+    }
+
+    @isTest
     static void deletingHeaderRemovesBreakdown() {
         Ctx ctx = makeData();
         QuoteLineItem h = header(ctx, 40, '5 - 10\'s');

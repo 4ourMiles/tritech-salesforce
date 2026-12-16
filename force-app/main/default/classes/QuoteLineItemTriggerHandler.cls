@@ -10,6 +10,8 @@ QuoteLineItemTriggerTest
 */
 
 public with sharing class QuoteLineItemTriggerHandler {
+    // how long after a quote is created its cleanup row may still run (see onAfterInsert)
+    @TestVisible private static Integer freshMinutes = 15;
 
 
     public static void onBeforeDelete(List<QuoteLineItem> lstQuoteLItems)
@@ -42,9 +44,13 @@ public with sharing class QuoteLineItemTriggerHandler {
     {
     	if(RecursivePrevent.quoteLineAIFirst){
     		RecursivePrevent.quoteLineAIFirst = false;
-	    	list<QuoteLinesCleanup__c>lstQLCU_D = [select id, quoteid__c, TOdelete__c from QuoteLinesCleanup__c where TOdelete__c = true];
+	    	// A cleanup row is written when a quote is created and is meant for that quote's first line insert, moments later.
+	    	// Rows older than that are leftovers (the Add/Modify Products screen never lets them run) and must not act on a
+	    	// quote that has since been built: they would delete its lines and copy the synced quote's lines in.
+	    	Datetime freshSince = Datetime.now().addMinutes(-freshMinutes);
+	    	list<QuoteLinesCleanup__c>lstQLCU_D = [select id, quoteid__c, TOdelete__c from QuoteLinesCleanup__c where TOdelete__c = true and CreatedDate >= :freshSince];
 	    	list<QuoteLinesCleanup__c>lstQLCU_D_U  = new list<QuoteLinesCleanup__c>(); 
-	    	list<QuoteLinesCleanup__c>lstQLCU_S = [select id, quoteid__c, TOsynch__c from QuoteLinesCleanup__c where TOsynch__c = true];
+	    	list<QuoteLinesCleanup__c>lstQLCU_S = [select id, quoteid__c, TOsynch__c from QuoteLinesCleanup__c where TOsynch__c = true and CreatedDate >= :freshSince];
 			list<QuoteLinesCleanup__c>lstQLCU_S_U  = new list<QuoteLinesCleanup__c>();
 		
 		

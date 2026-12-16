@@ -73,10 +73,16 @@ public without sharing class QuoteLaborService {
         if (headerProducts.isEmpty()) return;
 
         Map<String, HoursPerRate__c> rates = HoursPerRate__c.getAll();
+        Set<Id> beingFilled;   // looked up only if a labor line without a Type of Days turns up
         for (QuoteLineItem l : candidates) {
             Id productId = l.Product2Id != null ? l.Product2Id : productByPbe.get(l.PricebookEntryId);
             if (productId == null || !headerProducts.contains(productId)) continue;
             if (String.isBlank(l.Type_of_Days__c)) {
+                // When a quote is created from an opportunity that has products, Salesforce copies those products in as
+                // quote lines with no Type of Days; QuoteLineItemTriggerHandler then replaces them with the synced
+                // quote's lines. That copy must go through untouched, or the new quote is left with default lines only.
+                if (beingFilled == null) beingFilled = quotesWithAPendingCopy(candidates);
+                if (beingFilled.contains(l.QuoteId)) continue;
                 l.addError('Labor lines need a Type of Days so the hours can be split into regular, overtime and double time.'
                     + (rates.isEmpty() ? '' : ' Valid values: ' + validTypes(rates)));
                 continue;
@@ -291,6 +297,17 @@ public without sharing class QuoteLaborService {
             RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = cons;
             RecursivePrevent.quoteLineAIFirst = ai;
         }
+    }
+
+    private static Set<Id> quotesWithAPendingCopy(List<QuoteLineItem> lines) {
+        Map<String, Id> keys = new Map<String, Id>();
+        for (QuoteLineItem l : lines) { keys.put(String.valueOf(l.QuoteId), l.QuoteId); keys.put(String.valueOf(l.QuoteId).left(15), l.QuoteId); }
+        Set<Id> out = new Set<Id>();
+        for (QuoteLinesCleanup__c c : [SELECT quoteid__c FROM QuoteLinesCleanup__c
+                                       WHERE quoteid__c IN :keys.keySet() AND (TOsynch__c = true OR TOdelete__c = true)]) {
+            out.add(keys.get(c.quoteid__c));
+        }
+        return out;
     }
 
     // Which of these products are labor headers. Remembered for the transaction, so a product is looked up once.
