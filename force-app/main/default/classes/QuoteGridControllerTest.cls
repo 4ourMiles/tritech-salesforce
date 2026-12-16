@@ -218,6 +218,22 @@ private class QuoteGridControllerTest {
     }
 
     @isTest
+    static void maintenanceAgreementQuotesAreBlocked() {
+        Ctx c = makeData();
+        Id maRt = Schema.SObjectType.Opportunity.getRecordTypeInfosByDeveloperName().get('Maintenance_Agreements').getRecordTypeId();
+        Id oppId = [SELECT OpportunityId FROM Quote WHERE Id = :c.quoteId].OpportunityId;
+        update new Opportunity(Id = oppId, RecordTypeId = maRt);
+        String message = '';
+        try { QuoteGridController.load(c.quoteId); } catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assertEquals(QuoteGridController.MAINTENANCE_MESSAGE, message);
+        message = '';
+        try { QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ miscLine(c.miscId, 1, 10) }, null, null)); }
+        catch (AuraHandledException e) { message = e.getMessage(); }
+        System.assertEquals(QuoteGridController.MAINTENANCE_MESSAGE, message);
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId]);
+    }
+
+    @isTest
     static void newQuoteIsCreatedWithItsLines() {
         Ctx c = makeData();
         Test.startTest();

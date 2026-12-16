@@ -93,6 +93,7 @@ public with sharing class QuoteGridController {
         public List<String> removes;         // quotes to take out of the group (set to Inactive Quote, not deleted)
     }
 
+    @TestVisible private static final String MAINTENANCE_MESSAGE = 'Maintenance Agreement quotes are built in Maintenance Builder, so the Cost Grid is not available for this quote.';
     private static final Set<String> LABOR_FAMILIES = new Set<String>{ 'Labor', 'PM/Engineering' };
     private static final Set<String> AUTO_CODES = new Set<String>{ 'Consumables', 'Use Tax' };
 
@@ -114,11 +115,15 @@ public with sharing class QuoteGridController {
         List<Quote> qs = [
             SELECT Id, Name, OpportunityId, Pricebook2Id, Quote_Grouping__c, Quote_Grouping_Status__c, ContactId, IsSyncing,
                    Service_or_Job__c, Terms__c, Price_Terms_Selection__c,
-                   Opportunity.Name, Opportunity.Pricebook2Id, Opportunity.RecordType.Name,
+                   Opportunity.Name, Opportunity.Pricebook2Id, Opportunity.RecordType.Name, Opportunity.RecordType.DeveloperName, RecordType.Name,
                    Opportunity.Account.Name, Opportunity.Account.Consumable_Adjust__c
             FROM Quote WHERE Id = :quoteId
         ];
         if (qs.isEmpty()) throw fail('This quote could not be found. It may have been deleted, or you may not have access to it.');
+        // Maintenance Agreement quotes are priced and written by Maintenance Builder; their lines have no cost to build here.
+        if (qs[0].Opportunity.RecordType.DeveloperName == 'Maintenance_Agreements' || qs[0].RecordType.Name == 'Maintenance Agreement') {
+            throw fail(MAINTENANCE_MESSAGE);
+        }
         return qs[0];
     }
 

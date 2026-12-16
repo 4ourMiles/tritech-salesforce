@@ -4,8 +4,11 @@
             <lightning-spinner alternative-text="Loading the quote" size="medium"></lightning-spinner>
         </template>
         <template lwc:if={error}>
-            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
-                <h2>{error}</h2>
+            <div class="slds-box slds-theme_default slds-m-around_medium slds-text-align_center" role="alert">
+                <p class="slds-text-heading_small slds-m-bottom_small">{error}</p>
+                <template lwc:if={recordId}>
+                    <lightning-button label="Back to Quote" onclick={handleBack}></lightning-button>
+                </template>
             </div>
         </template>
         <div class="qg" lwc:dom="manual"></div>
