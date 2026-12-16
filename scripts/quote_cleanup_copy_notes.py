@@ -22,8 +22,17 @@ def sf(args):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("org"); ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    d = json.loads(sf(["data", "query", "--target-org", a.org, "--json", "--query", "SELECT IsSandbox FROM Organization"]).stdout)
-    is_sandbox = d["result"]["records"][0]["IsSandbox"]
+    p = sf(["data", "query", "--target-org", a.org, "--json", "--query", "SELECT IsSandbox FROM Organization"])
+    try:
+        # the CLI sometimes prints a notice before the JSON; read from the first brace
+        d = json.loads(p.stdout[p.stdout.index("{"):])
+        is_sandbox = d["result"]["records"][0]["IsSandbox"]
+    except Exception:
+        print("Could not reach org '%s'. Nothing was changed. The Salesforce CLI said:" % a.org)
+        print((p.stdout.strip() or "(nothing)")[:600]); print(p.stderr.strip()[:600])
+        print("If it says the org is not found or the session expired, log in again:")
+        print("  sf org login web --alias %s --instance-url https://rasmussenmechanicalservices.my.salesforce.com" % a.org)
+        sys.exit(1)
     if not is_sandbox and not a.dry_run and os.environ.get("I_UNDERSTAND_THIS_IS_PRODUCTION") != "yes":
         sys.exit("STOP: '%s' is PRODUCTION. Rerun with I_UNDERSTAND_THIS_IS_PRODUCTION=yes in front of the command, or add --dry-run." % a.org)
     apex = """
