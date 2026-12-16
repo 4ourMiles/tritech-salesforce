@@ -7,6 +7,11 @@ runs the tests without deploying.
 
 There are two parts and they can go live on different days.
 
+**Rollout (decided 16 Dec 2026):** no wider sandbox round. Both parts deploy to production, the
+Cost Grid is given to a few pilot users, and it goes to everyone at the start of the year.
+The labor fix cannot be piloted: it lives in the quote line trigger, so it applies to every
+user and every integration from the moment it is deployed.
+
 | Part | What users notice | Risk |
 |------|-------------------|------|
 | 1. Labor fix | Nothing on the existing screens. A labor line inserted any other way (Claude, API, data load) now gets its regular/overtime/double time lines, consumables and use tax. | Touches the QuoteLineItem trigger, so it runs on every quote line save. |
@@ -14,12 +19,11 @@ There are two parts and they can go live on different days.
 
 ## Before the day
 
-1. Wider sandbox test (see "Sandbox test round").
-2. Nick: `bash scripts/quote-deploy.sh prod labor --check`, then `... prod grid --check`.
+1. Nick: `bash scripts/quote-deploy.sh prod labor --check`, then `... prod grid --check`.
    This changes nothing. It proves the code compiles against production and the tests pass there.
    Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
-3. Decide which quote layouts get the Cost Grid button (see "Decisions").
-4. Decide who gets the permission set on day one.
+2. Nick: name the pilot users.
+3. Decide on the off switch for the labor fix (see "Open items").
 
 ## Go-live steps
 
@@ -54,25 +58,25 @@ copy and deploying a layout overwrites the whole thing.
   cost. Of 2,952 open, active, non-maintenance quotes, 124 have something to look at, 112 of
   them only a retired product. List: `data/prod/quote-lines/grid-check.csv` (not in git).
 
-## Sandbox test round
+## Pilot in production
 
-Not done yet. Needs from Nick: who tests, and which quotes.
-
-1. Assign `Quote_Cost_Grid_Access` to the testers in the sandbox (today only the developer user has it).
-2. Add the button to the layouts chosen under "Decisions" (today only Quote Draft Layout).
-3. Each tester builds one quote from scratch and edits one existing quote, then compares cost
-   against the old screen.
+1. Step 4 above for the pilot users only. Everyone else sees the button but gets an access
+   message if they click it, until they are given the permission set.
+2. Each pilot user builds one quote from scratch and edits one existing quote, then compares
+   cost against the old screen.
+3. Start of the year: assign the permission set to everyone who quotes.
 4. Things nobody has tried yet: paste from Excel inside Lightning, a quote with 100+ lines,
    a non-admin profile (Salesperson Rasmussen, Salesperson Balcon, Manager Rasmussen,
    Manager Balcon, Dispatcher Rasmussen are the profiles that created quotes in the last year).
 
 ## Decisions
 
-1. **Which layouts get the button.** The old button is on Quote Draft, Quote Validated, Quote
-   Approved, Job Order and Service Order layouts. Saving in the grid sets the quote back to
-   Draft, so putting it on Approved, Job Order and Service Order lets a cost edit un-approve a
-   quote, exactly as the old button does today.
-2. **Who gets access first.** A few estimators, or everyone who quotes.
+1. **Which layouts get the button (decided).** Every quote layout except parts quotes and
+   Maintenance Agreements: Quote Draft, Quote Validated, Quote Approved, Job Order, Service
+   Order. Saving in the grid sets the quote back to Draft, so a cost edit un-approves a quote,
+   exactly as the old button does today. The sandbox has no parts quote layout; confirm what a
+   parts quote is in production so the grid can refuse it the way it refuses Maintenance Agreements.
+2. **Who gets access first (decided).** A few pilot users in production; names to come.
 3. **When the old screen goes away.** Not part of this plan; both run side by side.
 
 ## Open items
