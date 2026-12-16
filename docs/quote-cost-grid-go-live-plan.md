@@ -25,6 +25,8 @@ user and every integration from the moment it is deployed.
    This changes nothing. It proves the code compiles against production and the tests pass there.
    Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
 
+**Rerun the check: the clone change below was made after it passed.**
+
 **Production check passed 16 Dec 2026:** `quote-deploy.sh prod all --check` validated all 27
 components and ran 45 tests with no failures. Nothing was deployed. Rerun the check on the day
 if anything in the project or in production's quoting code has changed since.
@@ -63,6 +65,10 @@ copy and deploying a layout overwrites the whole thing.
   multiplier, type of days or product reprices that line at today's rates.
 - Any save that changes cost recalculates consumables at the current percent (6%; quotes before
   2023 were saved at 5%) and sets the quote back to Draft, as the old screen does.
+- Cloning a quote in the grid copies its lines and its detail fields (scope text, terms,
+  requirements, negotiated rates, contact, addresses). Not copied: name, owner (the person
+  cloning), status and approval (a clone starts as a Draft needing approval), quote number,
+  expiration date, PDF count, dispatcher notification, spelled-out price.
 - Checked against all 59,145 production quotes (16 Dec 2026): 58,816 load with the same total
   cost. Of 2,952 open, active, non-maintenance quotes, 124 have something to look at, 112 of
   them only a retired product. List: `data/prod/quote-lines/grid-check.csv` (not in git).

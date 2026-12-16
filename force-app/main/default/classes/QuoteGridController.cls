@@ -90,6 +90,7 @@ public with sharing class QuoteGridController {
     // what the screen sends back
     public class QuoteChange {
         public String id;                    // null for a new quote
+        public String src;                   // new quote only: the quote it was cloned from, whose detail fields are copied
         public String name;
         public Boolean primary;              // make this the quote synced to the opportunity
         public List<Line> adds;
@@ -415,14 +416,37 @@ public with sharing class QuoteGridController {
         List<Quote> created = new List<Quote>();
         List<QuoteChange> createdFrom = new List<QuoteChange>();
         Id draftRt = Schema.SObjectType.Quote.getRecordTypeInfosByName().get('Draft').getRecordTypeId();
+        // A cloned quote takes its detail fields (scope text, terms, addresses, requirements...) from the quote it was cloned from.
+        Set<Id> sourceIds = new Set<Id>();
+        for (QuoteChange qc : ch.quotes) {
+            if (String.isBlank(qc.id) && !String.isBlank(qc.src)) {
+                Id sid = idOf(qc.src, 'quote');
+                if (!allowed.containsKey(sid)) throw fail('The quote you cloned is no longer part of this quote group. Reload the page and try again.');
+                sourceIds.add(sid);
+            }
+        }
+        List<String> copyFields = sourceIds.isEmpty() ? new List<String>() : detailFields();
+        Map<Id, Quote> sources = new Map<Id, Quote>();
+        if (!sourceIds.isEmpty()) {
+            sources = new Map<Id, Quote>((List<Quote>) Database.query('SELECT Id, Name, ' + String.join(copyFields, ', ') + ' FROM Quote WHERE Id IN :sourceIds'));
+        }
+        Map<Integer, String> clonedFromName = new Map<Integer, String>();
         for (QuoteChange qc : ch.quotes) {
             if (String.isBlank(qc.id)) {
                 if (String.isBlank(qc.name)) throw fail('Every new quote needs a name.');
-                created.add(new Quote(
-                    Name = qc.name.left(255), OpportunityId = q.OpportunityId, Pricebook2Id = pricebookId,
-                    Quote_Grouping__c = q.Quote_Grouping__c, Quote_Grouping_Status__c = 'Active Quote',
-                    RecordTypeId = draftRt, Status = 'Draft', ContactId = q.ContactId,
-                    Service_or_Job__c = q.Service_or_Job__c, Terms__c = q.Terms__c, Price_Terms_Selection__c = q.Price_Terms_Selection__c));
+                Quote nq = new Quote();
+                Quote src = String.isBlank(qc.src) ? null : sources.get(Id.valueOf(qc.src));
+                if (src != null) {
+                    for (String f : copyFields) nq.put(f, src.get(f));
+                    clonedFromName.put(created.size(), src.Name);
+                } else {
+                    nq.ContactId = q.ContactId; nq.Service_or_Job__c = q.Service_or_Job__c;
+                    nq.Terms__c = q.Terms__c; nq.Price_Terms_Selection__c = q.Price_Terms_Selection__c;
+                }
+                nq.Name = qc.name.left(255); nq.OpportunityId = q.OpportunityId; nq.Pricebook2Id = pricebookId;
+                nq.Quote_Grouping__c = q.Quote_Grouping__c; nq.Quote_Grouping_Status__c = 'Active Quote';
+                nq.RecordTypeId = draftRt; nq.Status = 'Draft';
+                created.add(nq);
                 createdFrom.add(qc);
             } else {
                 if (removing.contains(qc.id)) throw fail('A removed quote cannot also be changed. Reload the page and try again.');
@@ -454,7 +478,9 @@ public with sharing class QuoteGridController {
             insert created;
             for (Integer i = 0; i < created.size(); i++) {
                 createdFrom[i].id = created[i].Id;
-                note(created[i].Id, 'Quote created', null, null, 'Created from the Cost Grid as "' + created[i].Name + '"', null);
+                note(created[i].Id, 'Quote created', null, null, clonedFromName.containsKey(i)
+                    ? 'Cloned from "' + clonedFromName.get(i) + '" as "' + created[i].Name + '", with its quote details'
+                    : 'Created from the Cost Grid as "' + created[i].Name + '"', null);
             }
             // Creating a second quote on an opportunity queues a "copy the synced quote's lines into it" job that
             // runs on the next line insert (QuoteTriggerHandler / QuoteLineItemTriggerHandler). The grid sends the
@@ -666,6 +692,26 @@ public with sharing class QuoteGridController {
 
     // Older labor lines carry only the total hours: Hours Each was left at its default and the multiplier blank.
     // Read those as one person working the total, so the grid never shows (or saves) hours that disagree with the line.
+    // Fields a clone does NOT take from its source: what identifies the quote, where it stands, and what Salesforce works out itself.
+    private static final Set<String> NO_COPY = new Set<String>{
+        'name', 'ownerid', 'recordtypeid', 'status', 'opportunityid', 'pricebook2id', 'quote_grouping__c', 'quote_grouping_status__c',
+        'cancreatequotelineitems', 'expirationdate',
+        'quote_number__c', 'daily_tracking_number__c', 'yearly_tracking_number__c',
+        'approval_status__c', 'count_of_quote_pdfs__c', 'isnewquote__c', 'dispatcher_notification__c',
+        'spell_out_price__c', 'opportunity_record_type_pl__c' };
+    // Every other field the user is allowed to fill in on a quote, so a field added later is copied without a code change.
+    @TestVisible private static List<String> detailFields() {
+        List<String> out = new List<String>();
+        for (Schema.SObjectField f : Schema.SObjectType.Quote.fields.getMap().values()) {
+            Schema.DescribeFieldResult d = f.getDescribe();
+            String n = d.getName().toLowerCase();
+            if (!d.isCreateable() || d.isCalculated() || d.isAutoNumber() || d.isUnique() || NO_COPY.contains(n)) continue;
+            if (n.endsWith('latitude') || n.endsWith('longitude') || n.endsWith('geocodeaccuracy')) continue;   // set by Salesforce from the address
+            out.add(d.getName());
+        }
+        return out;
+    }
+
     private static Decimal crewOf(Decimal crew) { return (crew == null || crew == 0) ? 1 : crew; }
     private static Decimal hoursOf(Decimal hoursEach, Decimal crew, Decimal quantity) {
         Decimal c = crewOf(crew);

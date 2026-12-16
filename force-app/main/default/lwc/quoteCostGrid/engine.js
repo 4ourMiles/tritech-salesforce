@@ -399,7 +399,7 @@ function changes(){
       else adds.push(line);                       // new line, or the product was swapped: the old line is removed below
     });
     Object.keys(om).forEach(function(k){var r=om[k];if(r.sfId&&!r.auto&&!kept[r.sfId])del.push(r.sfId);});
-    return {id:q.sfId||null,name:q.name,primary:q.primary&&!q.primary0,adds:adds,updates:upd,deletes:del};
+    return {id:q.sfId||null,src:q.sfId?null:(q.src||null),name:q.name,primary:q.primary&&!q.primary0,adds:adds,updates:upd,deletes:del};
   }),removes:S.removed.slice()};
 }
 $('save').onclick=function(){
@@ -496,8 +496,8 @@ function renameTab(i){
 function cloneTab(){
   if(S.sheets.length>=MAXQ){note('A quote group holds up to '+MAXQ+' quotes.',true);return;}
   var c=JSON.parse(JSON.stringify(sh().rows)).filter(function(r){return r.code!=='Use Tax';});c.forEach(function(r){r.id=uid++;r.sfId=null;r.fromHist=null;r.st=null;});
-  S.sheets.push({sfId:null,name:('Copy of '+sh().name).slice(0,120),primary:false,primary0:false,rows:c,orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;
-  S.sel=null;S.k='p';render();note('Quote cloned. Save to create it in Salesforce.');
+  S.sheets.push({sfId:null,src:sh().sfId||sh().src||null,name:('Copy of '+sh().name).slice(0,120),primary:false,primary0:false,rows:c,orig:'[]',undo:[],redo:[]});S.si=S.sheets.length-1;
+  S.sel=null;S.k='p';render();note('Quote cloned with its details. Save to create it in Salesforce.');
 }
 menu.addEventListener('click',function(ev){
   var b=ev.target.closest('button[data-m]');if(!b||b.disabled)return;var m=b.getAttribute('data-m'),q=sh();

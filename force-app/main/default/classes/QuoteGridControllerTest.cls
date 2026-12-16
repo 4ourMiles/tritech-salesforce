@@ -294,4 +294,27 @@ private class QuoteGridControllerTest {
         System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :made.Id AND Product2Id = :c.miscId]);
         System.assertEquals(0, [SELECT COUNT() FROM QuoteLinesCleanup__c WHERE quoteid__c = :made.Id], 'no pending copy-lines job is left on the new quote');
     }
+
+    @isTest
+    static void clonedQuoteTakesTheDetailFieldsOfItsSource() {
+        Ctx c = makeData();
+        update new Quote(Id = c.quoteId, Lead_Time__c = '6 weeks', Other_Notes__c = 'gate code 4411', Deposit__c = 500,
+                         Performance_Bond__c = true);
+        Test.startTest();
+        QuoteGridController.save(c.quoteId, JSON.serialize(new Map<String, Object>{ 'quotes' => new List<Object>{
+            new Map<String, Object>{ 'id' => null, 'src' => c.quoteId, 'name' => 'Option C', 'adds' => new List<Object>{ miscLine(c.miscId, 1, 10) } } } }));
+        Test.stopTest();
+        Quote made = [SELECT Id, Name, Status, Lead_Time__c, Other_Notes__c, Deposit__c, Performance_Bond__c, QuoteNumber
+                      FROM Quote WHERE Name = 'Option C' AND Opportunity.Name = 'QuoteGrid Test Opp'];
+        System.assertEquals('6 weeks', made.Lead_Time__c);
+        System.assertEquals('gate code 4411', made.Other_Notes__c);
+        System.assertEquals(500, made.Deposit__c);
+        System.assertEquals(true, made.Performance_Bond__c);
+        System.assertEquals('Draft', made.Status, 'a clone always starts as a draft');
+        System.assertNotEquals([SELECT QuoteNumber FROM Quote WHERE Id = :c.quoteId].QuoteNumber, made.QuoteNumber);
+        Boolean logged = false;
+        for (QuoteGridController.Change ch : QuoteGridController.history(made.Id)) if (ch.action == 'Quote created' && ch.details.startsWith('Cloned from')) logged = true;
+        System.assert(logged, 'history says where the clone came from');
+        for (String f : QuoteGridController.detailFields()) System.assert(!new Set<String>{ 'Status', 'Name', 'OwnerId', 'Approval_Status__c' }.contains(f), f + ' must not be copied');
+    }
 }
