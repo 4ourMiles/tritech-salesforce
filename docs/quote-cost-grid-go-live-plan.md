@@ -84,8 +84,9 @@ sf org assign permset --name Quote_Cost_Grid_Access --target-org prod \
   -b mike.brazeal@balcontab.com
 ```
 
-The grid has only ever been opened by a System Administrator. Before the pilot, log in as one
-Salesperson Rasmussen user and as Mike Brazeal (Salesperson Balcon) in the sandbox and open, edit and save one quote in the grid.
+Non-admin check done in the sandbox on 16 Dec 2026: Nick logged in as Matt Hodgson (Salesperson
+Rasmussen) and Mike Brazeal (Salesperson Balcon), opened, edited and saved a quote in the grid;
+lines and totals matched and nothing errored. Manager Rasmussen was not tried.
 
 1. Step 4 above for the pilot users only. Everyone else sees the button but gets an access
    message if they click it, until they are given the permission set.
