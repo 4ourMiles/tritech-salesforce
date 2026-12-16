@@ -79,7 +79,11 @@ copy and deploying a layout overwrites the whole thing.
    exactly as the old button does today. The sandbox has no parts quote layout; confirm what a
    parts quote is in production so the grid can refuse it the way it refuses Maintenance Agreements.
 2. **Who gets access first (decided).** A few pilot users in production; names to come.
-3. **When the old screen goes away.** Not part of this plan; both run side by side.
+3. **When the old screen goes away.** After the pilot proves the Cost Grid, Add/Modify Products
+   is retired. At that point remove the off switch (`Quote_Labor_Settings__c`), the `isOff()`
+   checks and the Cost Grid message that sends users to Add/Modify Products: the switch only
+   protects people on the old screen, and with that screen gone, turning the fix off would
+   just stop all labor from calculating.
 
 ## Open items
 
