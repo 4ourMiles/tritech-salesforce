@@ -545,7 +545,9 @@ function placeFoot(){
   }catch(x){lift=0;}
   foot.style.pointerEvents='';
   root.style.setProperty('--qg-foot-bottom',lift+'px');
-  if(wrap)wrap.style.paddingBottom=(foot.offsetHeight+16)+'px';
+  /* Leave room under the last line for the tabs and the floating buttons, so the end of the page scrolls clear of both. */
+  var fab=$('fab');
+  if(wrap)wrap.style.paddingBottom=(foot.offsetHeight+(fab?fab.offsetHeight+32:0)+16)+'px';
 }
 window.addEventListener('resize',placeFoot);
 var onLeave=function(ev){if(dirty()&&!S.busy){ev.preventDefault();ev.returnValue='';return '';}};
