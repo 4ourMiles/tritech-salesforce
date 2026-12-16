@@ -23,7 +23,6 @@ user and every integration from the moment it is deployed.
 1. Nick: `bash scripts/quote-deploy.sh prod labor --check`, then `... prod grid --check`.
    This changes nothing. It proves the code compiles against production and the tests pass there.
    Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
-2. Nick: name the pilot users.
 
 ## Go-live steps
 
@@ -61,6 +60,31 @@ copy and deploying a layout overwrites the whole thing.
   them only a retired product. List: `data/prod/quote-lines/grid-check.csv` (not in git).
 
 ## Pilot in production
+
+Pilot users (all active in production, checked 16 Dec 2026):
+
+| User | Profile | Role |
+|------|---------|------|
+| Tim Ploen | Manager Rasmussen | Corporate Team |
+| Dan Reeg | Manager Rasmussen | Mechanical Construction Manager |
+| Sam Kozan | Manager Rasmussen | Denver Manager |
+| Derek Farley | Manager Rasmussen | Sturgis Manager |
+| Tom Leahy | Salesperson Rasmussen | Council Bluffs Sales Team |
+| Matt Hodgson | Salesperson Rasmussen | Kearney Sales Team |
+| Jason Forney | Salesperson Rasmussen | Sioux City Sales Team |
+| Kurt Sander | Salesperson Rasmussen | Lincoln Sales Team |
+
+Give them access (step 4 above) in one command:
+
+```
+I_UNDERSTAND_THIS_IS_PRODUCTION=yes sf org assign permset --name Quote_Cost_Grid_Access --target-org prod \
+  -b tim.ploen@rasmech.com -b dan.reeg@rasmech.com -b sam.kozan@rasmech.com -b derek.farley@rasmech.com \
+  -b tom.leahy@rasmech.com -b matt.hodgson@rasmech.com -b jason.forney@rasmech.com -b kurt.sander@rasmech.com
+```
+
+No BalCon user is in the pilot, so BalCon quotes are not covered by it.
+The grid has only ever been opened by a System Administrator. Before the pilot, log in as one
+Salesperson Rasmussen user in the sandbox and open, edit and save one quote in the grid.
 
 1. Step 4 above for the pilot users only. Everyone else sees the button but gets an access
    message if they click it, until they are given the permission set.
