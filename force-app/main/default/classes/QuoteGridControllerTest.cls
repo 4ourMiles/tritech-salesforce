@@ -267,6 +267,27 @@ private class QuoteGridControllerTest {
     }
 
     @isTest
+    static void savingNeverSetsOffAPendingCopyJobOnAnExistingQuote() {
+        Ctx c = makeData();
+        Id miscPbe = [SELECT Id FROM PricebookEntry WHERE Product2Id = :c.miscId AND Pricebook2Id = :Test.getStandardPricebookId()].Id;
+        QuoteLineItem existing = new QuoteLineItem(QuoteId = c.quoteId, PricebookEntryId = miscPbe, Quantity = 1, UnitPrice = 40, Description = 'already on the quote');
+        insert existing;
+        // what a second quote on an opportunity can still carry: delete this quote's lines, then copy the synced quote's lines in
+        QuoteLinesCleanup__c job = new QuoteLinesCleanup__c(quoteid__c = c.quoteId, TOsynch__c = true, TOdelete__c = true);
+        insert job;
+        RecursivePrevent.quoteLineAIFirst = true;     // as at the start of a fresh save
+        Test.startTest();
+        QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ miscLine(c.miscId, 2, 25), laborLine(c.laborId, 1, 8, '5 - 10\'s') }, null, null));
+        Test.stopTest();
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :existing.Id], 'the line already on the quote is still there');
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Description = 'freight'], 'the added line is there');
+        System.assertEquals(2, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Parent_Line_Item__c != null], 'labor was broken down');
+        job = [SELECT TOsynch__c, TOdelete__c FROM QuoteLinesCleanup__c WHERE Id = :job.Id];
+        System.assertEquals(false, job.TOsynch__c, 'the pending job is switched off for good');
+        System.assertEquals(false, job.TOdelete__c);
+    }
+
+    @isTest
     static void maintenanceAgreementQuotesAreBlocked() {
         Ctx c = makeData();
         Id maRt = Schema.SObjectType.Opportunity.getRecordTypeInfosByDeveloperName().get('Maintenance_Agreements').getRecordTypeId();

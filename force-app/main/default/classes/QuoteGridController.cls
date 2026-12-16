@@ -343,6 +343,17 @@ public with sharing class QuoteGridController {
     // History rows are read-only to users. Once a removed line has been put back, its entry gives up the stored
     // line so it no longer offers Put back; that one edit is made here, whoever originally removed the line.
     private without sharing class LogKeeper {
+        // A quote created as a second quote on an opportunity can still carry a pending QuoteLinesCleanup__c job.
+        // It runs on the next plain line insert: it deletes the quote's lines and copies the synced quote's lines in.
+        // The Add/Modify Products screen never lets it run; neither does the grid. Switch it off for good.
+        void disarmCopyJobs(Set<Id> quoteIds) {
+            Set<String> keys = new Set<String>();
+            for (Id i : quoteIds) { keys.add(String.valueOf(i)); keys.add(String.valueOf(i).left(15)); }
+            List<QuoteLinesCleanup__c> rows = [SELECT Id FROM QuoteLinesCleanup__c
+                                               WHERE quoteid__c IN :keys AND (TOsynch__c = true OR TOdelete__c = true)];
+            for (QuoteLinesCleanup__c r : rows) { r.TOsynch__c = false; r.TOdelete__c = false; }
+            update rows;
+        }
         void used(Set<Id> entryIds, Set<Id> quoteIds) {
             List<Quote_Cost_Change__c> rows = [SELECT Id FROM Quote_Cost_Change__c
                                               WHERE Id IN :entryIds AND Quote__c IN :quoteIds AND Action__c = 'Line removed'];
@@ -585,6 +596,10 @@ public with sharing class QuoteGridController {
             if (allowed.containsKey(qid)) backToDraft.add(new Quote(Id = qid, RecordTypeId = draftRt, Status = 'Draft'));
         }
         if (!backToDraft.isEmpty()) update backToDraft;
+
+        // Never let a save here set off a pending "copy the synced quote's lines in" job on an existing quote.
+        if (!changedQuotes.isEmpty()) new LogKeeper().disarmCopyJobs(changedQuotes);
+        RecursivePrevent.quoteLineAIFirst = false;
 
         // One statement of each kind: the trigger's pricing step runs once per transaction unless re-armed.
         if (!toDelete.isEmpty()) { RecursivePrevent.quoteLineDeleteFirst = true; delete toDelete; }

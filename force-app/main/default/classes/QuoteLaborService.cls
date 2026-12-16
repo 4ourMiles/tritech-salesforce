@@ -43,10 +43,14 @@ public without sharing class QuoteLaborService {
     /* ---------- before insert : recognise headers, validate, force $0 ---------- */
     public static void beforeInsert(List<QuoteLineItem> lines) {
         if (skip || running || isOff()) return;
+        // A quote copy (quote clone, "other accounts receiving this quote", new quote from the synced quote) arrives
+        // with its child lines in the same batch. Those lines are copied as they are, never validated or changed here.
+        Set<Id> quotesWithChildrenInBatch = new Set<Id>();
+        for (QuoteLineItem l : lines) if (l.Parent_Line_Item__c != null) quotesWithChildrenInBatch.add(l.QuoteId);
         List<QuoteLineItem> candidates = new List<QuoteLineItem>();
         Set<Id> productIds = new Set<Id>();
         for (QuoteLineItem l : lines) {
-            if (l.Parent_Line_Item__c != null) continue;
+            if (l.Parent_Line_Item__c != null || quotesWithChildrenInBatch.contains(l.QuoteId)) continue;
             candidates.add(l);
             if (l.Product2Id != null) productIds.add(l.Product2Id);
         }
@@ -65,11 +69,7 @@ public without sharing class QuoteLaborService {
                 productIds.add(pbe.Product2Id);
             }
         }
-        Set<Id> headerProducts = new Set<Id>();
-        for (Product2 p : [SELECT Id FROM Product2 WHERE Id IN :productIds
-                           AND (RegularTime__c != null OR Overtime__c != null OR DoubleTime__c != null)]) {
-            headerProducts.add(p.Id);
-        }
+        Set<Id> headerProducts = laborProducts(productIds);
         if (headerProducts.isEmpty()) return;
 
         Map<String, HoursPerRate__c> rates = HoursPerRate__c.getAll();
@@ -114,16 +114,24 @@ public without sharing class QuoteLaborService {
 
         Map<Id, QuoteLineItem> headers = new Map<Id, QuoteLineItem>();
         Map<Id, QuoteLineItem> retitled = new Map<Id, QuoteLineItem>();
+        Set<Id> productIds = new Set<Id>();
         for (QuoteLineItem l : lines) {
-            if (l.Parent_Line_Item__c != null || l.isLabor__c != true) continue;
+            if (l.Parent_Line_Item__c != null) continue;
             QuoteLineItem o = oldMap.get(l.Id);
+            // cheap first test, so ordinary lines cost no query: a labor header carries the flag or a Type of Days
+            if (l.isLabor__c != true && String.isBlank(l.Type_of_Days__c) && String.isBlank(o.Type_of_Days__c)) continue;
             if (l.Quantity != o.Quantity || l.Type_of_Days__c != o.Type_of_Days__c
                 || l.RT_Margin__c != o.RT_Margin__c || l.OT_Margin__c != o.OT_Margin__c || l.DT_Margin__c != o.DT_Margin__c) {
-                headers.put(l.Id, l);
+                headers.put(l.Id, l); productIds.add(l.Product2Id);
             } else if (l.Description != o.Description || l.Description__c != o.Description__c) {
-                retitled.put(l.Id, l);
+                retitled.put(l.Id, l); productIds.add(l.Product2Id);
             }
         }
+        if (headers.isEmpty() && retitled.isEmpty()) return;
+        // A labor header is known by its product. Headers saved before 2025 do not carry the isLabor flag.
+        Set<Id> laborProducts = laborProducts(productIds);
+        for (Id i : new List<Id>(headers.keySet())) if (!laborProducts.contains(headers.get(i).Product2Id)) headers.remove(i);
+        for (Id i : new List<Id>(retitled.keySet())) if (!laborProducts.contains(retitled.get(i).Product2Id)) retitled.remove(i);
         if (!retitled.isEmpty()) copyDescription(retitled);
         if (!headers.isEmpty()) build(headers, true);
     }
@@ -152,8 +160,14 @@ public without sharing class QuoteLaborService {
     public static void afterDelete(List<QuoteLineItem> deleted) {
         if (running || skip || isOff()) return;
         Set<Id> quoteIds = new Set<Id>();
+        Set<Id> productIds = new Set<Id>();
         for (QuoteLineItem l : deleted) {
-            if (l.Parent_Line_Item__c == null && l.isLabor__c == true) quoteIds.add(l.QuoteId);
+            if (l.Parent_Line_Item__c == null && (l.isLabor__c == true || !String.isBlank(l.Type_of_Days__c))) productIds.add(l.Product2Id);
+        }
+        if (productIds.isEmpty()) return;
+        Set<Id> laborProducts = laborProducts(productIds);
+        for (QuoteLineItem l : deleted) {
+            if (l.Parent_Line_Item__c == null && laborProducts.contains(l.Product2Id)) quoteIds.add(l.QuoteId);
         }
         if (quoteIds.isEmpty()) return;
         quoteIds = new Map<Id, Quote>([SELECT Id FROM Quote WHERE Id IN :quoteIds]).keySet().clone();
@@ -211,7 +225,12 @@ public without sharing class QuoteLaborService {
         List<QuoteLineItem> oldChildren = new List<QuoteLineItem>();
         Map<String, Decimal> keptMargin = new Map<String, Decimal>();
         if (mayHaveChildren) {
-            oldChildren = [SELECT Id, Parent_Line_Item__c, Product2Id, Margin__c FROM QuoteLineItem WHERE Parent_Line_Item__c IN :triggerHeaders.keySet()];
+            // Only child lines on the header's own quote. A copied quote can hold lines that still point at the
+            // header they were copied from; those belong to the other quote and are never touched from here.
+            for (QuoteLineItem c : [SELECT Id, QuoteId, Parent_Line_Item__c, Product2Id, Margin__c FROM QuoteLineItem
+                                    WHERE Parent_Line_Item__c IN :triggerHeaders.keySet()]) {
+                if (c.QuoteId == triggerHeaders.get(c.Parent_Line_Item__c).QuoteId) oldChildren.add(c);
+            }
             for (QuoteLineItem c : oldChildren) keptMargin.put(String.valueOf(c.Parent_Line_Item__c) + c.Product2Id, c.Margin__c);
         }
 
@@ -244,8 +263,13 @@ public without sharing class QuoteLaborService {
         Integer bu = RecursivePrevent.quoteLineBUFirst;
         Boolean del = RecursivePrevent.quoteLineDeleteFirst;
         Boolean cons = RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems;
+        Boolean ai = RecursivePrevent.quoteLineAIFirst;
         running = true;
         try {
+            // QuoteLineItemTriggerHandler.onAfterInsert runs a pending QuoteLinesCleanup__c job on the first line
+            // insert of a transaction: it deletes the quote's lines and copies the synced quote's lines in. That job
+            // is meant for a brand new quote. It must never run because this class added breakdown lines.
+            RecursivePrevent.quoteLineAIFirst = false;
             List<QuoteLineItem> old = new List<QuoteLineItem>();
             for (QuoteLineItem c : oldChildren) if (builtHeaderIds.contains(c.Parent_Line_Item__c)) old.add(c);
             if (!old.isEmpty()) delete old;
@@ -265,7 +289,25 @@ public without sharing class QuoteLaborService {
             RecursivePrevent.quoteLineBUFirst = bu;
             RecursivePrevent.quoteLineDeleteFirst = del;
             RecursivePrevent.QuoteLineCreateUpdateConsumableLineItems = cons;
+            RecursivePrevent.quoteLineAIFirst = ai;
         }
+    }
+
+    // Which of these products are labor headers. Remembered for the transaction, so a product is looked up once.
+    private static Map<Id, Boolean> knownLabor = new Map<Id, Boolean>();
+    private static Set<Id> laborProducts(Set<Id> productIds) {
+        Set<Id> ask = new Set<Id>();
+        for (Id i : productIds) if (i != null && !knownLabor.containsKey(i)) ask.add(i);
+        if (!ask.isEmpty()) {
+            for (Id i : ask) knownLabor.put(i, false);
+            for (Product2 p : [SELECT Id FROM Product2 WHERE Id IN :ask
+                               AND (RegularTime__c != null OR Overtime__c != null OR DoubleTime__c != null)]) {
+                knownLabor.put(p.Id, true);
+            }
+        }
+        Set<Id> out = new Set<Id>();
+        for (Id i : productIds) if (i != null && knownLabor.get(i) == true) out.add(i);
+        return out;
     }
 
     // returns a problem message, or null when fine (including "no hours of this kind")

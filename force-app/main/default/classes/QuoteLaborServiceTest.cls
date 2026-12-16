@@ -266,6 +266,69 @@ private class QuoteLaborServiceTest {
     }
 
     @isTest
+    static void olderHeaderWithoutTheLaborFlagStillRebuilds() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        // headers saved before 2025 do not carry the flag
+        QuoteLaborService.skip = true;
+        update new QuoteLineItem(Id = h.Id, isLabor__c = false);
+        QuoteLaborService.skip = false;
+        RecursivePrevent.quoteLineBUFirst = 1;
+        Test.startTest();
+        update new QuoteLineItem(Id = h.Id, Quantity = 50);
+        Test.stopTest();
+        System.assertEquals(40, childrenByProduct(h.Id).get(ctx.rtId).Quantity, 'rebuilt for 50 hours: 80% regular time');
+    }
+
+    @isTest
+    static void rebuildNeverSetsOffAPendingCopyJobOrTouchesAnotherQuote() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        QuoteLineItem other = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.miscPbe, Quantity = 1, UnitPrice = 40, Description = 'keep me');
+        insert new List<QuoteLineItem>{ h, other };
+        // a second quote holding a line that still points at this quote's header, as "other accounts receiving this quote" leaves it
+        Quote q1 = [SELECT OpportunityId, Pricebook2Id FROM Quote WHERE Id = :ctx.quoteId];
+        Quote copy = new Quote(Name = 'QuoteLaborService Test Copy', OpportunityId = q1.OpportunityId, Pricebook2Id = q1.Pricebook2Id);
+        QuoteTriggerHandler.quoteCreatedFromBuilder = true;
+        insert copy;
+        delete [SELECT Id FROM QuoteLinesCleanup__c WHERE quoteid__c = :copy.Id];
+        Id rtPbe = [SELECT Id FROM PricebookEntry WHERE Product2Id = :ctx.rtId AND Pricebook2Id = :q1.Pricebook2Id].Id;
+        QuoteLaborService.skip = true;
+        RecursivePrevent.quoteLineAIFirst = false;
+        QuoteLineItem foreign = new QuoteLineItem(QuoteId = copy.Id, PricebookEntryId = rtPbe, Quantity = 32, UnitPrice = 100, Parent_Line_Item__c = h.Id);
+        insert foreign;
+        QuoteLaborService.skip = false;
+        // a pending copy job on the first quote, as a real second quote would have
+        insert new QuoteLinesCleanup__c(quoteid__c = ctx.quoteId, TOsynch__c = true, TOdelete__c = true);
+        RecursivePrevent.quoteLineAIFirst = true;     // as at the start of a fresh save
+        RecursivePrevent.quoteLineBUFirst = 1;
+        Test.startTest();
+        update new QuoteLineItem(Id = h.Id, Quantity = 50);
+        Test.stopTest();
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :other.Id], 'the quote was not wiped by the pending copy job');
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :h.Id]);
+        System.assertEquals(1, [SELECT COUNT() FROM QuoteLineItem WHERE Id = :foreign.Id], 'a line on another quote is never deleted by a rebuild');
+        System.assertEquals(40, [SELECT Quantity FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id AND QuoteId = :ctx.quoteId AND Product2Id = :ctx.rtId].Quantity);
+    }
+
+    @isTest
+    static void copiedHeaderWithoutTypeOfDaysIsNotRefused() {
+        Ctx ctx = makeData();
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        insert h;
+        Id rtPbe = [SELECT Id FROM PricebookEntry WHERE Product2Id = :ctx.rtId AND Pricebook2Id = :Test.getStandardPricebookId()].Id;
+        // the way a quote copy arrives: a header with its child lines in one batch, here with a blank Type of Days
+        QuoteLineItem blank = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = ctx.divLaborPbe, Quantity = 1, UnitPrice = 0, Cost__c = 0, Margin__c = 0, Description = 'old line');
+        QuoteLineItem child = new QuoteLineItem(QuoteId = ctx.quoteId, PricebookEntryId = rtPbe, Quantity = 1, UnitPrice = 100, Parent_Line_Item__c = h.Id);
+        Test.startTest();
+        insert new List<QuoteLineItem>{ blank, child };
+        Test.stopTest();
+        System.assertNotEquals(null, blank.Id, 'a copied line is taken as it is');
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :blank.Id]);
+    }
+
+    @isTest
     static void deletingHeaderRemovesBreakdown() {
         Ctx ctx = makeData();
         QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
