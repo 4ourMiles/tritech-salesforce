@@ -12,5 +12,9 @@
         <members>QuoteLineItem</members>
         <name>ApexTrigger</name>
     </types>
+    <types>
+        <members>Quote_Labor_Settings__c</members>
+        <name>CustomObject</name>
+    </types>
     <version>66.0</version>
 </Package>

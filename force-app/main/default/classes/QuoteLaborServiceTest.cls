@@ -18,6 +18,7 @@ private class QuoteLaborServiceTest {
     }
 
     private static Ctx makeData() {
+        Quote_Labor_Settings__c sw = Quote_Labor_Settings__c.getOrgDefaults(); sw.Labor_Fix_Off__c = false; upsert sw;   // the switch must be on for these tests whatever the org holds
         Account acct = new Account(Name = 'QuoteLaborService Test Account');
         insert acct;
         Id stdPb = Test.getStandardPricebookId();
@@ -245,6 +246,23 @@ private class QuoteLaborServiceTest {
         insert h;
         QuoteLaborService.skip = false;
         System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id]);
+    }
+
+    @isTest
+    static void offSwitchInSetupTurnsItOff() {
+        Ctx ctx = makeData();
+        Quote_Labor_Settings__c sw = Quote_Labor_Settings__c.getOrgDefaults(); sw.Labor_Fix_Off__c = true; upsert sw;
+        System.assertEquals(true, QuoteLaborService.isOff());
+        QuoteLineItem h = header(ctx, 40, '5 - 10\'s');
+        Test.startTest();
+        insert h;
+        Test.stopTest();
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :h.Id], 'switched off: no breakdown lines, as before the fix');
+        sw.Labor_Fix_Off__c = false; update sw;
+        System.assertEquals(false, QuoteLaborService.isOff());
+        QuoteLineItem h2 = header(ctx, 50, '5 - 10\'s');
+        insert h2;
+        System.assertNotEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE Parent_Line_Item__c = :h2.Id], 'switched back on: the next labor line is broken down');
     }
 
     @isTest

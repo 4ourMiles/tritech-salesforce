@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Labor_Fix_Off__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Tick to stop QuoteLaborService building regular / overtime / double time lines. The Add/Modify Products screen keeps working as before; the Quote Cost Grid refuses labor changes while this is ticked.</description>
+    <inlineHelpText>Tick ONLY to switch the automatic labor calculation off in an emergency. While ticked, labor added through the Cost Grid or by Claude will not calculate.</inlineHelpText>
+    <label>Turn Labor Fix Off</label>
+    <type>Checkbox</type>
+</CustomField>

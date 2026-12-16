@@ -9,6 +9,7 @@ private class QuoteGridControllerTest {
     private class Ctx { Id quoteId; Id laborId; Id miscId; Id rtId; Id otId; }
 
     private static Ctx makeData() {
+        Quote_Labor_Settings__c sw = Quote_Labor_Settings__c.getOrgDefaults(); sw.Labor_Fix_Off__c = false; upsert sw;   // the switch must be on for these tests whatever the org holds
         Account acct = new Account(Name = 'QuoteGrid Test Account');
         insert acct;
         Id stdPb = Test.getStandardPricebookId();
@@ -247,6 +248,22 @@ private class QuoteGridControllerTest {
         catch (AuraHandledException e) { message = e.getMessage(); }
         System.assert(message.contains('at least one quote'), message);
         System.assertEquals(false, QuoteGridController.load(c.quoteId).quotes[0].primary);
+    }
+
+    @isTest
+    static void laborIsRefusedWhileTheLaborFixIsSwitchedOff() {
+        Ctx c = makeData();
+        Quote_Labor_Settings__c sw = Quote_Labor_Settings__c.getOrgDefaults(); sw.Labor_Fix_Off__c = true; upsert sw;
+        QuoteGridController.plainErrors = true;
+        Test.startTest();
+        try {
+            QuoteGridController.save(c.quoteId, changes(c.quoteId, null, new List<Object>{ laborLine(c.laborId, 1, 8, '5 - 10\'s') }, null, null));
+            System.assert(false, 'labor should be refused');
+        } catch (Exception e) {
+            System.assert(e.getMessage().contains('switched off'), e.getMessage());
+        }
+        Test.stopTest();
+        System.assertEquals(0, [SELECT COUNT() FROM QuoteLineItem WHERE QuoteId = :c.quoteId AND Product2Id = :c.laborId], 'nothing saved');
     }
 
     @isTest

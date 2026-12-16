@@ -20,6 +20,8 @@ Purpose : Builds the regular / overtime / double time breakdown lines under a la
               broken down, the automatic child lines are removed (giveWay)
             - AddModifyProductsController and QuoteLineApi set QuoteLaborService.skip = true,
               which turns the automation off for their transaction
+            - an administrator can turn the whole class off without a deployment by ticking
+              Quote Labor Settings > Turn Labor Fix Off (custom setting)
 
 Called from : QuoteLineItem trigger (before insert, after insert, after update, after delete)
 code coverage : QuoteLaborServiceTest
@@ -28,13 +30,19 @@ public without sharing class QuoteLaborService {
 
     public static Boolean skip = false;
 
+    // The off switch: Setup > Custom Settings > Quote Labor Settings > Turn Labor Fix Off.
+    // No record, or the box unticked, means the automation runs.
+    public static Boolean isOff() {
+        return Quote_Labor_Settings__c.getInstance().Labor_Fix_Off__c == true;
+    }
+
     private static Boolean running = false;
     // header Id -> child line Ids this class created in this transaction
     @TestVisible private static Map<Id, Set<Id>> autoChildren = new Map<Id, Set<Id>>();
 
     /* ---------- before insert : recognise headers, validate, force $0 ---------- */
     public static void beforeInsert(List<QuoteLineItem> lines) {
-        if (skip || running) return;
+        if (skip || running || isOff()) return;
         List<QuoteLineItem> candidates = new List<QuoteLineItem>();
         Set<Id> productIds = new Set<Id>();
         for (QuoteLineItem l : lines) {
@@ -83,7 +91,7 @@ public without sharing class QuoteLaborService {
     public static void afterInsert(List<QuoteLineItem> lines) {
         if (running) return;
         giveWay(lines, null);
-        if (skip) return;
+        if (skip || isOff()) return;
 
         Set<Id> quotesWithChildrenInBatch = new Set<Id>();
         for (QuoteLineItem l : lines) {
@@ -102,7 +110,7 @@ public without sharing class QuoteLaborService {
     public static void afterUpdate(List<QuoteLineItem> lines, Map<Id, QuoteLineItem> oldMap) {
         if (running) return;
         giveWay(lines, oldMap);
-        if (skip) return;
+        if (skip || isOff()) return;
 
         Map<Id, QuoteLineItem> headers = new Map<Id, QuoteLineItem>();
         Map<Id, QuoteLineItem> retitled = new Map<Id, QuoteLineItem>();
@@ -142,7 +150,7 @@ public without sharing class QuoteLaborService {
 
     /* ---------- after delete : consumables follow labor down as well as up ---------- */
     public static void afterDelete(List<QuoteLineItem> deleted) {
-        if (running || skip) return;
+        if (running || skip || isOff()) return;
         Set<Id> quoteIds = new Set<Id>();
         for (QuoteLineItem l : deleted) {
             if (l.Parent_Line_Item__c == null && l.isLabor__c == true) quoteIds.add(l.QuoteId);

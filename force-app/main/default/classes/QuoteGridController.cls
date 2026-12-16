@@ -102,6 +102,7 @@ public with sharing class QuoteGridController {
     }
 
     @TestVisible private static final String MAINTENANCE_MESSAGE = 'Maintenance Agreement quotes are built in Maintenance Builder, so the Cost Grid is not available for this quote.';
+    @TestVisible private static final String LABOR_OFF_MESSAGE = 'The automatic labor calculation is switched off (Quote Labor Settings), so labor lines cannot be added or changed in the Cost Grid right now. Other lines can still be saved.';
     private static final Set<String> LABOR_FAMILIES = new Set<String>{ 'Labor', 'PM/Engineering' };
     private static final Set<String> AUTO_CODES = new Set<String>{ 'Consumables', 'Use Tax' };
 
@@ -503,6 +504,7 @@ public with sharing class QuoteGridController {
                 PricebookEntry pbe = pbeByProduct.get(p.Id);
                 if (pbe == null) throw fail('"' + p.Name + '" has no active price in this quote\'s price book.');
                 QuoteLineItem li = new QuoteLineItem(QuoteId = qid, PricebookEntryId = pbe.Id);
+                if (isLabor(p) && QuoteLaborService.isOff()) throw fail(LABOR_OFF_MESSAGE);
                 fill(li, l, isLabor(p), p.Name, rates, null);
                 toInsert.add(li);
                 addNotes.add(note(qid, String.isBlank(l.hist) ? 'Line added' : 'Line put back', p.Name, l.d, describe(l, isLabor(p)), null));
@@ -515,6 +517,7 @@ public with sharing class QuoteGridController {
                 guard(old, qid);
                 QuoteLineItem li = new QuoteLineItem(Id = old.Id);
                 Boolean oldLabor = old.Product2.RegularTime__c != null || old.Product2.Overtime__c != null || old.Product2.DoubleTime__c != null;
+                if (oldLabor && QuoteLaborService.isOff()) throw fail(LABOR_OFF_MESSAGE);
                 fill(li, l, oldLabor, 'This line', rates, old);
                 toUpdate.add(li);
                 List<String> what = new List<String>();

@@ -5,7 +5,8 @@ Built and tested in the `partial` sandbox. Nothing here has touched production.
 unless the command starts with `I_UNDERSTAND_THIS_IS_PRODUCTION=yes`; `--check` validates and
 runs the tests without deploying.
 
-There are two parts and they can go live on different days.
+There are two parts. The Cost Grid needs the labor fix (it saves the labor line and the fix
+builds the breakdown), so part 1 goes first; part 2 can follow the same day or later.
 
 **Rollout (decided 16 Dec 2026):** no wider sandbox round. Both parts deploy to production, the
 Cost Grid is given to a few pilot users, and it goes to everyone at the start of the year.
@@ -23,13 +24,12 @@ user and every integration from the moment it is deployed.
    This changes nothing. It proves the code compiles against production and the tests pass there.
    Production tests can fail for reasons the sandbox does not show; fix those before picking a day.
 2. Nick: name the pilot users.
-3. Decide on the off switch for the labor fix (see "Open items").
 
 ## Go-live steps
 
 | # | Step | Command | Changes |
 |---|------|---------|---------|
-| 1 | Labor fix | `bash scripts/quote-deploy.sh <org> labor` | `QuoteLaborService` (new), the `QuoteLineItem` trigger, one line each in `AddModifyProductsController` and `QuoteLineApi`, one test class tidied. |
+| 1 | Labor fix | `bash scripts/quote-deploy.sh <org> labor` | `QuoteLaborService` (new), the off switch (`Quote_Labor_Settings__c`), the `QuoteLineItem` trigger, one line each in `AddModifyProductsController` and `QuoteLineApi`, one test class tidied. |
 | 2 | Check the labor fix | Create a test quote, save labor on the old screen (totals as before), then insert one labor line through Claude and confirm it calculates. Delete the test quote. | Test data only. |
 | 3 | Cost Grid | `bash scripts/quote-deploy.sh <org> grid` | New object `Quote_Cost_Change__c` (change history), `QuoteGridController`, the two screen components, the Quote Cost Grid tab, the `Cost Grid` button action, permission set `Quote_Cost_Grid_Access`. |
 | 4 | Give access | Assign `Quote_Cost_Grid_Access` to the day-one users | Those users can open the grid and see the history. |
@@ -43,9 +43,11 @@ copy and deploying a layout overwrites the whole thing.
 
 - **Cost Grid:** remove the button from the layouts and unassign the permission set. Nothing else
   depends on it. Quotes saved through the grid are ordinary quote lines and stay as they are.
-- **Labor fix:** redeploy the previous `QuoteLineItem` trigger (four lines removed). Keep the
-  production copy of the trigger from before step 1 so this is one command. There is no on/off
-  switch today; see "Open items".
+- **Labor fix:** Setup > Custom Settings > Quote Labor Settings > Manage > New (or Edit) at the
+  top, tick **Turn Labor Fix Off**, Save. It takes effect on the next quote line saved. Quoting
+  on the Add/Modify Products screen is then exactly as before the deploy. While it is ticked,
+  labor inserted by Claude does not calculate and the Cost Grid refuses labor changes with a
+  message (other lines still save). Untick to turn it back on. Leave it unticked normally.
 
 ## What the grid does to existing quotes (agreed behaviour)
 
@@ -81,8 +83,6 @@ copy and deploying a layout overwrites the whole thing.
 
 ## Open items
 
-- No on/off switch for the labor fix. A custom setting checked by `QuoteLaborService` would make
-  backing out a tick box instead of a deploy.
 - Non-labor lines inserted by Claude probably do not refresh consumables and use tax. Untested.
 - 20 unrelated tests already fail in the sandbox. They are not in the test lists above, but a
   production deploy that runs all tests would hit them if they fail there too.
