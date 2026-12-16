@@ -31,7 +31,7 @@
 .qg [id="status"]{color:var(--muted);margin-right:var(--s2)}
 .qg [id="status"] b{color:var(--ink);font-weight:700}
 .qg [id="proto"]{margin:var(--s2) var(--s4) 0;padding:var(--s1) var(--s3);background:var(--warn-bg);border-radius:var(--r2);font-size:12px}
-.qg [id="wrap"]{padding:0 var(--s4) var(--s4)}
+.qg [id="wrap"]{padding:0 var(--s4) 5.5rem}
 .qg [id="grid"]:focus-visible{outline:none}
 .qg .sec{margin-top:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--r4);box-shadow:var(--shadow);overflow:hidden}
 .qg .sec .scroll{overflow-x:auto}
@@ -152,3 +152,12 @@
 .qg [id="histbox"] .tag{display:inline-block;padding:1px var(--s2);border-radius:var(--r1);font-size:12px;font-weight:700;background:var(--fill2);color:var(--ink)}
 .qg [id="histbox"] .tag.in{background:var(--slds-g-color-success-container-1,#cdefc4);color:var(--slds-g-color-on-success-1,#0c2912)}
 .qg [id="histbox"] .tag.out{background:var(--slds-g-color-error-container-1,#fddde3);color:var(--slds-g-color-error-1,#b60554)}
+.qg [id="fab"]{position:absolute;right:1.5rem;bottom:100%;margin-bottom:1rem;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--pill);box-shadow:0 2px 4px rgba(0,0,0,.14),0 8px 24px rgba(0,0,0,.18)}
+.qg [id="fab"] button{font:inherit;display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--accent);cursor:pointer;line-height:0}
+.qg [id="fab"] button:hover{background:var(--fill2);color:var(--accent2)}
+.qg [id="fab"] button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+.qg [id="fab"] button:disabled{color:var(--muted);background:transparent;cursor:default;opacity:.45}
+.qg [id="fab"] button.main{width:3rem;height:3rem;background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.qg [id="fab"] button.main:hover{background:var(--accent2);border-color:var(--accent2);color:var(--on-brand)}
+.qg [id="fab"] button.main:disabled{background:var(--fill2);border-color:var(--line);color:var(--muted);opacity:.7}
+.qg [id="fab"] .sep{width:1px;height:1.5rem;background:var(--line);margin:0 var(--s1)}
