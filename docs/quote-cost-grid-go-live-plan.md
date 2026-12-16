@@ -30,6 +30,29 @@ components and ran 46 tests with no failures (rerun at 18:47 UTC, after the clon
 the help text change). Nothing was deployed. Rerun the check on the day
 if anything in the project or in production's quoting code has changed since.
 
+## State on 16 Dec 2026, end of day
+
+Production has the first version (deployed 12:56 PM) with the labor fix switched OFF since 2:19 PM
+(Quote Labor Settings > Turn Labor Fix Off is ticked). A code review that afternoon found and fixed,
+in the sandbox, four ways the first version could damage or block existing quotes:
+
+- a leftover QuoteLinesCleanup__c "copy note" on an existing quote made the next plain line insert
+  delete the quote's lines and copy the primary quote's lines in (456 such notes in production);
+- labor lines saved before 2025 did not recalculate (they lack the isLabor flag);
+- a recalculation could delete breakdown lines that live on another quote;
+- New Quote on an opportunity no longer copied the primary quote's lines (the labor fix refused
+  Salesforce's copy of opportunity products).
+
+To put the fixes in production, in this order:
+
+1. `bash scripts/quote-deploy.sh prod all --check`, then the same with
+   `I_UNDERSTAND_THIS_IS_PRODUCTION=yes` in front and without `--check`.
+2. `python3 scripts/quote_cleanup_copy_notes.py prod --dry-run`, then
+   `I_UNDERSTAND_THIS_IS_PRODUCTION=yes python3 scripts/quote_cleanup_copy_notes.py prod`.
+3. Untick Turn Labor Fix Off.
+4. Create a new quote from an opportunity that has a primary quote with labor and confirm it
+   comes up as a copy of the primary; delete it.
+
 ## Go-live steps
 
 Steps 1 and 3 can be done as one deploy with `bash scripts/quote-deploy.sh <org> all` (this is
