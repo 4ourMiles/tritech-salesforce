@@ -99,7 +99,7 @@ export default class QuoteCostGrid extends NavigationMixin(LightningElement) {
     }
 
     toast(message, variant) {
-        this.dispatchEvent(new ShowToastEvent({ title: message, variant: variant || 'info', mode: variant === 'error' ? 'sticky' : 'dismissible' }));
+        this.dispatchEvent(new ShowToastEvent({ title: message, variant: variant || 'info', mode: 'dismissible' }));
     }
 
     handleBack() {
