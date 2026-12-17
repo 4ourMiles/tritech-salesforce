@@ -344,7 +344,8 @@ grid.addEventListener('mousedown',function(ev){
   var c=curCol();
   // an add row opens its product list (or adds the line when the group has one product);
   // a filled Product or Type of Days cell opens its list too, with the current choice highlighted
-  if(add||(c&&c.t==='pick'))startEdit();else if(text)startEdit(undefined,caret);});
+  // every editable cell opens on one click: text at the click point, numbers with the value selected so typing replaces it
+  if(add||(c&&c.t==='pick'))startEdit();else startEdit(undefined,text?caret:null);});
 grid.addEventListener('dblclick',function(ev){if(ev.target.closest('td[data-k]')&&!S.edit)startEdit();});
 pick.addEventListener('mousedown',function(ev){var d=ev.target.closest('div[data-i]');if(!d||!S.edit)return;ev.preventDefault();endEdit(true,0,1,S.edit.opts[+d.getAttribute('data-i')].v);});
 grid.addEventListener('focus',function(){gridFocus=true;});
