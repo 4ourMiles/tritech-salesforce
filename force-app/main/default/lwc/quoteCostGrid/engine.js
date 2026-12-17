@@ -275,7 +275,7 @@ function curCol(){return colsOfSel(S.sel).filter(function(c){return c.k===S.k;})
 
 /* ---- editing ---- */
 var pick=$('pick');
-function startEdit(seed){
+function startEdit(seed,caret){
   if(typeof S.sel==='string'&&S.sel.indexOf('shut:')===0){var sx=sh();sx.shut=sx.shut||{};sx.shut[famOfSel(S.sel)]=false;S.sel='new:'+S.sel.slice(5);S.k='p';render();}
   var r=typeof S.sel==='string'?null:byId(S.sel),col=curCol();
   if(!col||!editable(r,col))return;
@@ -290,7 +290,7 @@ function startEdit(seed){
   td.textContent='';td.appendChild(inp);inp.focus();
   // Opening a cell without typing: text cells (Description, Prefix) put the cursor at the end so part of the text can be
   // changed; numbers and lists select everything so the next keystroke replaces it.
-  if(seed==null){if(col.k==='d'||col.k==='px'){var end=inp.value.length;try{inp.setSelectionRange(end,end);}catch(x){}}else inp.select();}
+  if(seed==null){if(col.k==='d'||col.k==='px'){var end=caret!=null&&caret>=0&&caret<=inp.value.length?caret:inp.value.length;try{inp.setSelectionRange(end,end);}catch(x){}}else inp.select();}
   S.edit={inp:inp,col:col,sec:secOfSel(S.sel),fam:famOfSel(S.sel),hi:0,opts:null,all:seed==null};
   if(col.t==='pick'){inp.addEventListener('input',function(){S.edit.all=false;S.edit.hi=0;showPick();});showPick();
     if(seed==null&&cur!==''){var at=-1;S.edit.opts.forEach(function(o,i){if(o.a===cur)at=i;});if(at>=0){S.edit.hi=at;showPick();}}}
@@ -333,13 +333,18 @@ grid.addEventListener('mousedown',function(ev){
   var sel=td.parentNode.getAttribute('data-sel');if(!sel||sel==='null')return;
   if(S.edit)endEdit(true);
   var add=/^(new|shut):/.test(sel);
-  // a second click on the text cell that is already selected opens it for editing
-  var again=!add&&S.sel===+sel&&S.k===td.getAttribute('data-k')&&(S.k==='d'||S.k==='px');
+  // one click on a text cell (Description, Prefix) opens it for editing, with the cursor where the click landed
+  var kk=td.getAttribute('data-k'),text=!add&&(kk==='d'||kk==='px'),caret=null;
+  if(text){try{
+    var doc=td.ownerDocument,rg=doc.caretRangeFromPoint?doc.caretRangeFromPoint(ev.clientX,ev.clientY):null,pos=!rg&&doc.caretPositionFromPoint?doc.caretPositionFromPoint(ev.clientX,ev.clientY):null;
+    var node=rg?rg.startContainer:pos?pos.offsetNode:null,off=rg?rg.startOffset:pos?pos.offset:null;
+    if(node&&node.nodeType===3&&td.contains(node)&&td.childNodes.length===1)caret=off;
+  }catch(x){caret=null;}}
   S.sel=add?sel:+sel;S.k=add?'p':td.getAttribute('data-k');render();grid.focus();ev.preventDefault();
   var c=curCol();
   // an add row opens its product list (or adds the line when the group has one product);
   // a filled Product or Type of Days cell opens its list too, with the current choice highlighted
-  if(add||again||(c&&c.t==='pick'))startEdit();});
+  if(add||(c&&c.t==='pick'))startEdit();else if(text)startEdit(undefined,caret);});
 grid.addEventListener('dblclick',function(ev){if(ev.target.closest('td[data-k]')&&!S.edit)startEdit();});
 pick.addEventListener('mousedown',function(ev){var d=ev.target.closest('div[data-i]');if(!d||!S.edit)return;ev.preventDefault();endEdit(true,0,1,S.edit.opts[+d.getAttribute('data-i')].v);});
 grid.addEventListener('focus',function(){gridFocus=true;});
