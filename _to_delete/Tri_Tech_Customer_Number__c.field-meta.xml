@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Tri_Tech_Customer_Number__c</fullName>
+    <description>The customer number Tri-Tech Sales uses for this account in its ERP. Filled from the original Customer Number field. Kept through account merges so no customer number is lost.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>The customer number Tri-Tech Sales uses for this account in its ERP.</inlineHelpText>
+    <label>Tri-Tech Customer Number</label>
+    <length>255</length>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>
