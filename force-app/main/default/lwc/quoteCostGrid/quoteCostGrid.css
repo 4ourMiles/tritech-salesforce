@@ -168,7 +168,9 @@
 .qg .sec thead th{box-sizing:border-box}
 .qg .sec thead th:first-child{width:28px}
 .qg .sec td{max-width:none}
-.qg .sec td[data-k="d"]{white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding-top:.4rem;padding-bottom:.4rem}
+/* Product is wide enough for the longest product name on a wide screen, narrower on a small one, and wraps if a name still does not fit */
+.qg .sec thead th.k-p{width:clamp(190px,16vw,300px)}
+.qg .sec td[data-k="d"],.qg .sec td[data-k="p"]{white-space:normal;overflow-wrap:anywhere;line-height:1.35;padding-top:.4rem;padding-bottom:.4rem}
 .qg .sec td.editing{padding:0}
 .qg .sec td textarea{display:block;width:100%;min-height:2.125rem;box-sizing:border-box;margin:0;border:1px solid var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 0 3px var(--accent);border-radius:var(--r1);background:var(--card);color:var(--ink);font:inherit;line-height:1.35;padding:.4rem var(--s2);outline:none;resize:none;overflow:hidden;overflow-wrap:anywhere}
 

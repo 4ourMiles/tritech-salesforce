@@ -13,11 +13,11 @@ if(!LABFAM.length)LABFAM=['Labor'];if(!OTHFAM.length)OTHFAM=['Misc'];
 var ALWAYS_OPEN=[LABFAM.indexOf('Labor')>=0?'Labor':LABFAM[0],'Equipment','Material'];
 /* Labor and everything else get their own columns, as on the current screen */
 var COLS={
- lab:[{k:'p',label:'Product',t:'pick',w:180},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
+ lab:[{k:'p',label:'Product',t:'pick'},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
       {k:'t',label:'Type of Days',t:'pick',w:104},{k:'cr',label:'Multiplier',t:'num',w:80},{k:'he',label:'Hours',t:'num',w:64},
       {k:'q',label:'Total Hours',t:'num',calc:1,w:86},{k:'rt',label:'RT',t:'num',calc:1,w:56},{k:'ot',label:'OT',t:'num',calc:1,w:56},{k:'dt',label:'DT',t:'num',calc:1,w:56},
       {k:'c',label:'Cost / Hr',t:'money',calc:1,w:80},{k:'tc',label:'Total',t:'money',calc:1,w:96}],
- oth:[{k:'p',label:'Product',t:'pick',w:180},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
+ oth:[{k:'p',label:'Product',t:'pick'},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
       {k:'q',label:'Qty',t:'num',w:90},{k:'c',label:'Unit Cost',t:'money',w:110},{k:'tc',label:'Total',t:'money',calc:1,w:120}]};
 COLS.auto=COLS.oth;
 var uid=1;
@@ -148,7 +148,7 @@ function render(){
     return t;
   }
   function tr(r,sec,selId){if(r)n++;return '<tr class="'+(selId===S.sel?'cur ':'')+(r?(r.auto?'auto':''):'blank')+'" data-sel="'+selId+'"><td class="rn">'+(r?n:'+')+'</td><td class="acts">'+(r?ACT.replace(/__ID__/g,r.id):'')+'</td>'+cells(r,sec,selId)+'</tr>';}
-  function head(sec){return '<thead><tr><th></th><th class="acts"></th>'+COLS[sec].map(function(c){return '<th scope="col" class="'+(c.c?'c':(c.t==='pick'||c.t==='text'?'':'n'))+'"'+(c.w?' style="width:'+c.w+'px"':'')+'>'+c.label+'</th>';}).join('')+'</tr></thead>';}
+  function head(sec){return '<thead><tr><th></th><th class="acts"></th>'+COLS[sec].map(function(c){return '<th scope="col" class="k-'+c.k+' '+(c.c?'c':(c.t==='pick'||c.t==='text'?'':'n'))+'"'+(c.w?' style="width:'+c.w+'px"':'')+'>'+c.label+'</th>';}).join('')+'</tr></thead>';}
   function band(g,sec){
     var tc=0,hrs=0;g.rows.forEach(function(r){var x=X[r.id];tc+=x.tc;hrs+=(+r.q||0);});
     var span=COLS[sec].length+1;
