@@ -13,12 +13,12 @@ if(!LABFAM.length)LABFAM=['Labor'];if(!OTHFAM.length)OTHFAM=['Misc'];
 var ALWAYS_OPEN=[LABFAM.indexOf('Labor')>=0?'Labor':LABFAM[0],'Equipment','Material'];
 /* Labor and everything else get their own columns, as on the current screen */
 var COLS={
- lab:[{k:'p',label:'Product',t:'pick'},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
-      {k:'t',label:'Type of Days',t:'pick'},{k:'cr',label:'Multiplier',t:'num'},{k:'he',label:'Hours',t:'num'},
-      {k:'q',label:'Total Hours',t:'num',calc:1},{k:'rt',label:'RT',t:'num',calc:1},{k:'ot',label:'OT',t:'num',calc:1},{k:'dt',label:'DT',t:'num',calc:1},
-      {k:'c',label:'Cost / Hr',t:'money',calc:1},{k:'tc',label:'Total',t:'money',calc:1}],
- oth:[{k:'p',label:'Product',t:'pick'},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
-      {k:'q',label:'Qty',t:'num'},{k:'c',label:'Unit Cost',t:'money'},{k:'tc',label:'Total',t:'money',calc:1}]};
+ lab:[{k:'p',label:'Product',t:'pick',w:180},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
+      {k:'t',label:'Type of Days',t:'pick',w:104},{k:'cr',label:'Multiplier',t:'num',w:80},{k:'he',label:'Hours',t:'num',w:64},
+      {k:'q',label:'Total Hours',t:'num',calc:1,w:86},{k:'rt',label:'RT',t:'num',calc:1,w:56},{k:'ot',label:'OT',t:'num',calc:1,w:56},{k:'dt',label:'DT',t:'num',calc:1,w:56},
+      {k:'c',label:'Cost / Hr',t:'money',calc:1,w:80},{k:'tc',label:'Total',t:'money',calc:1,w:96}],
+ oth:[{k:'p',label:'Product',t:'pick',w:180},{k:'px',label:'Prefix',t:'text',w:80},{k:'d',label:'Description',t:'text'},
+      {k:'q',label:'Qty',t:'num',w:90},{k:'c',label:'Unit Cost',t:'money',w:110},{k:'tc',label:'Total',t:'money',calc:1,w:120}]};
 COLS.auto=COLS.oth;
 var uid=1;
 function mkRow(o){var r={id:uid++,sfId:null,fromHist:null,st:null,sec:'oth',fam:null,p:null,px:'',d:'',q:null,c:null,t:null,cr:null,he:null,auto:false,bad:null};for(var k in o)r[k]=o[k];return r;}
@@ -159,14 +159,14 @@ function render(){
       +'<td class="n">'+(g.rows.length?'$'+fmt(tc,'money'):'')+'</td></tr>';
   }
   function section(title,sub,sec,groups,total){
-    n=0;var h='<section class="sec"><h2>'+title+'<span>'+sub+'</span><b>$'+fmt(total,'money')+'</b></h2><div class="scroll"><table>'+head(sec)+'<tbody>';
+    n=0;var h='<section class="sec"><h2>'+title+'<span>'+sub+'</span><b>$'+fmt(total,'money')+'</b></h2><div class="scroll"><table class="'+(sec==='lab'?'lab':'oth')+'">'+head(sec)+'<tbody>';
     groups.forEach(function(g){h+=band(g,sec);if(g.shut)return;g.rows.forEach(function(r){h+=tr(r,sec,r.id);});h+=tr(null,sec,'new:'+sec+':'+g.name);});
     return h+'</tbody></table></div></section>';
   }
   var tot={lab:0,oth:0,auto:0,tc:0,hrs:0};
   s.rows.forEach(function(r){if(!r.p)return;var x=X[r.id],sec=secOf(r);tot[sec]+=x.tc;tot.tc+=x.tc;if(sec==='lab')tot.hrs+=(+r.q||0);});
   var html=section('Labor',fmt(tot.hrs,'num')+' hours','lab',L.lab,tot.lab)+section('Non Labor Costs','','oth',L.oth,tot.oth);
-  if(L.auto.length){n=0;html+='<section class="sec"><h2>Calculated by Salesforce<span>Consumables follow labor cost. Use tax updates on save.</span><b>$'+fmt(tot.auto,'money')+'</b></h2><div class="scroll"><table>'+head('auto')+'<tbody>'+L.auto.map(function(r){n++;return '<tr class="auto"><td class="rn"></td><td class="acts"></td>'+cells(r,'auto',null)+'</tr>';}).join('')+'</tbody></table></div></section>';}
+  if(L.auto.length){n=0;html+='<section class="sec"><h2>Calculated by Salesforce<span>Consumables follow labor cost. Use tax updates on save.</span><b>$'+fmt(tot.auto,'money')+'</b></h2><div class="scroll"><table class="oth">'+head('auto')+'<tbody>'+L.auto.map(function(r){n++;return '<tr class="auto"><td class="rn"></td><td class="acts"></td>'+cells(r,'auto',null)+'</tr>';}).join('')+'</tbody></table></div></section>';}
   grid.innerHTML=html;
   // only categories that carry a cost are listed
   var cat=function(k,v){return '<span><span class="k">'+esc(k)+'</span><span class="v">'+v+'</span></span>';};
@@ -286,8 +286,11 @@ function startEdit(seed,caret){
   }
   var td=grid.querySelector('td.act');if(!td)return;
   var cur='';if(r){if(col.k==='p')cur=r.bad||pname(r);else cur=r[col.k]==null?'':r[col.k];}
-  var inp=document.createElement('input');inp.type='text';inp.id='cell-editor';inp.autocomplete='off';inp.value=seed!=null?seed:cur;if(!r&&col.k==='p')inp.placeholder='Type to search '+famOfSel(S.sel)+', or pick below';
-  td.textContent='';td.appendChild(inp);inp.focus();
+  // Description is edited in a box that keeps the column's width and grows down as the text wraps
+  var grow=col.k==='d'&&!!r,inp=document.createElement(grow?'textarea':'input');if(grow)inp.rows=1;else inp.type='text';inp.id='cell-editor';inp.autocomplete='off';inp.value=seed!=null?seed:cur;if(!r&&col.k==='p')inp.placeholder='Type to search '+famOfSel(S.sel)+', or pick below';
+  td.textContent='';td.appendChild(inp);
+  if(grow){td.classList.add('editing');var fit=function(){inp.style.height='auto';inp.style.height=inp.scrollHeight+'px';};inp.addEventListener('input',fit);fit();}
+  inp.focus();
   // Opening a cell without typing: text cells (Description, Prefix) put the cursor at the end so part of the text can be
   // changed; numbers and lists select everything so the next keystroke replaces it.
   if(seed==null){if(col.k==='d'||col.k==='px'){var end=caret!=null&&caret>=0&&caret<=inp.value.length?caret:inp.value.length;try{inp.setSelectionRange(end,end);}catch(x){}}else inp.select();}
@@ -308,6 +311,7 @@ function endEdit(commit,dr,dc,chosen){
   var e=S.edit;if(!e)return;S.edit=null;pick.style.display='none';
   if(commit){
     var raw=chosen!==undefined?chosen:e.inp.value;
+    if(typeof raw==='string')raw=raw.replace(/\s*[\r\n]+\s*/g,' ');
     if(chosen===undefined&&e.col.t==='pick'&&e.opts&&e.opts.length&&(e.all||String(raw).trim()!=='')){
       var exact=e.opts.filter(function(o){return o.a.toLowerCase()===String(raw).trim().toLowerCase();})[0];raw=(exact||e.opts[e.hi]).v;}
     var empty=typeof raw!=='object'&&String(raw).trim()==='';
@@ -329,7 +333,7 @@ grid.addEventListener('click',function(ev){
 grid.addEventListener('mousedown',function(ev){
   if(ev.target.closest('button[data-act]'))return;
   var tg=ev.target.closest('[data-toggle]');if(tg){if(S.edit)endEdit(true);var sh0=sh();sh0.shut=sh0.shut||{};var f=tg.closest('tr').getAttribute('data-fam');sh0.shut[f]=!tg.closest('tr').classList.contains('shut');if(typeof S.sel==='string'&&famOfSel(S.sel)===f)S.sel=null;render();grid.focus();ev.preventDefault();return;}
-  var td=ev.target.closest('td[data-k]');if(!td||ev.target.tagName==='INPUT')return;
+  var td=ev.target.closest('td[data-k]');if(!td||ev.target.tagName==='INPUT'||ev.target.tagName==='TEXTAREA')return;
   var sel=td.parentNode.getAttribute('data-sel');if(!sel||sel==='null')return;
   if(S.edit)endEdit(true);
   var add=/^(new|shut):/.test(sel);
