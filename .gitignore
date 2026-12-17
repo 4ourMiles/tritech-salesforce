@@ -53,3 +53,4 @@ checks/
 
 # One-time sandbox login file for Claude: never commit
 .sandbox-auth.json
+force-app/main/default/customMetadata/SharePoint_Config.Default.md-meta.xml
