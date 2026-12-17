@@ -287,7 +287,10 @@ function startEdit(seed){
   var td=grid.querySelector('td.act');if(!td)return;
   var cur='';if(r){if(col.k==='p')cur=r.bad||pname(r);else cur=r[col.k]==null?'':r[col.k];}
   var inp=document.createElement('input');inp.type='text';inp.id='cell-editor';inp.autocomplete='off';inp.value=seed!=null?seed:cur;if(!r&&col.k==='p')inp.placeholder='Type to search '+famOfSel(S.sel)+', or pick below';
-  td.textContent='';td.appendChild(inp);inp.focus();if(seed==null)inp.select();
+  td.textContent='';td.appendChild(inp);inp.focus();
+  // Opening a cell without typing: text cells (Description, Prefix) put the cursor at the end so part of the text can be
+  // changed; numbers and lists select everything so the next keystroke replaces it.
+  if(seed==null){if(col.k==='d'||col.k==='px'){var end=inp.value.length;try{inp.setSelectionRange(end,end);}catch(x){}}else inp.select();}
   S.edit={inp:inp,col:col,sec:secOfSel(S.sel),fam:famOfSel(S.sel),hi:0,opts:null,all:seed==null};
   if(col.t==='pick'){inp.addEventListener('input',function(){S.edit.all=false;S.edit.hi=0;showPick();});showPick();
     if(seed==null&&cur!==''){var at=-1;S.edit.opts.forEach(function(o,i){if(o.a===cur)at=i;});if(at>=0){S.edit.hi=at;showPick();}}}
@@ -330,11 +333,13 @@ grid.addEventListener('mousedown',function(ev){
   var sel=td.parentNode.getAttribute('data-sel');if(!sel||sel==='null')return;
   if(S.edit)endEdit(true);
   var add=/^(new|shut):/.test(sel);
+  // a second click on the text cell that is already selected opens it for editing
+  var again=!add&&S.sel===+sel&&S.k===td.getAttribute('data-k')&&(S.k==='d'||S.k==='px');
   S.sel=add?sel:+sel;S.k=add?'p':td.getAttribute('data-k');render();grid.focus();ev.preventDefault();
   var c=curCol();
   // an add row opens its product list (or adds the line when the group has one product);
   // a filled Product or Type of Days cell opens its list too, with the current choice highlighted
-  if(add||(c&&c.t==='pick'))startEdit();});
+  if(add||again||(c&&c.t==='pick'))startEdit();});
 grid.addEventListener('dblclick',function(ev){if(ev.target.closest('td[data-k]')&&!S.edit)startEdit();});
 pick.addEventListener('mousedown',function(ev){var d=ev.target.closest('div[data-i]');if(!d||!S.edit)return;ev.preventDefault();endEdit(true,0,1,S.edit.opts[+d.getAttribute('data-i')].v);});
 grid.addEventListener('focus',function(){gridFocus=true;});
