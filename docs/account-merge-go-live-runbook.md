@@ -1,5 +1,20 @@
 # Account merge go-live runbook
 
+> **PARKED on December 22, 2026.** Nothing in this runbook has been run in production, and it is not
+> going to be for now. The company moves to a new accounting system within about a year; every
+> customer gets a new number and the businesses are no longer separated. Accounting will supply an
+> old-number to new-number customer list, and the merge will be done then, mirroring that list.
+> Until then Tri-Tech gets its own account record type.
+>
+> To resume at the cutover: the per-business number fields (steps 1 to 3) are probably not needed,
+> since each account will carry one new number. The merge and delete scripts (steps 5 and 6), the
+> review decisions in the Account Merge Review app and the Maintenance Builder notes below still apply.
+>
+> Maintenance Builder, learned December 17: the account ID lives only in `opportunities.sf_account_id`
+> and one UPDATE re-points an agreement, so pairs held for "agreements on both sides" can be merged.
+> Equipment Sync with a stale account ID can delete the local equipment list, so re-point before
+> users are unlocked. The update file should also carry the new account name (`sf_account_name`).
+
 Everything here was built and tested in the `partial` sandbox. Run it again in a freshly refreshed
 sandbox as a full rehearsal before production. `<org>` is the CLI alias (`partial` or `prod`).
 Every script refuses to change production unless the command starts with
