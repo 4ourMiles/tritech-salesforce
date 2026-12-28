@@ -125,3 +125,28 @@ Facts the plan rests on (read from the sandbox):
   Dispatcher__c by Service_Type__c / location and sets Quote.Dispatcher__c and
   Dispatcher_Notification__c. It does not run for a custom quote object or an opportunity.
 - The sandbox has no Dispatcher__c records.
+
+## December 28, 2026 (night): build step 1, the opportunity
+
+Plan reviewed by Nick; answers recorded in the plan doc. Step 1 of the plan is in the sandbox:
+
+11. **Stage "Build Quote"** added to the opportunity stage list (`StandardValueSet:OpportunityStage`,
+    in git as the full list read from the sandbox; for production, retrieve production's list and
+    add the one value, do not deploy this file as is).
+12. **Sales process "Tri-Tech"**: Customer Info, Build Quote, Pending Close, Closed Won and the
+    closed-lost stages. Record type `Tri_Tech` rebuilt from Part Sales on this process; description
+    keeps `Services Code=S ...` (placeholder letter) for the job number step.
+13. **Fields**: `Deposit_Amount__c`, `PO_or_Signed_Contract__c`, `Date_of_Acceptance__c` on
+    Opportunity, in the permission set.
+14. **Rules**: the nine service rules exclude Tri-Tech again; `Tri_Tech_Closed_Won_Fields` (quote
+    path: deposit, PO or contract, acceptance date; the synced approved quote check comes in step 2)
+    and `Tri_Tech_Vendor_Direct_Closed_Won` (adds what was quoted, amount, commission).
+15. **Layout `Opportunity-Tri-Tech`**: Part Sales layout copy with Deposit, vendor-direct and Closed
+    Won sections, job number shown read-only.
+16. **Customer number rule and the two Customer Number formulas put back to the production
+    versions** in the sandbox and in the working tree (from the Dec 7 baseline). The parked merge
+    versions remain in git history (commit "Add account merge build and go-live scripts").
+
+Tested, rolled back (`checks/tritech/test4.apex`, `test5.apex`): both paths move Customer Info to
+Build Quote to Pending Close; Closed Won is refused without a customer number on the account, then
+refused by the Tri-Tech rule when its fields are blank, then saves. No job number yet (step 5).

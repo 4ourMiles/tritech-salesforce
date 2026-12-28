@@ -2,9 +2,9 @@
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Synced_Quote_is_required_at_stages</fullName>
     <active>true</active>
-    <errorConditionFormula>AND(NOT(AND(RecordType.DeveloperName = &apos;Tri_Tech&apos;, Vendor_Quoted_Direct__c = true)),
-SyncedQuote.Id = null,
+    <errorConditionFormula>AND(SyncedQuote.Id = null,
 RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;,
 resyncing_opp__c = false,
  OR(
     ISPICKVAL(StageName ,&apos;Negotiation/Pending&apos;),

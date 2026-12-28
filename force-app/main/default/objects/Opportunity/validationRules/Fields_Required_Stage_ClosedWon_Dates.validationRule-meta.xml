@@ -4,6 +4,7 @@
     <active>true</active>
     <errorConditionFormula>AND(
 RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;,
 RecordType.DeveloperName &lt;&gt; &apos;Maintenance_Agreements&apos;,
 OR(ISPICKVAL(StageName,&apos;Closed Won&apos;),
 ISPICKVAL(StageName,&apos;Closed Completed&apos;)

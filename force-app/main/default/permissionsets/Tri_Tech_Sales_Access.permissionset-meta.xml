@@ -3,7 +3,22 @@
     <description>Lets a user pick the Tri-Tech Sales account record type and the Tri-Tech opportunity record type, and see and edit the Tri-Tech opportunity fields.</description>
     <fieldPermissions>
         <editable>true</editable>
+        <field>Opportunity.Date_of_Acceptance__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.Deposit_Amount__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
         <field>Opportunity.Expected_Commission__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.PO_or_Signed_Contract__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

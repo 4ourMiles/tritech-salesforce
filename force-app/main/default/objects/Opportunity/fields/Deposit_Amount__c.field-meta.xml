@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Deposit_Amount__c</fullName>
+    <description>Tri-Tech: the deposit due with the order. Copied from the synced Tri-Tech quote, or entered here when the vendor quoted the customer directly. Required before Closed Won.</description>
+    <inlineHelpText>The deposit due with the order, in dollars. Required before the opportunity can be won.</inlineHelpText>
+    <label>Deposit Amount</label>
+    <precision>16</precision>
+    <required>false</required>
+    <scale>2</scale>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Currency</type>
+</CustomField>
