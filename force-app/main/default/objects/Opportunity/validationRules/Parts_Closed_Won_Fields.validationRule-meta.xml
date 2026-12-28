@@ -3,7 +3,10 @@
     <fullName>Parts_Closed_Won_Fields</fullName>
     <active>true</active>
     <errorConditionFormula>AND(
-RecordType.DeveloperName = &apos;Part_Sales&apos;,
+OR(
+  RecordType.DeveloperName = &apos;Part_Sales&apos;,
+  AND(RecordType.DeveloperName = &apos;Tri_Tech&apos;, Vendor_Quoted_Direct__c = false)
+),
  ISPICKVAL(StageName,&apos;Closed Won&apos;),
 OR(
  Has_Synced_Parts_Quote__c = false,

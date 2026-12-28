@@ -6,7 +6,8 @@
      ISPICKVAL(StageName,&apos;Closed Completed&apos;),
   OR(ISNULL(Date_of_Completed_Job_or_SO__c),
      Completed_Project_Follow_Up__c = false),
-RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;
 )</errorConditionFormula>
     <errorMessage>The following fields are required to move to Closed Completed stage: (Date of Completed Job or SO, Completed Project Follow Up)</errorMessage>
 </ValidationRule>

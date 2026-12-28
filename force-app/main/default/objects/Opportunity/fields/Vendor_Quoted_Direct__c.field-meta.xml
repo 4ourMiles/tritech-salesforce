@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Vendor_Quoted_Direct__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Tri-Tech: the vendor quoted the customer directly, so there is no Parts Quote in Salesforce. When ticked, Closed Won asks for What Was Quoted, Amount and Expected Commission and does not ask for a synced Parts Quote.</description>
+    <inlineHelpText>Tick when the vendor sent its quote straight to the customer and no Parts Quote was built in Salesforce.</inlineHelpText>
+    <label>Vendor Quoted Direct</label>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

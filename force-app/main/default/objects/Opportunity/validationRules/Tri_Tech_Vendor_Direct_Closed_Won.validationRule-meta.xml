@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Tri_Tech_Vendor_Direct_Closed_Won</fullName>
+    <active>true</active>
+    <description>Tri-Tech, vendor quoted the customer directly: Closed Won needs what was quoted, the vendor&apos;s amount and the expected commission. No Parts Quote is asked for.</description>
+    <errorConditionFormula>AND(
+RecordType.DeveloperName = &apos;Tri_Tech&apos;,
+Vendor_Quoted_Direct__c = true,
+ISPICKVAL(StageName, &apos;Closed Won&apos;),
+OR(
+  LEN(What_Was_Quoted__c) = 0,
+  ISBLANK(Amount),
+  ISBLANK(Expected_Commission__c)
+)
+)</errorConditionFormula>
+    <errorMessage>To close a vendor-quoted Tri-Tech opportunity as Won, fill in What Was Quoted, Amount (the vendor&apos;s quoted amount) and Expected Commission.</errorMessage>
+</ValidationRule>

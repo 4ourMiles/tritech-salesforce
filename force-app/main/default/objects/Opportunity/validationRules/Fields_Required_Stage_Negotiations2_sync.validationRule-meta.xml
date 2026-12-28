@@ -8,7 +8,8 @@
 !ISPICKVAL( SyncedQuote.Maintenance_Flow__c ,&apos;Presented&apos;),
    !ISPICKVAL(SyncedQuote.Maintenance_Flow__c,&apos;Approved&apos;),
    resyncing_opp__c = false,
-RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;
 )</errorConditionFormula>
     <errorMessage>Before this Opportunity can be changed to &apos;Negotiation/Pending&apos; the synched Quote needs to be &apos;Presented&apos;</errorMessage>
 </ValidationRule>

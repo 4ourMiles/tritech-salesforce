@@ -3,7 +3,8 @@
     <fullName>Fields_Required_Stage_ClosedWon_Q_status</fullName>
     <active>true</active>
     <errorConditionFormula>AND(RecordType.DeveloperName &lt;&gt; &apos;Maintenance_Agreements&apos;, 
-RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,OR(ISPICKVAL(StageName,&apos;Closed Won&apos;),
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
+RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;,OR(ISPICKVAL(StageName,&apos;Closed Won&apos;),
        ISPICKVAL(StageName,&apos;Closed Completed&apos;)
     ),
    !ISPICKVAL(SyncedQuote.Status,&apos;Presented&apos;),

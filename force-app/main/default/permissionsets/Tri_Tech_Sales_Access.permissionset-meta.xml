@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
-    <description>Lets a user pick the Tri-Tech Sales account record type and the Tri-Tech opportunity record type.</description>
+    <description>Lets a user pick the Tri-Tech Sales account record type and the Tri-Tech opportunity record type, and see and edit the Tri-Tech opportunity fields.</description>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.Expected_Commission__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.Vendor_Quoted_Direct__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Opportunity.What_Was_Quoted__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Tri-Tech Sales Access</label>
     <recordTypeVisibilities>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>What_Was_Quoted__c</fullName>
+    <description>Tri-Tech: what the vendor quoted when the vendor quoted the customer directly.</description>
+    <inlineHelpText>What the vendor quoted: equipment, model, quantity, vendor and quote number.</inlineHelpText>
+    <label>What Was Quoted</label>
+    <length>32768</length>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>
