@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Synced_Tri_Tech_Quote__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>The Tri-Tech quote whose total and deposit show on this opportunity. Set by the quote builder when a quote is synced.</description>
+    <label>Synced Tri-Tech Quote</label>
+    <referenceTo>Tri_Tech_Quote__c</referenceTo>
+    <relationshipLabel>Opportunities (Synced Tri-Tech Quote)</relationshipLabel>
+    <relationshipName>Opportunities_Synced_Tri_Tech</relationshipName>
+    <required>false</required>
+    <type>Lookup</type>
+</CustomField>

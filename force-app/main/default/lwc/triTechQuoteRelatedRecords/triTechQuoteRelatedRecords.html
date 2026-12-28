@@ -1,0 +1,149 @@
+<!-- sldsValidatorIgnore -->
+<template>
+  <div class="slds-m-bottom_x-small">
+    <div class="container-actions">
+      <div class="quote-link">
+        <a href="#" onclick={viewQuote}>{quoteName}</a>
+      </div>
+      <div class="quote-actions">
+        <div class="slds-no-flex">
+          <lightning-button-menu
+            alternative-text="Show menu"
+            icon-size="x-small"
+            menu-alignment="auto"
+          >
+            <lightning-menu-item
+              value="Edit"
+              label="Edit"
+              onclick={toggleEditModal}
+            ></lightning-menu-item>
+            <lightning-menu-item
+              value="Delete"
+              label="Delete"
+              onclick={toggleDeleteModal}
+            ></lightning-menu-item>
+          </lightning-button-menu>
+        </div>
+      </div>
+    </div>
+    <div class="container-records">
+      <div class="labels-record slds-m-right_large">
+        <p>Quote label:</p>
+        <p>Syncing:</p>
+        <p>Approval Status:</p>
+        <p>Amount:</p>
+      </div>
+      <div class="details">
+        <p>{quoteLabel}</p>
+        <input
+          type="checkbox"
+          name="options"
+          id="checkbox-unique-id-81"
+          checked={quoteSyncing}
+          disabled
+        />
+        <p>{quoteApprovalStatus}</p>
+        <lightning-formatted-number
+          value={quoteTotal}
+          format-style="currency"
+          currency-code="USD"
+        ></lightning-formatted-number>
+      </div>
+    </div>
+  </div>
+  <!-- Modal for Editing Record  -->
+  <template if:true={isEditModalOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header">
+          <h2 class="slds-text-heading_medium">Edit Tri-Tech quote</h2>
+        </header>
+        <lightning-record-edit-form
+          object-api-name="Tri_Tech_Quote__c"
+          record-id={recordId}
+          onsuccess={showSuccess}
+          onerror={showError}
+          onsubmit={handleSubmit}
+        >
+          <div
+            class="slds-modal__content slds-p-around_medium slds-p-around_medium slds-grid slds-wrap"
+          >
+            <div class="slds-col slds-size_1-of-2">
+              <lightning-input-field
+                field-name="Quote_Label__c"
+                required
+                value={quoteLabel}
+              ></lightning-input-field>
+            </div>
+            <div class="slds-col slds-size_1-of-2">
+              <lightning-input-field
+                field-name="Prepared_For__c"
+                value={primaryContactId}
+                required
+              ></lightning-input-field>
+            </div>
+            <div class="slds-col slds-size_1-of-2">
+              <lightning-input-field
+                field-name="Account_Name__c"
+                value={accountId}
+                required
+              ></lightning-input-field>
+            </div>
+            <div class="slds-col slds-size_1-of-2">
+              <lightning-input-field
+                field-name="Opportunity_Name__c"
+                value={opportunityId}
+                required
+              ></lightning-input-field>
+            </div>
+          </div>
+          <footer class="slds-modal__footer slds-text-align_center">
+            <lightning-button
+              variant="neutral"
+              label="Cancel"
+              onclick={toggleEditModal}
+              class="slds-m-right_medium"
+            ></lightning-button>
+            <lightning-button
+              variant="brand"
+              label="Save"
+              type="submit"
+              onsubmit={handleSubmit}
+              disabled={submitDisabled}
+            ></lightning-button>
+          </footer>
+        </lightning-record-edit-form>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+
+  <!-- Modal for Delete Confirmation -->
+  <template if:true={isDeleteModalOpen}>
+    <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+      <div class="slds-modal__container">
+        <header class="slds-modal__header">
+          <h2 class="slds-text-heading_medium">Confirm Deletion</h2>
+        </header>
+        <div class="slds-modal__content slds-p-around_medium">
+          <p>Are you sure you want to delete this record?</p>
+        </div>
+        <footer class="slds-modal__footer slds-text-align_center">
+          <lightning-button
+            variant="neutral"
+            label="Cancel"
+            onclick={toggleDeleteModal}
+            class="slds-m-right_medium"
+          ></lightning-button>
+          <lightning-button
+            variant="brand"
+            label="Delete"
+            onclick={handleDeleteQuote}
+            disabled={isDeleteDisabled}
+          ></lightning-button>
+        </footer>
+      </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+</template>

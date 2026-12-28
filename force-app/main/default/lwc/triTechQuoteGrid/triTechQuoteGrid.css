@@ -1,0 +1,52 @@
+.grid-header {
+  background-color: rgb(241, 241, 241);
+  font-weight: bold;
+  padding: 8px;
+  border-bottom: 1px solid rgb(194, 194, 194);
+}
+
+.grid-cell {
+  padding: 4px;
+  border-bottom: 1px solid rgb(194, 194, 194);
+}
+
+.grid-input {
+  border-bottom: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+
+  text-align: center;
+}
+
+.input-overflow {
+  width: 100%; /* Make input fill the cell */
+  overflow: hidden; /* Hide overflowing text */
+  text-overflow: ellipsis;
+}
+
+.calculated-cell {
+  border-bottom: 1px solid rgb(194, 194, 194);
+  border-top: none;
+  border-left: 1px solid rgb(194, 194, 194);
+  border-right: 1px solid rgb(194, 194, 194);
+  font-weight: bold;
+  padding: 4px;
+  background-color: rgb(241, 241, 241);
+}
+
+.border-bottom {
+  border-bottom: 1px solid rgb(205, 205, 205);
+}
+
+.spacer {
+  height: 8px;
+}
+
+.no-overflow-x {
+  overflow-x: scroll;
+}
+
+.center-text-input {
+  text-align: center !important;
+}

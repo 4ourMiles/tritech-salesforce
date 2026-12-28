@@ -81,7 +81,7 @@
         <label>Deposit</label>
         <layoutColumns>
             <layoutItems>
-                <behavior>Edit</behavior>
+                <behavior>Readonly</behavior>
                 <field>Deposit_Amount__c</field>
             </layoutItems>
         </layoutColumns>
@@ -108,6 +108,10 @@
             <layoutItems>
                 <behavior>Edit</behavior>
                 <field>Expected_Commission__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Edit</behavior>
+                <field>Vendor_Deposit__c</field>
             </layoutItems>
         </layoutColumns>
         <style>TwoColumnsLeftToRight</style>

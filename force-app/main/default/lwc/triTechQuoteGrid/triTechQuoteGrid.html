@@ -1,0 +1,238 @@
+<!-- sldsValidatorIgnore -->
+<template>
+  <div
+    class="slds-card slds-p-around_x-small slds-m-top_medium no-overflow-x"
+    style="min-height: 194px"
+  >
+    <div class="slds-page-header__row">
+      <div class="slds-page-header__col-title">
+        <div class="slds-media">
+          <div class="slds-media__figure">
+            <span class="slds-icon_container slds-icon-standard-quote">
+              <lightning-icon
+                icon-name="standard:product_item"
+                alternative-text="product_item"
+                size="small"
+                title="product_item"
+              ></lightning-icon>
+            </span>
+          </div>
+          <div class="slds-media__body slds-m-top_xx-small">
+            <div class="slds-page-header__name-title">
+              <h1 class="slds-page-header__title">Quote lines</h1>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slds-page-header__col-actions">
+        <div class="slds-page-header__controls">
+          <div class="slds-page-header__control">
+            <lightning-button label="Add Row" onclick={handleAddRow}>
+            </lightning-button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="spacer border-bottom"></div>
+    <div class="slds-grid slds-p-around_small">
+      <div class="slds-col slds-size_1-of-4">
+        <lightning-input
+          type="number"
+          formatter="currency"
+          step="0.01"
+          min="0"
+          label="Deposit required"
+          value={deposit}
+          onchange={handleDepositChange}
+        ></lightning-input>
+      </div>
+    </div>
+    <template if:true={data.length}>
+      <div class="table-container">
+        <table class="">
+          <thead>
+            <tr class="slds-line-height_reset">
+              <th class="grid-header" scope="col">
+                <div
+                  class="slds-truncate slds-text-align_center"
+                  title="Item"
+                >
+                  Item
+                </div>
+              </th>
+              <th class="grid-header" scope="col">
+                <div
+                  class="slds-truncate slds-text-align_center"
+                  title="Description"
+                >
+                  Description
+                </div>
+              </th>
+              <th class="grid-header" scope="col">
+                <div
+                  class="slds-truncate slds-text-align_center"
+                  title="Qty"
+                >
+                  Qty
+                </div>
+              </th>
+              <th class="grid-header" scope="col">
+                <div
+                  class="slds-truncate slds-text-align_center"
+                  title="Cost each ($)"
+                >
+                  Cost each ($)
+                </div>
+              </th>
+              <th class="grid-header" scope="col">
+                <div
+                  class="slds-truncate slds-text-align_center"
+                  title="Margin (%)"
+                >
+                  Margin (%)
+                </div>
+              </th>
+              <th class="grid-header" scope="col">
+                <div
+                  class="slds-truncate slds-text-align_center"
+                  title="Sell price ($)"
+                >
+                  Sell price ($)
+                </div>
+              </th>
+              <th class="grid-header" scope="col">
+                <div class="slds-truncate" title="Actions">Actions</div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <template for:each={data} for:item="row" for:index="index">
+              <tr key={row.rowId} class="slds-hint-parent">
+                <td class="grid-cell">
+                  <input
+                    type="text"
+                    name="Name"
+                    class="grid-input input-overflow"
+                    data-id={row.rowId}
+                    value={row.Name}
+                    onchange={handleInputChange}
+                    placeholder="Item"
+                  />
+                </td>
+                <td class="grid-cell">
+                  <input
+                    type="text"
+                    name="Description__c"
+                    class="grid-input input-overflow"
+                    data-id={row.rowId}
+                    value={row.Description__c}
+                    onchange={handleInputChange}
+                    placeholder="Description"
+                  />
+                </td>
+                <td class="grid-cell slds-text-align_center">
+                  <input
+                    type="text"
+                    name="Quantity__c"
+                    class="grid-input"
+                    data-id={row.rowId}
+                    value={row.Quantity__c}
+                    onchange={handleInputChange}
+                  />
+                </td>
+                <td class="grid-cell slds-text-align_center">
+                  <input
+                    type="text"
+                    name="Cost__c"
+                    class="grid-input"
+                    data-id={row.rowId}
+                    value={row.Cost__c}
+                    onchange={handleInputChange}
+                  />
+                </td>
+                <td class="grid-cell slds-text-align_center">
+                  <input
+                    type="text"
+                    name="Margin__c"
+                    class="grid-input"
+                    data-id={row.rowId}
+                    value={row.Margin__c}
+                    onchange={handleInputChange}
+                  />
+                </td>
+                <td class="calculated-cell slds-text-align_center">
+                  <input
+                    type="text"
+                    name="Price__c"
+                    class="grid-input"
+                    data-id={row.rowId}
+                    value={row.Price__c}
+                    onchange={handleInputChange}
+                    disabled
+                  />
+                </td>
+                <td class="slds-text-align_center grid-cell">
+                  <lightning-button-icon
+                    icon-name="utility:delete"
+                    variant="bare"
+                    alternative-text="Delete"
+                    title="Delete"
+                    onclick={handleDeleteRow}
+                    data-id={row.rowId}
+                  ></lightning-button-icon>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="slds-text-align_right calculated-cell">
+                <lightning-formatted-number
+                  value={totalCost}
+                  format-style="currency"
+                  currency-code="USD"
+                  maximum-fraction-digits="2"
+                ></lightning-formatted-number>
+              </td>
+              <td class="slds-text-align_right calculated-cell">
+                <lightning-formatted-number
+                  value={overallMargin}
+                  format-style="percent-fixed"
+                  maximum-fraction-digits="2"
+                ></lightning-formatted-number>
+              </td>
+              <td class="slds-text-align_right calculated-cell">
+                <lightning-formatted-number
+                  value={totalPrice}
+                  format-style="currency"
+                  currency-code="USD"
+                  maximum-fraction-digits="2"
+                ></lightning-formatted-number>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </template>
+    <template if:false={data.length}>
+      <c-no-data-illustration></c-no-data-illustration>
+    </template>
+    <template if:true={showButtons}>
+      <div class="slds-align_absolute-center slds-m-top_large slds-m-bottom_small">
+        <button class="slds-button slds-button_neutral" onclick={handleCancel}>
+          Cancel
+        </button>
+        <button
+          class="slds-button slds-button_brand"
+          onclick={validateRows}
+          disabled={isSaving}
+        >
+          Save
+        </button>
+      </div>
+    </template>
+  </div>
+</template>

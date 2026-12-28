@@ -11,10 +11,10 @@ OR(
   LEN(What_Was_Quoted__c) = 0,
   ISBLANK(Amount),
   ISBLANK(Expected_Commission__c),
-  ISBLANK(Deposit_Amount__c),
+  ISBLANK(Vendor_Deposit__c),
   ISBLANK(PO_or_Signed_Contract__c),
   ISBLANK(Date_of_Acceptance__c)
 )
 )</errorConditionFormula>
-    <errorMessage>To close a vendor-quoted Tri-Tech opportunity as Won, fill in What Was Quoted, Amount (the vendor&apos;s quoted amount), Expected Commission, Deposit Amount, PO or Signed Contract and Date of Acceptance.</errorMessage>
+    <errorMessage>To close a vendor-quoted Tri-Tech opportunity as Won, fill in What Was Quoted, Amount (the vendor&apos;s quoted amount), Expected Commission, Vendor Deposit, PO or Signed Contract and Date of Acceptance.</errorMessage>
 </ValidationRule>

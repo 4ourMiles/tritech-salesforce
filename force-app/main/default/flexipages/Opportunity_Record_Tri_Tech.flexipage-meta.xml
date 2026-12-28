@@ -431,7 +431,7 @@
             <fieldInstance>
                 <fieldInstanceProperties>
                     <name>uiBehavior</name>
-                    <value>none</value>
+                    <value>readonly</value>
                 </fieldInstanceProperties>
                 <fieldItem>Record.Deposit_Amount__c</fieldItem>
                 <identifier>RecordDeposit_Amount_cField</identifier>
@@ -473,6 +473,16 @@
                 </fieldInstanceProperties>
                 <fieldItem>Record.Expected_Commission__c</fieldItem>
                 <identifier>RecordExpected_Commission_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Vendor_Deposit__c</fieldItem>
+                <identifier>RecordVendor_Deposit_cField</identifier>
             </fieldInstance>
         </itemInstances>
         <name>Facet-tt-vendor-left</name>
@@ -903,6 +913,19 @@
                 </componentInstanceProperties>
                 <componentName>force:relatedListSingleContainer</componentName>
                 <identifier>force_relatedListSingleContainer5</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentName>createTriTechQuote</componentName>
+                <identifier>c_createTriTechQuote</identifier>
+                <visibilityRule>
+                    <criteria>
+                        <leftValue>{!Record.Vendor_Direct__c}</leftValue>
+                        <operator>EQUAL</operator>
+                        <rightValue>No</rightValue>
+                    </criteria>
+                </visibilityRule>
             </componentInstance>
         </itemInstances>
         <itemInstances>

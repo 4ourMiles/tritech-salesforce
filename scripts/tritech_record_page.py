@@ -77,17 +77,30 @@ rt = re.search(r'        <itemInstances>\n            <fieldInstance>(?:(?!</ite
 assert rt
 s = s.replace(rt.group(0), rt.group(0) + field('Vendor_Direct__c'))
 
-# 2. the parts quote builder does not belong on this page
+# 2. the Tri-Tech quotes list replaces the parts quote builder; it shows when Vendor Direct is No
 cpq = re.search(r'        <itemInstances>\n            <componentInstance>\n                <componentName>createPartSalesCpq</componentName>.*?</itemInstances>\n', s, re.S)
 assert cpq
-s = s.replace(cpq.group(0), '')
+s = s.replace(cpq.group(0), """        <itemInstances>
+            <componentInstance>
+                <componentName>createTriTechQuote</componentName>
+                <identifier>c_createTriTechQuote</identifier>
+                <visibilityRule>
+                    <criteria>
+                        <leftValue>{!Record.Vendor_Direct__c}</leftValue>
+                        <operator>EQUAL</operator>
+                        <rightValue>No</rightValue>
+                    </criteria>
+                </visibilityRule>
+            </componentInstance>
+        </itemInstances>
+""")
 
 # 3. new facets for the Amount and Deposit section and the vendor-direct section
 new_facets = (
     facet('Facet-tt-amount-left', field('Amount')) +
-    facet('Facet-tt-amount-right', field('Deposit_Amount__c')) +
+    facet('Facet-tt-amount-right', field('Deposit_Amount__c', 'readonly')) +
     facet('Facet-tt-amount-cols', column('flexipage_column_tt1', 'Facet-tt-amount-left') + column('flexipage_column_tt2', 'Facet-tt-amount-right')) +
-    facet('Facet-tt-vendor-left', field('Expected_Commission__c')) +
+    facet('Facet-tt-vendor-left', field('Expected_Commission__c') + field('Vendor_Deposit__c')) +
     facet('Facet-tt-vendor-right', field('What_Was_Quoted__c')) +
     facet('Facet-tt-vendor-cols', column('flexipage_column_tt3', 'Facet-tt-vendor-left') + column('flexipage_column_tt4', 'Facet-tt-vendor-right'))
 )

@@ -187,3 +187,48 @@ refused by the Tri-Tech rule when its fields are blank, then saves. No job numbe
 - New rule `Tri_Tech_Vendor_Direct_Required`: a Tri-Tech opportunity cannot be in any stage other than Qualification
   with Vendor Direct blank (this includes the closed-lost stages). Tested and rolled back (`checks/tritech/test8.apex`).
 - Open: a required upload of the vendor's quote before Closed Won (design agreed in chat, not built).
+
+## 20. Step 2: Tri-Tech quote objects and builder (Dec 28)
+
+**Objects**
+- `Tri_Tech_Quote__c` (master-detail to Opportunity, like Parts Quote). Fields: Quote_Label__c, Account_Name__c,
+  Prepared_For__c, Created_By__c ("Prepared By"), Quote_Total__c, Quote_Margin__c, Deposit_Amount__c, Syncing__c,
+  Approval_Status__c ("Status": Draft, In Review, Approved, Awarded, Denied), Clarifications__c, isAwarded__c,
+  Quote_Sequence__c, Quote_Year__c. The name is the quote number.
+- `Tri_Tech_Quote_Line__c` (master-detail to the quote): name = Item, Description__c, Quantity__c, Cost__c, Margin__c,
+  Price__c (sell price of the whole line).
+- Quote number: set by `TriTechQuoteTrigger` in the job number format (services code + location code + opportunity
+  owner initials + 2-digit year + 5-digit running number). Quotes have their own yearly sequence, separate from jobs.
+
+**Builder** (copies of the live Part Sales builder, pointed at the new objects)
+- Apex `TriTechQuoteManager` (from `PartSalesCpqManager`), `TriTechQuoteTriggerHandler`, `TriTechQuoteTrigger`,
+  test `TriTechQuoteManagerTest` (5 tests pass; coverage 80% / 97% / 100%).
+- LWC: `createTriTechQuote` (quotes list on the opportunity), `triTechQuote`, `triTechQuoteHeader`,
+  `triTechQuotePath`, `triTechQuoteGrid`, `triTechQuoteRelatedRecords`. Generated once by
+  `checks/tritech/gen/copy_lwc.py` and then edited by hand; the files in git are the source from here on.
+- Differences from Part Sales: a "Deposit required" field in the builder, saved with the lines; Save and Cancel show
+  with no lines; the margin no longer breaks when a quote has no lines; status names; Generate PDF reports that the
+  PDF is not built yet (step 4); Submit for Approval has no approval process yet (step 3).
+- Record page `Tri_Tech_Quote_Record_Page` is the default view for the quote object. The Part Sales quote page has a
+  sidebar note with a vendor website login on it; that note was not copied.
+- Opportunity page: the quotes list shows when Vendor Direct is No.
+
+**Opportunity follows the synced quote**
+- `Opportunity.Synced_Tri_Tech_Quote__c` (lookup). The quote trigger keeps it and `Amount` in step with the synced
+  quote: on sync, on a changed total, on unsync and on delete.
+- `Opportunity.Deposit_Amount__c` is now a **formula**: the synced quote's deposit, or `Vendor_Deposit__c` (new
+  currency field) when Vendor Direct is Yes. The old currency field was deleted from the sandbox first.
+- New rule `Tri_Tech_Amount_From_Quote`: without Vendor Direct, Amount cannot be typed on the opportunity.
+- `Tri_Tech_Closed_Won_Fields` now also needs a synced quote (and so a deposit on it). The approved-quote check
+  comes with step 3. `Tri_Tech_Vendor_Direct_Closed_Won` asks for Vendor Deposit.
+- Permission set `Tri_Tech_Sales_Access`: both objects, their fields, the Apex class, read on Opportunity.
+
+**Tested** (rolled back, `checks/tritech/test9.apex`): typing Amount is refused with and without a synced quote;
+quote number SCDERA2600001; Closed Won refused with no synced quote and with no deposit on the quote; a changed
+quote total and deposit reach the opportunity; Closed Won saves once synced with a deposit; vendor direct refused
+without Vendor Deposit and saves with it. **Not checked on screen.**
+
+**Notes for production later**
+- Deploy with `sourceApiVersion` 66.0 (the project's). The record page failed to deploy at 62.0.
+- `Deposit_Amount__c` is new in production as a formula, so there is no field to delete there.
+- The Sales app page assignment and the Tri-Tech path are set up as in step 17 and 18.

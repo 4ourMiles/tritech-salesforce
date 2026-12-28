@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Syncing__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Ticked on the one quote whose total and deposit show on the opportunity.</description>
+    <label>Syncing</label>
+    <type>Checkbox</type>
+</CustomField>

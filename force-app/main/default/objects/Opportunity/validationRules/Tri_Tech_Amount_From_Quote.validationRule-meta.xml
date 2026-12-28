@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Tri_Tech_Amount_From_Quote</fullName>
+    <active>true</active>
+    <description>Tri-Tech, quote built in Salesforce: Amount is written by the synced Tri-Tech quote and cannot be typed on the opportunity. Vendor Direct opportunities are exempt.</description>
+    <errorConditionFormula>AND(
+  RecordType.DeveloperName = &apos;Tri_Tech&apos;,
+  NOT(ISPICKVAL(Vendor_Direct__c, &apos;Yes&apos;)),
+  ISCHANGED(Amount),
+  NOT(ISBLANK(Amount)),
+  OR(
+    ISBLANK(Synced_Tri_Tech_Quote__c),
+    Amount &lt;&gt; Synced_Tri_Tech_Quote__r.Quote_Total__c
+  )
+)</errorConditionFormula>
+    <errorDisplayField>Amount</errorDisplayField>
+    <errorMessage>The Amount comes from the synced Tri-Tech quote. Change the quote instead, or set Vendor Direct to Yes to enter the vendor&apos;s amount.</errorMessage>
+</ValidationRule>

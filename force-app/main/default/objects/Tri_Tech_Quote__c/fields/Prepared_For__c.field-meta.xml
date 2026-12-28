@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Prepared_For__c</fullName>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <label>Prepared For</label>
+    <referenceTo>Contact</referenceTo>
+    <relationshipLabel>Tri-Tech Quotes</relationshipLabel>
+    <relationshipName>Tri_Tech_Quotes</relationshipName>
+    <required>true</required>
+    <type>Lookup</type>
+</CustomField>

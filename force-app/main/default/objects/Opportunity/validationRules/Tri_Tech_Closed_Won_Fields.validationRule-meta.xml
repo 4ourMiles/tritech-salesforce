@@ -2,16 +2,17 @@
 <ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Tri_Tech_Closed_Won_Fields</fullName>
     <active>true</active>
-    <description>Tri-Tech, quote built in Salesforce: what Closed Won needs. The synced, approved Tri-Tech quote check is added when the quote object is built.</description>
+    <description>Tri-Tech, quote built in Salesforce: what Closed Won needs. Needs a synced Tri-Tech quote with a deposit on it. The approved-quote check is added with the approval step.</description>
     <errorConditionFormula>AND(
 RecordType.DeveloperName = &apos;Tri_Tech&apos;,
 NOT(ISPICKVAL(Vendor_Direct__c, 'Yes')),
 ISPICKVAL(StageName, &apos;Closed Won&apos;),
 OR(
+  ISBLANK(Synced_Tri_Tech_Quote__c),
   ISBLANK(Deposit_Amount__c),
   ISBLANK(PO_or_Signed_Contract__c),
   ISBLANK(Date_of_Acceptance__c)
 )
 )</errorConditionFormula>
-    <errorMessage>To close a Tri-Tech opportunity as Won, fill in Deposit Amount, PO or Signed Contract and Date of Acceptance. If the vendor quoted the customer directly, set Vendor Direct to Yes.</errorMessage>
+    <errorMessage>To close a Tri-Tech opportunity as Won, sync a Tri-Tech quote that has a deposit amount, and fill in PO or Signed Contract and Date of Acceptance. If the vendor quoted the customer directly, set Vendor Direct to Yes.</errorMessage>
 </ValidationRule>
