@@ -102,3 +102,26 @@ What the standard path requires (candidates to relax for Tri-Tech):
 
 Open: the real services code; which of the fields above Tri-Tech can skip; whether a vendor-direct
 sale needs a job number; price book and products; quote template; award notifications.
+
+## December 28, 2026 (evening): direction settled, plan before build
+
+Nick decided Tri-Tech gets its own flow modelled on Part Sales (own quote objects, builder, PDF,
+approval, award notice), plus a required deposit and a job number at Closed Won. Tri-Tech never has
+labor or retainage; sales numbers come from the opportunity. The standard-flow build in steps 7 to
+10 above is to be undone when the new build starts (the plan lists what is kept).
+
+Nothing further is built until Nick has reviewed:
+- Plan: "Tri-Tech opportunity and quote: build plan", https://claude.ai/artifact/Ras9GW9shgKiFycf64NrFK
+- Mockups: "Tri-Tech opportunity and quote: mockups", https://claude.ai/artifact/QQnpFaFWv916rMcTNXMatA
+
+Facts the plan rests on (read from the sandbox):
+- Live parts builder: `createPartSalesCpq` on the Parts Opportunity page; `partSalesCpq`,
+  `partSalesCpqHeader`, `partSalesCpqPath`, `partsSalesCpqDataGrid`, `partSalesCpqRelatedRecords` on
+  Parts_Quote_Record_Page1; Apex `PartSalesCpqManager`; PDFs `PartsPdf`, `PartsOrderPdf`. The
+  `partsCpq*` components and `PartQuotesManager` are the older generation.
+- Parts approval: needed when Quote_Total__c > CreatedBy.Parts_Quoting_Authority__c or margin < 20%;
+  approver is the user's approving manager; an auto-approve process covers the rest.
+- "Flow - Dispatcher Assignment - Final" is a before-save flow on the standard Quote. It reads
+  Dispatcher__c by Service_Type__c / location and sets Quote.Dispatcher__c and
+  Dispatcher_Notification__c. It does not run for a custom quote object or an opportunity.
+- The sandbox has no Dispatcher__c records.
