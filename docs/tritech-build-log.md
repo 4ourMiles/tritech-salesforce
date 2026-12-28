@@ -181,3 +181,9 @@ refused by the Tri-Tech rule when its fields are blank, then saves. No job numbe
   Build Quote and Pending Close; Closed Won is refused with the right message for each path when the fields are
   blank and saves when they are filled. Not checked on screen.
 - Still to change with the quote step: Amount and Deposit are controlled by the synced quote on the quote path.
+
+## 19. Vendor Direct required (Dec 28)
+
+- New rule `Tri_Tech_Vendor_Direct_Required`: a Tri-Tech opportunity cannot be in any stage other than Qualification
+  with Vendor Direct blank (this includes the closed-lost stages). Tested and rolled back (`checks/tritech/test8.apex`).
+- Open: a required upload of the vendor's quote before Closed Won (design agreed in chat, not built).

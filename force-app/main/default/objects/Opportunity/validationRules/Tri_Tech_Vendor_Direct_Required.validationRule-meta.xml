@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Tri_Tech_Vendor_Direct_Required</fullName>
+    <active>true</active>
+    <description>Tri-Tech: Vendor Direct (Yes or No) must be answered before the opportunity leaves Qualification.</description>
+    <errorConditionFormula>AND(
+  RecordType.DeveloperName = &apos;Tri_Tech&apos;,
+  NOT(ISPICKVAL(StageName, &apos;Qualification&apos;)),
+  ISBLANK(TEXT(Vendor_Direct__c))
+)</errorConditionFormula>
+    <errorDisplayField>Vendor_Direct__c</errorDisplayField>
+    <errorMessage>Choose Yes or No for Vendor Direct before moving past Qualification.</errorMessage>
+</ValidationRule>
