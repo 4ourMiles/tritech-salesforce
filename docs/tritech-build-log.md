@@ -150,3 +150,18 @@ Plan reviewed by Nick; answers recorded in the plan doc. Step 1 of the plan is i
 Tested, rolled back (`checks/tritech/test4.apex`, `test5.apex`): both paths move Customer Info to
 Build Quote to Pending Close; Closed Won is refused without a customer number on the account, then
 refused by the Tri-Tech rule when its fields are blank, then saves. No job number yet (step 5).
+
+## 17. Tri-Tech opportunity Lightning record page (Dec 28)
+
+- New record page `Opportunity_Record_Tri_Tech` (label "Tri-Tech Opportunity"), generated from the Part Sales page
+  (`Opportunity_Record_Parts_Opportunity`) by `scripts/tritech_record_page.py`. The page uses Dynamic Forms, so the
+  fields shown come from the page, not from the page layout.
+- Differences from the Part Sales page: the parts quote builder is removed; the won section shows PO or Signed
+  Contract, Date of Acceptance and Job Number (read-only) in place of the parts fields; two new sections,
+  "Amount and Deposit" and "If the Vendor Quoted the Customer Directly".
+- Assigned in the Sales app (`standard__LightningSales`) to record type Tri-Tech for the same 12 profiles that have
+  the Part Sales page (desktop). The assignment is not in git: it is part of the Sales app file, deployed from a
+  retrieved copy. **For production: activate the page for the Tri-Tech record type in Lightning App Builder
+  (Activation > App, Record Type, and Profile) instead of deploying the app file.**
+- The Tri-Tech quotes list and the Closed Won checklist are added to this page in step 2.
+- Not checked on screen.
