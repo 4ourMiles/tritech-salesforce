@@ -121,11 +121,6 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
-        <field>Tri_Tech_Quote_Line__c.Link__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
         <editable>false</editable>
         <field>Tri_Tech_Quote_Line__c.Sell_Price__c</field>
         <readable>true</readable>

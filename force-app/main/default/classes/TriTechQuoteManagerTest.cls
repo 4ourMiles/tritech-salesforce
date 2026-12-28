@@ -52,7 +52,6 @@ private class TriTechQuoteManagerTest {
     l.quantity = qty;
     l.cost = cost;
     l.margin = margin;
-    l.link = 'https://example.com/' + item;
     return l;
   }
 
@@ -95,12 +94,7 @@ private class TriTechQuoteManagerTest {
     System.assertEquals(500, first.deposit);
     System.assertEquals(false, first.locked);
 
-    // a file on the pump line survives the next save because the line keeps its id
     Id pumpId = first.lines[0].id;
-    ContentVersion cv = new ContentVersion(Title = 'Vendor quote', PathOnClient = 'vendor.pdf', VersionData = Blob.valueOf('pdf'));
-    insert cv;
-    Id docId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :cv.Id].ContentDocumentId;
-    insert new ContentDocumentLink(LinkedEntityId = pumpId, ContentDocumentId = docId, ShareType = 'V');
 
     TriTechQuoteManager.QuoteData second = TriTechQuoteManager.saveQuote(
       q.Id,
@@ -112,25 +106,9 @@ private class TriTechQuoteManagerTest {
     System.assertEquals(2, second.lines.size(), 'the valve was removed, the gasket added');
     System.assertEquals('Gasket', second.lines[0].item, 'lines come back in screen order');
     System.assertEquals(pumpId, second.lines[1].id);
-    System.assertEquals(1, second.lines[1].files.size());
-    System.assertEquals('Vendor quote.pdf', second.lines[1].files[0].title);
     System.assertEquals(1240, second.total, 'gasket 40, pump 1200');
     System.assertEquals(null, second.deposit);
 
-    TriTechQuoteManager.removeLineFile(pumpId, docId);
-    System.assertEquals(0, TriTechQuoteManager.getQuote(q.Id).lines[1].files.size());
-    try {
-      TriTechQuoteManager.removeLineFile(pumpId, docId);
-      System.assert(false, 'a file that is not attached cannot be removed');
-    } catch (AuraHandledException e) {
-      System.assert(true);
-    }
-    try {
-      TriTechQuoteManager.removeLineFile(o.Id, docId);
-      System.assert(false, 'only quote lines');
-    } catch (AuraHandledException e) {
-      System.assert(true);
-    }
     try {
       TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'No quantity', null, 5, 50) }, null, null);
       System.assert(false, 'a line without a quantity is refused');

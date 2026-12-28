@@ -1,301 +1,214 @@
 <template>
   <template if:false={loaded}>
-    <div class="slds-card slds-p-around_large slds-m-top_medium slds-is-relative" style="min-height: 8rem">
+    <div class="card pad loading">
       <lightning-spinner alternative-text="Loading the quote" size="small"></lightning-spinner>
     </div>
   </template>
 
   <template if:true={loaded}>
     <template if:true={locked}>
-      <div class="slds-scoped-notification slds-theme_warning slds-m-top_medium" role="status">
-        This quote is in review. It cannot be changed until it is approved, rejected or recalled.
+      <div class="notice" role="status">
+        <strong>This quote is in review.</strong> It cannot be changed until it is approved, rejected or recalled.
       </div>
     </template>
     <template if:true={isApproved}>
-      <div class="slds-scoped-notification slds-scoped-notification_light slds-m-top_medium" role="status">
-        This quote is {status}. Saving a change puts it back to Draft and it will need approval again.
+      <div class="notice" role="status">
+        <strong>This quote is {status}.</strong> Saving a change sends it back to Draft and it will need approval again.
       </div>
     </template>
 
-    <!-- Lines -->
-    <div class="slds-card slds-p-around_small slds-m-top_medium">
-      <div class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_small">
-        <h2 class="slds-text-heading_small"><b>Quote lines</b></h2>
-        <lightning-button label="Add line" icon-name="utility:add" onclick={handleAddRow} disabled={locked}></lightning-button>
+    <!-- Quote lines -->
+    <section class="card">
+      <div class="cardhead">
+        <h2>Quote lines</h2>
+        <span class="hint">Click a cell to edit.</span>
       </div>
-
-      <template if:false={hasRows}>
-        <p class="slds-p-around_medium slds-text-color_weak slds-text-align_center">
-          No lines yet. Choose Add line to start the quote.
-        </p>
-      </template>
-
-      <template if:true={hasRows}>
-        <div class="scroll">
-          <table class="lines slds-table slds-table_bordered">
-            <thead>
-              <tr>
-                <th class="c-num" scope="col">#</th>
-                <th class="c-item" scope="col">Item</th>
-                <th scope="col">Description</th>
-                <th class="c-qty num" scope="col">Qty</th>
-                <th class="c-cost num" scope="col">Cost each</th>
-                <th class="c-margin num" scope="col">Margin %</th>
-                <th class="c-sell num" scope="col">Sell price</th>
-                <th class="c-link" scope="col">Link</th>
-                <th class="c-files" scope="col">PDFs</th>
-                <th class="c-del" scope="col"><span class="slds-assistive-text">Remove</span></th>
+      <div class="scroll">
+        <table class="lines">
+          <thead>
+            <tr>
+              <th class="c-num num" scope="col">#</th>
+              <th class="c-item" scope="col">Item</th>
+              <th scope="col">Description</th>
+              <th class="c-qty num" scope="col">Qty</th>
+              <th class="c-cost num" scope="col">Cost each</th>
+              <th class="c-margin num" scope="col">Margin</th>
+              <th class="c-sell num" scope="col">Sell price</th>
+              <th class="c-del" scope="col"><span class="slds-assistive-text">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <template for:each={viewRows} for:item="row">
+              <tr key={row.key}>
+                <td class="rownum num">{row.number}</td>
+                <td class="edit">
+                  <input
+                    type="text"
+                    class={row.itemCss}
+                    aria-label="Item"
+                    maxlength="80"
+                    placeholder="Item"
+                    value={row.item}
+                    data-key={row.key}
+                    data-field="item"
+                    onchange={handleText}
+                    onkeydown={handleKey}
+                    disabled={locked}
+                  />
+                </td>
+                <td class="edit">
+                  <input
+                    type="text"
+                    class="cell"
+                    aria-label="Description"
+                    maxlength="255"
+                    placeholder="Description"
+                    value={row.description}
+                    data-key={row.key}
+                    data-field="description"
+                    onchange={handleText}
+                    onkeydown={handleKey}
+                    disabled={locked}
+                  />
+                </td>
+                <td class="edit">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class={row.quantity.css}
+                    aria-label="Quantity"
+                    value={row.quantity.value}
+                    data-key={row.key}
+                    data-field="quantity"
+                    onfocus={handleNumberFocus}
+                    onblur={handleNumberBlur}
+                    onchange={handleNumber}
+                    onkeydown={handleKey}
+                    disabled={locked}
+                  />
+                </td>
+                <td class="edit">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class={row.cost.css}
+                    aria-label="Cost each"
+                    value={row.cost.value}
+                    data-key={row.key}
+                    data-field="cost"
+                    onfocus={handleNumberFocus}
+                    onblur={handleNumberBlur}
+                    onchange={handleNumber}
+                    onkeydown={handleKey}
+                    disabled={locked}
+                  />
+                </td>
+                <td class="edit">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class={row.margin.css}
+                    aria-label="Margin percent"
+                    value={row.margin.value}
+                    data-key={row.key}
+                    data-field="margin"
+                    onfocus={handleNumberFocus}
+                    onblur={handleNumberBlur}
+                    onchange={handleNumber}
+                    onkeydown={handleKey}
+                    disabled={locked}
+                  />
+                </td>
+                <td class="sell num">{row.sell}</td>
+                <td class="del">
+                  <button
+                    type="button"
+                    class="iconbtn"
+                    title={row.removeLabel}
+                    aria-label={row.removeLabel}
+                    data-key={row.key}
+                    onclick={handleDeleteRow}
+                    disabled={locked}
+                  >
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.6 9.5h6.8L12 4M6.6 6.5v4.5M9.4 6.5v4.5"></path>
+                    </svg>
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              <template for:each={viewRows} for:item="row">
-                <tr key={row.key}>
-                  <td><span class="rownum">{row.number}</span></td>
-                  <td>
-                    <lightning-input
-                      type="text"
-                      variant="label-hidden"
-                      label="Item"
-                      max-length="80"
-                      required
-                      message-when-value-missing="Enter an item"
-                      value={row.item}
-                      data-key={row.key}
-                      data-field="item"
-                      onchange={handleCell}
-                      disabled={locked}
-                    ></lightning-input>
-                  </td>
-                  <td>
-                    <lightning-input
-                      type="text"
-                      variant="label-hidden"
-                      label="Description"
-                      max-length="255"
-                      value={row.description}
-                      data-key={row.key}
-                      data-field="description"
-                      onchange={handleCell}
-                      disabled={locked}
-                    ></lightning-input>
-                  </td>
-                  <td>
-                    <lightning-input
-                      type="number"
-                      variant="label-hidden"
-                      label="Quantity"
-                      step="0.01"
-                      min="0.01"
-                      required
-                      message-when-value-missing="Enter a quantity"
-                      message-when-range-underflow="Must be more than 0"
-                      value={row.quantity}
-                      data-key={row.key}
-                      data-field="quantity"
-                      onchange={handleCell}
-                      disabled={locked}
-                    ></lightning-input>
-                  </td>
-                  <td>
-                    <lightning-input
-                      type="number"
-                      variant="label-hidden"
-                      label="Cost each"
-                      formatter="currency"
-                      step="0.01"
-                      min="0"
-                      required
-                      message-when-value-missing="Enter a cost"
-                      value={row.cost}
-                      data-key={row.key}
-                      data-field="cost"
-                      onchange={handleCell}
-                      disabled={locked}
-                    ></lightning-input>
-                  </td>
-                  <td>
-                    <lightning-input
-                      type="number"
-                      variant="label-hidden"
-                      label="Margin percent"
-                      step="0.01"
-                      min="0"
-                      max="99.99"
-                      required
-                      message-when-value-missing="Enter a margin"
-                      message-when-range-overflow="Under 100"
-                      value={row.margin}
-                      data-key={row.key}
-                      data-field="margin"
-                      onchange={handleCell}
-                      disabled={locked}
-                    ></lightning-input>
-                  </td>
-                  <td class="num">
-                    <span class="readout">
-                      <lightning-formatted-number value={row.sell} format-style="currency" currency-code="USD"></lightning-formatted-number>
-                    </span>
-                  </td>
-                  <td>
-                    <div class="linkcell">
-                      <lightning-input
-                        type="url"
-                        variant="label-hidden"
-                        label="Link"
-                        placeholder="https://"
-                        max-length="255"
-                        message-when-type-mismatch="Start with https://"
-                        value={row.link}
-                        data-key={row.key}
-                        data-field="link"
-                        onchange={handleCell}
-                        disabled={locked}
-                      ></lightning-input>
-                      <template if:true={row.hasLink}>
-                        <a href={row.link} target="_blank" rel="noopener noreferrer" title="Open the link in a new tab">
-                          <lightning-icon icon-name="utility:new_window" size="x-small" alternative-text="Open the link"></lightning-icon>
-                        </a>
-                      </template>
-                    </div>
-                  </td>
-                  <td>
-                    <lightning-button
-                      icon-name="utility:attach"
-                      label={row.filesLabel}
-                      title={row.filesTitle}
-                      data-key={row.key}
-                      onclick={handleOpenFiles}
-                      disabled={row.unsaved}
-                    ></lightning-button>
-                  </td>
-                  <td>
-                    <lightning-button-icon
-                      icon-name="utility:delete"
-                      variant="bare"
-                      alternative-text="Remove this line"
-                      title="Remove this line"
-                      class="slds-m-top_x-small"
-                      data-key={row.key}
-                      onclick={handleDeleteRow}
-                      disabled={locked}
-                    ></lightning-button-icon>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-            <tfoot>
+            </template>
+            <template if:false={hasRows}>
               <tr>
-                <td></td>
-                <td colspan="3">Totals</td>
-                <td class="num">
-                  <lightning-formatted-number value={totalCost} format-style="currency" currency-code="USD"></lightning-formatted-number>
-                </td>
-                <td class="num">
-                  <lightning-formatted-number value={overallMargin} format-style="percent-fixed" maximum-fraction-digits="2"></lightning-formatted-number>
-                </td>
-                <td class="num">
-                  <lightning-formatted-number value={totalSell} format-style="currency" currency-code="USD"></lightning-formatted-number>
-                </td>
-                <td colspan="3"></td>
+                <td colspan="8" class="empty">No lines yet. Add a line to start the quote.</td>
               </tr>
-            </tfoot>
-          </table>
-        </div>
-      </template>
-    </div>
-
-    <!-- Deposit and clarifications -->
-    <div class="slds-card slds-p-around_small slds-m-top_medium">
-      <div class="slds-grid slds-wrap slds-gutters">
-        <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-4">
-          <h2 class="slds-text-heading_small slds-m-bottom_small"><b>Deposit</b></h2>
-          <lightning-input
-            type="number"
-            label="Deposit required"
-            formatter="currency"
-            step="0.01"
-            min="0"
-            value={deposit}
-            onchange={handleDeposit}
-            disabled={locked}
-          ></lightning-input>
-          <dl class="slds-m-top_medium">
-            <dt class="slds-text-title">Quote total</dt>
-            <dd class="slds-m-bottom_x-small">
-              <lightning-formatted-number value={totalSell} format-style="currency" currency-code="USD"></lightning-formatted-number>
-            </dd>
-            <dt class="slds-text-title">Balance after deposit</dt>
-            <dd>
-              <lightning-formatted-number value={balance} format-style="currency" currency-code="USD"></lightning-formatted-number>
-            </dd>
-          </dl>
-        </div>
-        <div class="slds-col slds-size_1-of-1 slds-medium-size_3-of-4">
-          <h2 class="slds-text-heading_small slds-m-bottom_small"><b>Clarifications</b></h2>
-          <lightning-input-rich-text
-            label="Clarifications"
-            placeholder="Anything the customer should know: exclusions, lead times, freight."
-            value={clarifications}
-            onchange={handleClarifications}
-            disabled={locked}
-          ></lightning-input-rich-text>
-        </div>
+            </template>
+            <tr>
+              <td colspan="8" class="addrow">
+                <button type="button" class="slds-button slds-button_outline-brand" onclick={handleAddRow} disabled={locked}>
+                  + Add line
+                </button>
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td></td>
+              <td colspan="3">Totals</td>
+              <td class="num">{totalCost}</td>
+              <td class="num">{overallMargin}</td>
+              <td class="num grand">{totalSell}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
+    </section>
+
+    <!-- Summary and clarifications -->
+    <div class="below">
+      <section class="card pad summary">
+        <h2>Summary</h2>
+        <div class="kv"><span>Total cost</span><b>{totalCost}</b></div>
+        <div class="kv"><span>Margin</span><b>{overallMargin}</b></div>
+        <div class="kv total"><span>Quote total</span><b>{totalSell}</b></div>
+        <div class="rule"></div>
+        <label class="deplabel" for="deposit">Deposit required</label>
+        <input
+          id="deposit"
+          type="text"
+          inputmode="decimal"
+          class={depositCss}
+          value={depositShown}
+          onfocus={handleDepositFocus}
+          onblur={handleDepositBlur}
+          onchange={handleDeposit}
+          onkeydown={handleKey}
+          disabled={locked}
+        />
+        <div class="kv"><span>Balance after deposit</span><b>{balance}</b></div>
+      </section>
+
+      <section class="card pad clar">
+        <h2>Clarifications</h2>
+        <p class="hint">Printed on the quote under the lines, with its formatting.</p>
+        <lightning-input-rich-text
+          label="Clarifications"
+          formats={formats}
+          value={clarifications}
+          onchange={handleClarifications}
+          disabled={locked}
+        ></lightning-input-rich-text>
+      </section>
     </div>
 
     <template if:true={dirty}>
-      <div class="savebar slds-p-around_small slds-m-top_medium slds-text-align_center">
-        <span class="slds-m-right_medium slds-text-color_weak">You have unsaved changes.</span>
-        <lightning-button label="Cancel" onclick={handleCancel} class="slds-m-right_small" disabled={saving}></lightning-button>
-        <lightning-button variant="brand" label="Save" onclick={handleSave} disabled={saveDisabled}></lightning-button>
+      <div class="savebar">
+        <span class="hint">Unsaved changes.</span>
+        <div>
+          <button type="button" class="slds-button slds-button_neutral" onclick={handleCancel} disabled={saving}>Cancel</button>
+          <button type="button" class="slds-button slds-button_brand" onclick={handleSave} disabled={saveDisabled}>Save</button>
+        </div>
       </div>
     </template>
-  </template>
-
-  <!-- PDFs on one line -->
-  <template if:true={filesOpen}>
-    <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
-      <div class="slds-modal__container">
-        <header class="slds-modal__header">
-          <h2 class="slds-text-heading_medium">{filesHeading}</h2>
-        </header>
-        <div class="slds-modal__content slds-p-around_medium">
-          <template if:true={filesEmpty}>
-            <p class="slds-text-color_weak slds-m-bottom_medium">No PDFs on this line yet.</p>
-          </template>
-          <template if:false={filesEmpty}>
-            <ul class="filelist slds-m-bottom_medium">
-              <template for:each={filesRow.files} for:item="file">
-                <li key={file.documentId}>
-                  <a href="#" data-id={file.documentId} onclick={handlePreviewFile}>{file.title}</a>
-                  <lightning-button-icon
-                    icon-name="utility:delete"
-                    variant="bare"
-                    alternative-text="Remove this PDF"
-                    title="Remove this PDF"
-                    data-id={file.documentId}
-                    onclick={handleRemoveFile}
-                    disabled={locked}
-                  ></lightning-button-icon>
-                </li>
-              </template>
-            </ul>
-          </template>
-          <lightning-file-upload
-            label="Attach PDFs"
-            name="lineFiles"
-            accept={acceptedFormats}
-            record-id={filesRow.id}
-            multiple
-            onuploadfinished={handleUploaded}
-            disabled={locked}
-          ></lightning-file-upload>
-        </div>
-        <footer class="slds-modal__footer">
-          <lightning-button label="Done" onclick={handleCloseFiles}></lightning-button>
-        </footer>
-      </div>
-    </section>
-    <div class="slds-backdrop slds-backdrop_open"></div>
   </template>
 </template>

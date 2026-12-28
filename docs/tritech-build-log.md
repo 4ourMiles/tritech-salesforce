@@ -256,3 +256,27 @@ After Nick's first look at step 2.
 - Tests: `TriTechQuoteManagerTest` 4 pass; coverage 94% / 100% / 100%. **The new screen has not been opened on
   screen by me.**
 - For production: none of the deleted fields ever existed there, so there is nothing to delete.
+
+## 22. Quote screen rebuilt to the approved mockup (Dec 28)
+
+Nick rejected the first screen on sight and approved a mockup (board 2 of the mockups) before this build.
+
+- **One screen, three components:** `triTechQuote` (page), `triTechQuoteHeader` (label, number, actions, facts,
+  status steps), `triTechQuoteEditor` (lines, summary, deposit, clarifications, save bar). `triTechQuotePath` was
+  deleted: the status steps are display only, so status changes only through Submit for approval and the
+  opportunity. **This was my call; Nick had not answered that question when he left.**
+- **Lines grid:** cells read as text and open on one click; number cells show formatted values and select their
+  raw value when clicked; Enter or Tab finishes a cell; trash can removes a line; Add line under the last row.
+  A save with a missing item, quantity, cost or margin is refused, the cells are marked and a message names them.
+- **Summary** (total cost, margin, quote total, deposit required, balance) and **Clarifications** (rich text:
+  bold, italic, underline, lists, link, clear) sit beneath the lines. Delete is in the header's menu.
+- **Documents** go in the standard Files related list on the quote page, under the screen, followed by Approval
+  History. The per-line PDFs and link were dropped; `Link__c` on the line was deleted, and `removeLineFile` and the
+  file handling in Apex were removed.
+- Quote record page uses the one-column template (`flexipage:recordHomeSingleColTemplateDesktop`).
+- **Checked:** Apex tests 4 pass (95% / 100% / 100%). The two components were run outside Salesforce with sample
+  data (real LWC code, stand-ins for Apex and the rich text box) in a headless browser: a click on Cost each showed
+  the raw value selected, typing and Tab updated sell price and totals and showed the save bar, Add line focused the
+  new Item cell, a bad save marked two cells and named them, and a good save sent the right lines and deposit.
+  **Not opened inside Salesforce by me**: the rich text toolbar, the Files list, the org's colours and the header
+  menu icon are unchecked.

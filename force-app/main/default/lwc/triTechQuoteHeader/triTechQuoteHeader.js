@@ -16,13 +16,35 @@ export default class TriTechQuoteHeader extends NavigationMixin(
   isModalOpen = false;
   isDeleteDisabled = false;
 
-  get isSyncing() {
-    return this.recordData.Syncing__c
-      ? this.recordData.Syncing__c.value
-      : false;
+  get syncedLabel() {
+    return this.recordData.Syncing__c ? "Yes" : "No";
   }
 
-  viewOpportunity() {
+  // The status steps are display only: status changes through Submit for approval and the opportunity.
+  get steps() {
+    const status = this.recordData.Approval_Status__c;
+    const names = ["Draft", "In Review", "Approved", "Awarded"];
+    if (status === "Denied") names.push("Denied");
+    return names.map((name) => ({
+      label: name === "In Review" ? "In review" : name,
+      css: name === status ? "step on" : "step",
+      current: name === status ? "step" : null
+    }));
+  }
+
+  handleMenu(event) {
+    if (event.detail.value === "delete") {
+      this.openModal();
+    }
+  }
+
+  // Tells the page the quote changed on the server so it re-reads it.
+  announceChange() {
+    this.dispatchEvent(new CustomEvent("quotechanged"));
+  }
+
+  viewOpportunity(event) {
+    if (event) event.preventDefault();
     this[NavigationMixin.Navigate]({
       type: "standard__recordPage",
       attributes: {
@@ -32,7 +54,8 @@ export default class TriTechQuoteHeader extends NavigationMixin(
       }
     });
   }
-  viewAccount() {
+  viewAccount(event) {
+    if (event) event.preventDefault();
     this[NavigationMixin.Navigate]({
       type: "standard__recordPage",
       attributes: {
@@ -77,6 +100,7 @@ export default class TriTechQuoteHeader extends NavigationMixin(
     })
       .then(() => {
         this.dispatchEvent(new RefreshEvent());
+        this.announceChange();
         this.dispatchEvent(
           new ShowToastEvent({
             title: "Success",
@@ -131,6 +155,7 @@ export default class TriTechQuoteHeader extends NavigationMixin(
     submitForApproval({ quoteId: this.recordData.Id })
       .then(() => {
         this.dispatchEvent(new RefreshEvent());
+        this.announceChange();
         this.dispatchEvent(
           new ShowToastEvent({
             title: "Success",
@@ -163,6 +188,7 @@ export default class TriTechQuoteHeader extends NavigationMixin(
       .then(() => {
         this.showSpinner = false;
         this.dispatchEvent(new RefreshEvent());
+        this.announceChange();
         this.dispatchEvent(
           new ShowToastEvent({
             title: "Success",
@@ -197,6 +223,7 @@ export default class TriTechQuoteHeader extends NavigationMixin(
         );
         this.isDeleteDisabled = false;
         this.handleModalClose();
+        this.viewOpportunity();
       })
       .catch((error) => {
         this.isDeleteDisabled = false;

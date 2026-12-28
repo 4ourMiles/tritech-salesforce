@@ -1,16 +1,11 @@
 /**
  * Server side of the Tri-Tech quote screens.
  * Started as a copy of PartSalesCpqManager; the quote screen now loads and
- * saves a whole quote in one call (lines, deposit, clarifications) and lines
- * keep their record ids so files attached to a line stay attached.
+ * saves a whole quote in one call (lines, deposit, clarifications). Documents
+ * are attached to the quote itself with the standard Files list.
  * Quote total, cost and margin are calculated by Salesforce from the lines.
  */
 public with sharing class TriTechQuoteManager {
-  public class LineFile {
-    @AuraEnabled public Id documentId;
-    @AuraEnabled public String title;
-  }
-
   public class QuoteLine {
     @AuraEnabled public Id id { get; set; }
     @AuraEnabled public String item { get; set; }
@@ -18,8 +13,6 @@ public with sharing class TriTechQuoteManager {
     @AuraEnabled public Decimal quantity { get; set; }
     @AuraEnabled public Decimal cost { get; set; }
     @AuraEnabled public Decimal margin { get; set; }
-    @AuraEnabled public String link { get; set; }
-    @AuraEnabled public List<LineFile> files { get; set; }
   }
 
   public class QuoteData {
@@ -71,9 +64,8 @@ public with sharing class TriTechQuoteManager {
     data.locked = [SELECT COUNT() FROM ProcessInstance WHERE TargetObjectId = :quoteId AND Status = 'Pending'] > 0;
     data.lines = new List<QuoteLine>();
 
-    Map<Id, QuoteLine> byId = new Map<Id, QuoteLine>();
     for (Tri_Tech_Quote_Line__c l : [
-      SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c, Link__c
+      SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c
       FROM Tri_Tech_Quote_Line__c
       WHERE Tri_Tech_Quote__c = :quoteId
       WITH SECURITY_ENFORCED
@@ -86,24 +78,7 @@ public with sharing class TriTechQuoteManager {
       line.quantity = l.Quantity__c;
       line.cost = l.Cost__c;
       line.margin = l.Margin__c;
-      line.link = l.Link__c;
-      line.files = new List<LineFile>();
       data.lines.add(line);
-      byId.put(l.Id, line);
-    }
-    if (!byId.isEmpty()) {
-      for (ContentDocumentLink cdl : [
-        SELECT LinkedEntityId, ContentDocumentId, ContentDocument.Title, ContentDocument.FileExtension
-        FROM ContentDocumentLink
-        WHERE LinkedEntityId IN :byId.keySet()
-        ORDER BY ContentDocument.CreatedDate
-      ]) {
-        LineFile f = new LineFile();
-        f.documentId = cdl.ContentDocumentId;
-        f.title = cdl.ContentDocument.Title +
-          (String.isBlank(cdl.ContentDocument.FileExtension) ? '' : '.' + cdl.ContentDocument.FileExtension);
-        byId.get(cdl.LinkedEntityId).files.add(f);
-      }
     }
     return data;
   }
@@ -139,7 +114,6 @@ public with sharing class TriTechQuoteManager {
           Quantity__c = l.quantity,
           Cost__c = l.cost,
           Margin__c = l.margin,
-          Link__c = l.link,
           Sort_Order__c = position
         );
         if (l.id != null && existing.containsKey(l.id)) {
@@ -164,27 +138,6 @@ public with sharing class TriTechQuoteManager {
     } catch (Exception e) {
       Database.rollback(sp);
       throw new AuraHandledException('The quote was not saved: ' + e.getMessage());
-    }
-  }
-
-  /** Removes a file from a quote line. Only files attached to a Tri-Tech quote line can be removed here. */
-  @AuraEnabled
-  public static void removeLineFile(Id lineId, Id documentId) {
-    if (lineId == null || lineId.getSObjectType() != Tri_Tech_Quote_Line__c.SObjectType) {
-      throw new AuraHandledException('That is not a Tri-Tech quote line.');
-    }
-    List<ContentDocumentLink> links = [
-      SELECT Id
-      FROM ContentDocumentLink
-      WHERE LinkedEntityId = :lineId AND ContentDocumentId = :documentId
-    ];
-    if (links.isEmpty()) {
-      throw new AuraHandledException('That file is not attached to this line.');
-    }
-    try {
-      delete links;
-    } catch (Exception e) {
-      throw new AuraHandledException('The file could not be removed: ' + e.getMessage());
     }
   }
 

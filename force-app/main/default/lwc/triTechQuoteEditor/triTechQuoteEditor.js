@@ -1,21 +1,22 @@
 import { LightningElement, api, track } from "lwc";
-import { NavigationMixin } from "lightning/navigation";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
 import getQuote from "@salesforce/apex/TriTechQuoteManager.getQuote";
 import saveQuote from "@salesforce/apex/TriTechQuoteManager.saveQuote";
-import removeLineFile from "@salesforce/apex/TriTechQuoteManager.removeLineFile";
 
 const DEFAULT_MARGIN = 32;
+const NUMERIC = { quantity: true, cost: true, margin: true };
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 let nextKey = 0;
 
 const toNumber = (value) => {
   if (value === "" || value === null || value === undefined) return null;
-  const n = parseFloat(value);
+  const n = parseFloat(String(value).replace(/[^0-9.-]/g, ""));
   return Number.isNaN(n) ? null : n;
 };
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-// Same arithmetic as the Sell Price and Line Cost formulas on the quote line.
+// Same arithmetic as the Line Cost and Sell Price formulas on the quote line.
 const lineCost = (row) => round2((row.quantity || 0) * (row.cost || 0));
 const lineSell = (row) => {
   const margin = (row.margin || 0) / 100;
@@ -23,7 +24,25 @@ const lineSell = (row) => {
   return round2(((row.quantity || 0) * (row.cost || 0)) / (1 - margin));
 };
 
-export default class TriTechQuoteEditor extends NavigationMixin(LightningElement) {
+// What a cell shows when it is not being edited.
+const shown = (field, value) => {
+  if (value === null || value === undefined) return "";
+  if (field === "cost") return money.format(value);
+  if (field === "margin") return `${plain.format(value)}%`;
+  return plain.format(value);
+};
+
+// Why a line cannot be saved, by field. Empty when the line is fine.
+const problems = (row) => {
+  const bad = {};
+  if (!row.item || !row.item.trim()) bad.item = "an item";
+  if (!(row.quantity > 0)) bad.quantity = "a quantity above 0";
+  if (row.cost === null || row.cost < 0) bad.cost = "a cost";
+  if (row.margin === null || row.margin < 0 || row.margin >= 100) bad.margin = "a margin from 0 to under 100";
+  return bad;
+};
+
+export default class TriTechQuoteEditor extends LightningElement {
   @api quoteId;
   @track rows = [];
   deposit = null;
@@ -33,15 +52,20 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
   loaded = false;
   dirty = false;
   saving = false;
+  checked = false; // true after a save attempt, so problem cells are marked
   saved = null;
-  filesKey = null;
-  acceptedFormats = [".pdf"];
+  focused = null; // "<row key>|<field>" of the number cell being edited
+  selectOnRender = false;
+  depositFocused = false;
+  formats = ["bold", "italic", "underline", "list", "link", "clean"];
 
   connectedCallback() {
-    this.load();
+    this.reload();
   }
 
-  async load() {
+  /** Re-reads the quote from Salesforce. The page calls this after Submit for approval. */
+  @api
+  async reload() {
     try {
       this.apply(await getQuote({ quoteId: this.quoteId }));
     } catch (error) {
@@ -60,47 +84,80 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
       id: line.id,
       item: line.item || "",
       description: line.description || "",
-      quantity: line.quantity,
-      cost: line.cost,
-      margin: line.margin,
-      link: line.link || "",
-      files: line.files || []
+      quantity: line.quantity === undefined ? null : line.quantity,
+      cost: line.cost === undefined ? null : line.cost,
+      margin: line.margin === undefined ? null : line.margin
     }));
     this.dirty = false;
+    this.checked = false;
     this.loaded = true;
+  }
+
+  renderedCallback() {
+    if (this.selectOnRender) {
+      this.selectOnRender = false;
+      const el = this.template.querySelector("input.editing");
+      if (el) el.select();
+    }
   }
 
   // ---------- what the template shows
 
   get viewRows() {
-    return this.rows.map((row, index) => ({
-      ...row,
-      number: index + 1,
-      sell: lineSell(row),
-      hasLink: /^https?:\/\/\S+$/i.test(row.link || ""),
-      unsaved: !row.id,
-      filesLabel: row.files.length ? `${row.files.length}` : "",
-      filesTitle: row.id
-        ? "Attach or view PDFs for this line"
-        : "Save the quote, then attach PDFs to this line"
-    }));
+    return this.rows.map((row, index) => {
+      const bad = this.checked ? problems(row) : {};
+      const cell = (field) => {
+        const editing = this.focused === `${row.key}|${field}`;
+        const raw = row[field] === null || row[field] === undefined ? "" : String(row[field]);
+        return {
+          value: editing ? raw : shown(field, row[field]),
+          css: `cell num${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
+        };
+      };
+      return {
+        key: row.key,
+        number: index + 1,
+        item: row.item,
+        description: row.description,
+        itemCss: `cell item${bad.item ? " bad" : ""}`,
+        quantity: cell("quantity"),
+        cost: cell("cost"),
+        margin: cell("margin"),
+        sell: money.format(lineSell(row)),
+        removeLabel: `Remove line ${index + 1}`
+      };
+    });
   }
 
   get hasRows() {
     return this.rows.length > 0;
   }
-  get totalCost() {
+  get totalCostNumber() {
     return round2(this.rows.reduce((sum, row) => sum + lineCost(row), 0));
   }
-  get totalSell() {
+  get totalSellNumber() {
     return round2(this.rows.reduce((sum, row) => sum + lineSell(row), 0));
   }
+  get totalCost() {
+    return money.format(this.totalCostNumber);
+  }
+  get totalSell() {
+    return money.format(this.totalSellNumber);
+  }
   get overallMargin() {
-    const total = this.totalSell;
-    return total > 0 ? (1 - this.totalCost / total) * 100 : 0;
+    const total = this.totalSellNumber;
+    const margin = total > 0 ? (1 - this.totalCostNumber / total) * 100 : 0;
+    return `${margin.toFixed(1)}%`;
+  }
+  get depositShown() {
+    if (this.depositFocused) return this.deposit === null ? "" : String(this.deposit);
+    return this.deposit === null ? "" : money.format(this.deposit);
+  }
+  get depositCss() {
+    return `deposit${this.depositFocused ? " editing" : ""}`;
   }
   get balance() {
-    return round2(this.totalSell - (this.deposit || 0));
+    return money.format(round2(this.totalSellNumber - (this.deposit || 0)));
   }
   get isApproved() {
     return !this.locked && (this.status === "Approved" || this.status === "Awarded");
@@ -108,58 +165,74 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
   get saveDisabled() {
     return this.saving || this.locked;
   }
-  get filesRow() {
-    return this.rows.find((row) => row.key === this.filesKey);
-  }
-  get filesOpen() {
-    return !!this.filesRow;
-  }
-  get filesHeading() {
-    const row = this.filesRow;
-    return row ? `PDFs for ${row.item || "this line"}` : "";
-  }
-  get filesEmpty() {
-    const row = this.filesRow;
-    return !row || row.files.length === 0;
+
+  // ---------- editing lines
+
+  handleText(event) {
+    this.setCell(event.target.dataset.key, event.target.dataset.field, event.target.value);
   }
 
-  // ---------- editing
-
-  handleCell(event) {
-    const key = event.target.dataset.key;
+  handleNumber(event) {
     const field = event.target.dataset.field;
-    const numeric = field === "quantity" || field === "cost" || field === "margin";
-    const value = numeric ? toNumber(event.target.value) : event.target.value;
+    let value = toNumber(event.target.value);
+    if (value !== null && NUMERIC[field]) value = round2(value);
+    this.setCell(event.target.dataset.key, field, value);
+  }
+
+  setCell(key, field, value) {
     this.rows = this.rows.map((row) => (row.key === key ? { ...row, [field]: value } : row));
     this.dirty = true;
+  }
+
+  handleNumberFocus(event) {
+    this.focused = `${event.target.dataset.key}|${event.target.dataset.field}`;
+    this.selectOnRender = true;
+  }
+
+  handleNumberBlur() {
+    this.focused = null;
+  }
+
+  // Enter finishes the cell, like Tab without moving on.
+  handleKey(event) {
+    if (event.key === "Enter") {
+      event.target.blur();
+    }
   }
 
   handleAddRow() {
     this.rows = [
       ...this.rows,
-      {
-        key: `row-${nextKey++}`,
-        id: null,
-        item: "",
-        description: "",
-        quantity: 1,
-        cost: null,
-        margin: DEFAULT_MARGIN,
-        link: "",
-        files: []
-      }
+      { key: `row-${nextKey++}`, id: null, item: "", description: "", quantity: 1, cost: null, margin: DEFAULT_MARGIN }
     ];
     this.dirty = true;
+    // eslint-disable-next-line @lwc/lwc/no-async-operation
+    setTimeout(() => {
+      const inputs = this.template.querySelectorAll('input[data-field="item"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }, 0);
   }
 
   handleDeleteRow(event) {
-    const key = event.target.dataset.key;
+    const key = event.currentTarget.dataset.key;
     this.rows = this.rows.filter((row) => row.key !== key);
     this.dirty = true;
   }
 
+  // ---------- deposit and clarifications
+
+  handleDepositFocus() {
+    this.depositFocused = true;
+    this.selectOnRender = true;
+  }
+
+  handleDepositBlur() {
+    this.depositFocused = false;
+  }
+
   handleDeposit(event) {
-    this.deposit = toNumber(event.target.value);
+    const value = toNumber(event.target.value);
+    this.deposit = value === null ? null : round2(Math.max(0, value));
     this.dirty = true;
   }
 
@@ -171,15 +244,21 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
     }
   }
 
+  // ---------- save and cancel
+
   handleCancel() {
     this.apply(this.saved);
   }
 
   async handleSave() {
-    const inputs = [...this.template.querySelectorAll("lightning-input")];
-    const valid = inputs.reduce((ok, input) => input.reportValidity() && ok, true);
-    if (!valid) {
-      this.toast("Check the highlighted fields", "Each line needs an item, a quantity, a cost and a margin under 100%.", "error");
+    this.checked = true;
+    const issues = [];
+    this.rows.forEach((row, index) => {
+      const bad = Object.values(problems(row));
+      if (bad.length) issues.push(`Line ${index + 1} needs ${bad.join(", ")}.`);
+    });
+    if (issues.length) {
+      this.toast("The quote was not saved", issues.slice(0, 3).join(" "), "error");
       return;
     }
     this.saving = true;
@@ -188,12 +267,11 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
         quoteId: this.quoteId,
         lines: this.rows.map((row) => ({
           id: row.id,
-          item: row.item,
+          item: row.item.trim(),
           description: row.description,
           quantity: row.quantity,
           cost: row.cost,
-          margin: row.margin,
-          link: row.link || null
+          margin: row.margin
         })),
         deposit: this.deposit,
         clarifications: this.clarifications || null
@@ -208,52 +286,6 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
     }
   }
 
-  // ---------- files on a line
-
-  handleOpenFiles(event) {
-    this.filesKey = event.target.dataset.key;
-  }
-
-  handleCloseFiles() {
-    this.filesKey = null;
-  }
-
-  async refreshFiles() {
-    // Only the file lists are taken from the server, so unsaved edits on screen stay.
-    const data = await getQuote({ quoteId: this.quoteId });
-    const filesById = new Map(data.lines.map((line) => [line.id, line.files || []]));
-    this.rows = this.rows.map((row) => (row.id && filesById.has(row.id) ? { ...row, files: filesById.get(row.id) } : row));
-  }
-
-  async handleUploaded() {
-    try {
-      await this.refreshFiles();
-      this.toast("PDF attached", "", "success");
-    } catch (error) {
-      this.toast("The file list could not be refreshed", this.message(error), "error");
-    }
-  }
-
-  handlePreviewFile(event) {
-    event.preventDefault();
-    this[NavigationMixin.Navigate]({
-      type: "standard__namedPage",
-      attributes: { pageName: "filePreview" },
-      state: { selectedRecordId: event.currentTarget.dataset.id }
-    });
-  }
-
-  async handleRemoveFile(event) {
-    const documentId = event.target.dataset.id;
-    const row = this.filesRow;
-    try {
-      await removeLineFile({ lineId: row.id, documentId });
-      await this.refreshFiles();
-    } catch (error) {
-      this.toast("The file was not removed", this.message(error), "error");
-    }
-  }
-
   // ---------- helpers
 
   message(error) {
@@ -261,8 +293,6 @@ export default class TriTechQuoteEditor extends NavigationMixin(LightningElement
   }
 
   toast(title, message, variant) {
-    this.dispatchEvent(
-      new ShowToastEvent({ title, message, variant, mode: "dismissible" })
-    );
+    this.dispatchEvent(new ShowToastEvent({ title, message, variant, mode: "dismissible" }));
   }
 }

@@ -15,6 +15,7 @@ const QUOTE_FIELDS = [
   `${OBJ_NAME}Deposit_Amount__c`,
   `${OBJ_NAME}Opportunity_Name__r.Name`,
   `${OBJ_NAME}Account_Name__r.Name`,
+  `${OBJ_NAME}Prepared_For__r.Name`,
   `${OBJ_NAME}Syncing__c`
 ];
 
@@ -37,6 +38,7 @@ export default class TriTechQuote extends LightningElement {
         Account_Name__r: data.fields.Account_Name__r.displayValue,
         AccountId: data.fields.Account_Name__r.value.id,
         Approval_Status__c: data.fields.Approval_Status__c.value,
+        Prepared_For__r: data.fields.Prepared_For__r.displayValue,
         Id: data.fields.Id.value,
         Name: data.fields.Name.value,
         Opportunity_Name__r: data.fields.Opportunity_Name__r.displayValue,
@@ -63,5 +65,12 @@ export default class TriTechQuote extends LightningElement {
   // The editor saved: re-read the quote so the header shows the new total, margin, deposit and status.
   handleQuoteSaved() {
     notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+  }
+
+  // A header action changed the quote (sync, submit for approval): refresh the header and the editor.
+  handleQuoteChanged() {
+    notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
+    const editor = this.template.querySelector("c-tri-tech-quote-editor");
+    if (editor) editor.reload();
   }
 }

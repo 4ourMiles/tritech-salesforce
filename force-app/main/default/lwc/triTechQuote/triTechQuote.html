@@ -1,25 +1,12 @@
 <template>
   <template if:true={quoteRecordData}>
-    <div>
-      <div class="slds-grid">
-        <div class="slds-col slds-size_1-of-1">
-          <c-tri-tech-quote-header
-            record-data={quoteRecordData}
-          ></c-tri-tech-quote-header>
-          <c-tri-tech-quote-path quote-id={recordId}></c-tri-tech-quote-path>
-        </div>
-      </div>
-      <div class="slds-grid">
-        <div class="slds-col slds-size_1-of-1">
-          <c-tri-tech-quote-editor
-            quote-id={recordId}
-            onquotesaved={handleQuoteSaved}
-          ></c-tri-tech-quote-editor>
-        </div>
-      </div>
-    </div>
-  </template>
-  <template if:false={quoteRecordData}>
-    <h1>No Data</h1>
+    <c-tri-tech-quote-header
+      record-data={quoteRecordData}
+      onquotechanged={handleQuoteChanged}
+    ></c-tri-tech-quote-header>
+    <c-tri-tech-quote-editor
+      quote-id={recordId}
+      onquotesaved={handleQuoteSaved}
+    ></c-tri-tech-quote-editor>
   </template>
 </template>
