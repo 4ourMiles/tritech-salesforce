@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Lets a user pick the Tri-Tech Sales account record type and the Tri-Tech opportunity record type.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Tri-Tech Sales Access</label>
+    <recordTypeVisibilities>
+        <recordType>Account.Tri_Tech_Sales</recordType>
+        <visible>true</visible>
+    </recordTypeVisibilities>
+    <recordTypeVisibilities>
+        <recordType>Opportunity.Tri_Tech</recordType>
+        <visible>true</visible>
+    </recordTypeVisibilities>
+</PermissionSet>
