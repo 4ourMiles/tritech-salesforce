@@ -7,8 +7,7 @@
     ),
 Purchase__c = null,
 RecordType.DeveloperName &lt;&gt; &apos;Maintenance_Agreements&apos;,
-RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
-RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;
 )</errorConditionFormula>
     <errorMessage>Before this Opportunity can be changed to Closed Won the Purchase Order Number needs to be entered.</errorMessage>
 </ValidationRule>

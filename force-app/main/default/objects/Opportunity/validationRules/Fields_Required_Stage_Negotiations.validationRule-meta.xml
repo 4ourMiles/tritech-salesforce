@@ -8,8 +8,7 @@
      ISPICKVAL(StageName,&apos;Closed Completed&apos;)),
   OR(
      ISBLANK(Reason_for_Negotiation_Pending__c)),
-RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;,
-RecordType.DeveloperName &lt;&gt; &apos;Tri_Tech&apos;
+RecordType.DeveloperName &lt;&gt; &apos;Part_Sales&apos;
 )</errorConditionFormula>
     <errorMessage>The following fields are required to move from the Negotiation/Pending stage: (Reason for Negotiation/Pending)</errorMessage>
 </ValidationRule>

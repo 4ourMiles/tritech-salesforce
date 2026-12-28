@@ -43,6 +43,11 @@
                 <label>HVAC Services</label>
             </value>
             <value>
+                <fullName>Tri-Tech</fullName>
+                <default>false</default>
+                <label>Tri-Tech</label>
+            </value>
+            <value>
                 <fullName>Industrial Air Services</fullName>
                 <default>false</default>
                 <label>Industrial Air Services</label>

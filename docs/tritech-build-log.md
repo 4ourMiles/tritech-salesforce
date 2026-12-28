@@ -60,3 +60,45 @@ Found:
 
 Open: whether PO/contract, acceptance date and shipping method apply in the vendor-direct case;
 whether the vendor is recorded; whether the parts award email goes out for Tri-Tech.
+
+## December 28, 2026 (later): Tri-Tech follows the standard job / service order flow
+
+Nick changed direction: Tri-Tech opportunities must be able to run as jobs (progressive billing), so
+they follow the same flow as a regular Job Order or Service Order quote. The Parts Quote is not used.
+This replaces steps 5 and 6 above where they differ.
+
+7. **Opportunity record type `Tri_Tech`** rebuilt from HVAC Services: sales process "Standard",
+   description `Services Code=S Service Type=Tri-Tech Sales;`. **The letter S is a placeholder**; Nick
+   is confirming the real services code. The description must exist: quote creation and the job
+   number both read it and fail without it.
+8. **Validation rules**: the Part Sales treatment added in step 6 is undone (nine rules and
+   `Parts_Closed_Won_Fields` are back to their earlier text). Three quote rules skip a Tri-Tech
+   opportunity with Vendor Quoted Direct ticked: `Synced_Quote_is_required_at_stages`,
+   `Fields_Required_Stage_ClosedWon_Q_status`, `Fields_Required_Stage_Negotiations2_sync`.
+   `Tri_Tech_Vendor_Direct_Closed_Won` is unchanged.
+9. **Layout `Opportunity-Tri-Tech`** is now a copy of the standard Opportunity Layout plus the
+   vendor-direct section, assigned to the Tri-Tech record type for every profile.
+10. **Quote**: "Tri-Tech" added to `Quote.Opportunity_Record_Type_PL__c` (a restricted picklist the
+    quote trigger fills from the opportunity record type), with the same dependent values as HVAC
+    Services for Terms, Price Terms Selection and Service or Job, and added to all six quote record
+    types.
+
+Tested in the sandbox, rolled back (`checks/tritech/test2.apex`, `test3.apex`):
+- Standard path: quote created (number, Draft, Standard Price Book, the five default MISC lines);
+  Job Order with retainage; synced; Presented; PDF attached; Closed Won saved; quote Accepted; job
+  number assigned in the usual format (S + location + owner initials + year + sequence).
+- Vendor-direct path: Closed Won saved with no quote once the vendor fields, the Qualification and
+  Building Proposal fields, the PO number and the two dates were filled. **No job number is
+  assigned on this path**, because the existing code only numbers an opportunity that has a synced
+  Job Order quote.
+
+What the standard path requires (candidates to relax for Tri-Tech):
+- Opportunity: primary contact; Opportunity Source, Customer Budget, Use Account Physical Address;
+  Competing for Work, Pain Points; PO number; Anticipated Start Date, Projected Completion Date;
+  customer number on the account.
+- Quote: Presented with a PDF whose total matches; for a Job Order: job order terms, retainage % when
+  terms are "with retainage", and the four additional job order fields (Performance Bond, Payment
+  Bond, Targeting, Certificate of Insurance).
+
+Open: the real services code; which of the fields above Tri-Tech can skip; whether a vendor-direct
+sale needs a job number; price book and products; quote template; award notifications.

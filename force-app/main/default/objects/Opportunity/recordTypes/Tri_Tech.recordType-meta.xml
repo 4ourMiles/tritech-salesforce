@@ -2,7 +2,8 @@
 <RecordType xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Tri_Tech</fullName>
     <active>true</active>
-    <businessProcess>Part Sales</businessProcess>
+    <businessProcess>Standard</businessProcess>
+    <description>Services Code=S Service Type=Tri-Tech Sales;</description>
     <label>Tri-Tech</label>
     <picklistValues>
         <picklist>Approval_Status__c</picklist>
@@ -106,13 +107,6 @@
         </values>
     </picklistValues>
     <picklistValues>
-        <picklist>Create_Change_Request__c</picklist>
-        <values>
-            <fullName>Alternate</fullName>
-            <default>false</default>
-        </values>
-    </picklistValues>
-    <picklistValues>
         <picklist>Customer_Awarded__c</picklist>
         <values>
             <fullName>No</fullName>
@@ -124,21 +118,6 @@
         </values>
         <values>
             <fullName>Yes</fullName>
-            <default>false</default>
-        </values>
-    </picklistValues>
-    <picklistValues>
-        <picklist>DB_Competitor__c</picklist>
-        <values>
-            <fullName>Competitor A</fullName>
-            <default>false</default>
-        </values>
-        <values>
-            <fullName>Competitor B</fullName>
-            <default>false</default>
-        </values>
-        <values>
-            <fullName>Competitor C</fullName>
             <default>false</default>
         </values>
     </picklistValues>
@@ -280,10 +259,6 @@
             <default>false</default>
         </values>
         <values>
-            <fullName>Agreement Renewal</fullName>
-            <default>false</default>
-        </values>
-        <values>
             <fullName>Bid%2FSpec</fullName>
             <default>false</default>
         </values>
@@ -316,19 +291,11 @@
             <default>false</default>
         </values>
         <values>
-            <fullName>New Equipment Sale</fullName>
-            <default>false</default>
-        </values>
-        <values>
             <fullName>Other</fullName>
             <default>false</default>
         </values>
         <values>
             <fullName>Partner</fullName>
-            <default>false</default>
-        </values>
-        <values>
-            <fullName>Purchased List</fullName>
             <default>false</default>
         </values>
         <values>
@@ -437,10 +404,6 @@
             <default>false</default>
         </values>
         <values>
-            <fullName>California</fullName>
-            <default>false</default>
-        </values>
-        <values>
             <fullName>DE</fullName>
             <default>false</default>
         </values>
@@ -470,10 +433,6 @@
         </values>
         <values>
             <fullName>IN</fullName>
-            <default>false</default>
-        </values>
-        <values>
-            <fullName>Iowa</fullName>
             <default>false</default>
         </values>
         <values>
@@ -553,10 +512,6 @@
             <default>false</default>
         </values>
         <values>
-            <fullName>North Dakota</fullName>
-            <default>false</default>
-        </values>
-        <values>
             <fullName>OH</fullName>
             <default>false</default>
         </values>
@@ -582,10 +537,6 @@
         </values>
         <values>
             <fullName>SD</fullName>
-            <default>false</default>
-        </values>
-        <values>
-            <fullName>South Dakota</fullName>
             <default>false</default>
         </values>
         <values>
