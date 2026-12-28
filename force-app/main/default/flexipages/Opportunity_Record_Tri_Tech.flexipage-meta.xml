@@ -117,6 +117,16 @@
                 <identifier>RecordRecordTypeIdField</identifier>
             </fieldInstance>
         </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Vendor_Direct__c</fieldItem>
+                <identifier>RecordVendor_Direct_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
         <name>Facet-87b51a5e-aa2a-4495-878b-16b67c0afca1</name>
         <type>Facet</type>
     </flexiPageRegions>
@@ -461,16 +471,6 @@
                     <name>uiBehavior</name>
                     <value>none</value>
                 </fieldInstanceProperties>
-                <fieldItem>Record.Vendor_Quoted_Direct__c</fieldItem>
-                <identifier>RecordVendor_Quoted_Direct_cField</identifier>
-            </fieldInstance>
-        </itemInstances>
-        <itemInstances>
-            <fieldInstance>
-                <fieldInstanceProperties>
-                    <name>uiBehavior</name>
-                    <value>none</value>
-                </fieldInstanceProperties>
                 <fieldItem>Record.Expected_Commission__c</fieldItem>
                 <identifier>RecordExpected_Commission_cField</identifier>
             </fieldInstance>
@@ -583,10 +583,17 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>label</name>
-                    <value>If the Vendor Quoted the Customer Directly</value>
+                    <value>If Vendor Direct</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
                 <identifier>flexipage_fieldSection_tt2</identifier>
+                <visibilityRule>
+                    <criteria>
+                        <leftValue>{!Record.Vendor_Direct__c}</leftValue>
+                        <operator>EQUAL</operator>
+                        <rightValue>Yes</rightValue>
+                    </criteria>
+                </visibilityRule>
             </componentInstance>
         </itemInstances>
         <itemInstances>

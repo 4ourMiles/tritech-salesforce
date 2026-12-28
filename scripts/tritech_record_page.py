@@ -32,7 +32,7 @@ def column(ident, body):
             </componentInstance>
         </itemInstances>
 """
-def section(ident, cols, label):
+def section(ident, cols, label, rule=''):
     return f"""        <itemInstances>
             <componentInstance>
                 <componentInstanceProperties>
@@ -48,10 +48,18 @@ def section(ident, cols, label):
                     <value>{label}</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
-                <identifier>{ident}</identifier>
+                <identifier>{ident}</identifier>{rule}
             </componentInstance>
         </itemInstances>
 """
+VENDOR_ONLY = """
+                <visibilityRule>
+                    <criteria>
+                        <leftValue>{!Record.Vendor_Direct__c}</leftValue>
+                        <operator>EQUAL</operator>
+                        <rightValue>Yes</rightValue>
+                    </criteria>
+                </visibilityRule>"""
 def replace_once(text, old, new):
     assert text.count(old) == 1, (text.count(old), old[:60])
     return text.replace(old, new)
@@ -64,6 +72,11 @@ assert right
 name = re.search(r'<name>(Facet-[^<]+)</name>\s*<type>Facet</type>\s*</flexiPageRegions>\n$', right.group(0)).group(1)
 s = s.replace(right.group(0), facet(name, field('Job_Number__c', 'readonly')))
 
+# 1b. Vendor Direct sits under Record Type in Opportunity Information
+rt = re.search(r'        <itemInstances>\n            <fieldInstance>(?:(?!</itemInstances>).)*?<fieldItem>Record.RecordTypeId</fieldItem>.*?</itemInstances>\n', s, re.S)
+assert rt
+s = s.replace(rt.group(0), rt.group(0) + field('Vendor_Direct__c'))
+
 # 2. the parts quote builder does not belong on this page
 cpq = re.search(r'        <itemInstances>\n            <componentInstance>\n                <componentName>createPartSalesCpq</componentName>.*?</itemInstances>\n', s, re.S)
 assert cpq
@@ -74,7 +87,7 @@ new_facets = (
     facet('Facet-tt-amount-left', field('Amount')) +
     facet('Facet-tt-amount-right', field('Deposit_Amount__c')) +
     facet('Facet-tt-amount-cols', column('flexipage_column_tt1', 'Facet-tt-amount-left') + column('flexipage_column_tt2', 'Facet-tt-amount-right')) +
-    facet('Facet-tt-vendor-left', field('Vendor_Quoted_Direct__c') + field('Expected_Commission__c')) +
+    facet('Facet-tt-vendor-left', field('Expected_Commission__c')) +
     facet('Facet-tt-vendor-right', field('What_Was_Quoted__c')) +
     facet('Facet-tt-vendor-cols', column('flexipage_column_tt3', 'Facet-tt-vendor-left') + column('flexipage_column_tt4', 'Facet-tt-vendor-right'))
 )
@@ -86,7 +99,7 @@ acct = re.search(r'        <itemInstances>\n            <componentInstance>(?:(?
 assert acct
 s = s.replace(acct.group(0), acct.group(0)
     + section('flexipage_fieldSection_tt1', 'Facet-tt-amount-cols', 'Amount and Deposit')
-    + section('flexipage_fieldSection_tt2', 'Facet-tt-vendor-cols', 'If the Vendor Quoted the Customer Directly'))
+    + section('flexipage_fieldSection_tt2', 'Facet-tt-vendor-cols', 'If Vendor Direct', VENDOR_ONLY))
 
 s = replace_once(s, '<masterLabel>Parts Opportunity</masterLabel>', '<masterLabel>Tri-Tech Opportunity</masterLabel>')
 assert 'Parts' not in s.replace('Other_Accounts', ''), re.findall(r'.*Parts.*', s)

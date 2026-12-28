@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Vendor_Direct__c</fullName>
+    <description>Tri-Tech: Yes when the vendor quoted the customer directly, so there is no Tri-Tech quote in Salesforce. Yes shows the vendor-direct section on the record page, and Closed Won then asks for What Was Quoted, Amount and Expected Commission instead of a quote.</description>
+    <inlineHelpText>Yes if the vendor sent its quote straight to the customer and no quote will be built in Salesforce. No if you will build the quote here.</inlineHelpText>
+    <label>Vendor Direct</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Yes</fullName>
+                <default>false</default>
+                <label>Yes</label>
+            </value>
+            <value>
+                <fullName>No</fullName>
+                <default>false</default>
+                <label>No</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

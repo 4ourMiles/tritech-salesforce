@@ -97,7 +97,7 @@
         <layoutColumns>
             <layoutItems>
                 <behavior>Edit</behavior>
-                <field>Vendor_Quoted_Direct__c</field>
+                <field>Vendor_Direct__c</field>
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>

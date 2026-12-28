@@ -5,7 +5,7 @@
     <description>Tri-Tech, vendor quoted the customer directly: what Closed Won needs when there is no Tri-Tech quote.</description>
     <errorConditionFormula>AND(
 RecordType.DeveloperName = &apos;Tri_Tech&apos;,
-Vendor_Quoted_Direct__c = true,
+ISPICKVAL(Vendor_Direct__c, 'Yes'),
 ISPICKVAL(StageName, &apos;Closed Won&apos;),
 OR(
   LEN(What_Was_Quoted__c) = 0,

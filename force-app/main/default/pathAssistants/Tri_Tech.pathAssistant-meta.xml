@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathAssistant xmlns="http://soap.sforce.com/2006/04/metadata">
+    <active>true</active>
+    <entityName>Opportunity</entityName>
+    <fieldName>StageName</fieldName>
+    <masterLabel>Tri-Tech</masterLabel>
+    <pathAssistantSteps>
+        <fieldNames>LeadSource</fieldNames>
+        <fieldNames>Vendor_Direct__c</fieldNames>
+        <info>&lt;p&gt;&lt;b&gt;Lead Source: &lt;/b&gt;How did this opportunity come to us?&lt;/p&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;p&gt;&lt;b&gt;Vendor Direct: &lt;/b&gt;Yes if the vendor is sending its quote straight to the customer. No if you will build the quote in Salesforce.&lt;/p&gt;</info>
+        <picklistValueName>Qualification</picklistValueName>
+    </pathAssistantSteps>
+    <recordTypeName>Tri_Tech</recordTypeName>
+</PathAssistant>

@@ -165,3 +165,19 @@ refused by the Tri-Tech rule when its fields are blank, then saves. No job numbe
   (Activation > App, Record Type, and Profile) instead of deploying the app file.**
 - The Tri-Tech quotes list and the Closed Won checklist are added to this page in step 2.
 - Not checked on screen.
+
+## 18. Qualification stage, path key fields, Vendor Direct picklist (Dec 28)
+
+- Tri-Tech sales process: first stage is now **Qualification** (existing stage) instead of Customer Info. The rest is
+  unchanged: Build Quote, Pending Close, Closed Won, Closed Lost(to a competitor), Closed Drop, Closed Budget.
+- New picklist `Opportunity.Vendor_Direct__c` ("Vendor Direct", Yes / No, no default). It replaces the checkbox
+  `Vendor_Quoted_Direct__c`, which was deleted from the sandbox (it was never in production). Both Tri-Tech Closed Won
+  rules, the page layout, the permission set and the record page use the picklist. A blank value is treated as No.
+- New path `Tri_Tech` for the Tri-Tech record type. Qualification key fields: Lead Source and Vendor Direct, with
+  short guidance. No key fields on the other stages yet.
+- Record page: Vendor Direct sits under Record Type in Opportunity Information. The section "If Vendor Direct"
+  (Expected Commission, What Was Quoted) only shows when Vendor Direct is Yes.
+- Retest (rolled back, `checks/tritech/test6.apex`, `test7.apex`): both paths start at Qualification and move to
+  Build Quote and Pending Close; Closed Won is refused with the right message for each path when the fields are
+  blank and saves when they are filled. Not checked on screen.
+- Still to change with the quote step: Amount and Deposit are controlled by the synced quote on the quote path.

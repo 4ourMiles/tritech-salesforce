@@ -23,7 +23,7 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>true</editable>
-        <field>Opportunity.Vendor_Quoted_Direct__c</field>
+        <field>Opportunity.Vendor_Direct__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
