@@ -42,11 +42,15 @@
             </layoutItems>
             <layoutItems>
                 <behavior>Readonly</behavior>
-                <field>Quote_Total__c</field>
+                <field>Total__c</field>
             </layoutItems>
             <layoutItems>
                 <behavior>Readonly</behavior>
-                <field>Quote_Margin__c</field>
+                <field>Total_Cost__c</field>
+            </layoutItems>
+            <layoutItems>
+                <behavior>Readonly</behavior>
+                <field>Margin__c</field>
             </layoutItems>
             <layoutItems>
                 <behavior>Edit</behavior>

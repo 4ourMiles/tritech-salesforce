@@ -1,188 +1,231 @@
+/**
+ * Server side of the Tri-Tech quote screens.
+ * Started as a copy of PartSalesCpqManager; the quote screen now loads and
+ * saves a whole quote in one call (lines, deposit, clarifications) and lines
+ * keep their record ids so files attached to a line stay attached.
+ * Quote total, cost and margin are calculated by Salesforce from the lines.
+ */
 public with sharing class TriTechQuoteManager {
+  public class LineFile {
+    @AuraEnabled public Id documentId;
+    @AuraEnabled public String title;
+  }
+
+  public class QuoteLine {
+    @AuraEnabled public Id id { get; set; }
+    @AuraEnabled public String item { get; set; }
+    @AuraEnabled public String description { get; set; }
+    @AuraEnabled public Decimal quantity { get; set; }
+    @AuraEnabled public Decimal cost { get; set; }
+    @AuraEnabled public Decimal margin { get; set; }
+    @AuraEnabled public String link { get; set; }
+    @AuraEnabled public List<LineFile> files { get; set; }
+  }
+
+  public class QuoteData {
+    @AuraEnabled public Id id;
+    @AuraEnabled public String status;
+    @AuraEnabled public Decimal deposit;
+    @AuraEnabled public String clarifications;
+    @AuraEnabled public Decimal total;
+    @AuraEnabled public Decimal totalCost;
+    @AuraEnabled public Decimal margin;
+    @AuraEnabled public Boolean locked;
+    @AuraEnabled public List<QuoteLine> lines;
+  }
+
   @AuraEnabled(cacheable=true)
   public static List<Tri_Tech_Quote__c> getQuotesForOpportunity(String recordId) {
     try {
-      List<Tri_Tech_Quote__c> quotes = [
-        SELECT
-          Id,
-          Name,
-          Quote_Label__c,
-          Quote_Total__c,
-          Deposit_Amount__c,
-          Syncing__c,
-          Approval_Status__c
+      return [
+        SELECT Id, Name, Quote_Label__c, Total__c, Deposit_Amount__c, Syncing__c, Approval_Status__c
         FROM Tri_Tech_Quote__c
         WHERE Opportunity_Name__c = :recordId
         WITH SECURITY_ENFORCED
+        ORDER BY CreatedDate
         LIMIT 4
       ];
-
-      return quotes;
     } catch (Exception e) {
       throw new AuraHandledException(e.getMessage());
     }
   }
 
-  @AuraEnabled(cacheable=true)
-  public static List<Tri_Tech_Quote_Line__c> getQuoteLines(
-    String quoteId
-  ) {
-    if (String.isBlank(quoteId)) {
-      throw new AuraHandledException('The Quote ID cannot be blank.');
-    }
+  /** Everything the quote screen shows. Not cached: it is re-read after every save and upload. */
+  @AuraEnabled
+  public static QuoteData getQuote(Id quoteId) {
+    Tri_Tech_Quote__c q = [
+      SELECT Id, Approval_Status__c, Deposit_Amount__c, Clarifications__c, Total__c, Total_Cost__c, Margin__c
+      FROM Tri_Tech_Quote__c
+      WHERE Id = :quoteId
+      WITH SECURITY_ENFORCED
+    ];
+    QuoteData data = new QuoteData();
+    data.id = q.Id;
+    data.status = q.Approval_Status__c;
+    data.deposit = q.Deposit_Amount__c;
+    data.clarifications = q.Clarifications__c;
+    data.total = q.Total__c;
+    data.totalCost = q.Total_Cost__c;
+    data.margin = q.Margin__c;
+    // A quote waiting for approval is locked by its approval process.
+    data.locked = [SELECT COUNT() FROM ProcessInstance WHERE TargetObjectId = :quoteId AND Status = 'Pending'] > 0;
+    data.lines = new List<QuoteLine>();
 
+    Map<Id, QuoteLine> byId = new Map<Id, QuoteLine>();
+    for (Tri_Tech_Quote_Line__c l : [
+      SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c, Link__c
+      FROM Tri_Tech_Quote_Line__c
+      WHERE Tri_Tech_Quote__c = :quoteId
+      WITH SECURITY_ENFORCED
+      ORDER BY Sort_Order__c NULLS LAST, CreatedDate, Id
+    ]) {
+      QuoteLine line = new QuoteLine();
+      line.id = l.Id;
+      line.item = l.Name;
+      line.description = l.Description__c;
+      line.quantity = l.Quantity__c;
+      line.cost = l.Cost__c;
+      line.margin = l.Margin__c;
+      line.link = l.Link__c;
+      line.files = new List<LineFile>();
+      data.lines.add(line);
+      byId.put(l.Id, line);
+    }
+    if (!byId.isEmpty()) {
+      for (ContentDocumentLink cdl : [
+        SELECT LinkedEntityId, ContentDocumentId, ContentDocument.Title, ContentDocument.FileExtension
+        FROM ContentDocumentLink
+        WHERE LinkedEntityId IN :byId.keySet()
+        ORDER BY ContentDocument.CreatedDate
+      ]) {
+        LineFile f = new LineFile();
+        f.documentId = cdl.ContentDocumentId;
+        f.title = cdl.ContentDocument.Title +
+          (String.isBlank(cdl.ContentDocument.FileExtension) ? '' : '.' + cdl.ContentDocument.FileExtension);
+        byId.get(cdl.LinkedEntityId).files.add(f);
+      }
+    }
+    return data;
+  }
+
+  /**
+   * Saves the whole quote screen in one transaction: the lines as shown
+   * (existing ones updated, new ones created, removed ones deleted), the
+   * deposit and the clarifications. Any change puts the quote back to Draft.
+   */
+  @AuraEnabled
+  public static QuoteData saveQuote(Id quoteId, List<QuoteLine> lines, Decimal deposit, String clarifications) {
+    if (
+      !Schema.sObjectType.Tri_Tech_Quote__c.isUpdateable() ||
+      !Schema.sObjectType.Tri_Tech_Quote_Line__c.isCreateable() ||
+      !Schema.sObjectType.Tri_Tech_Quote_Line__c.isUpdateable() ||
+      !Schema.sObjectType.Tri_Tech_Quote_Line__c.isDeletable()
+    ) {
+      throw new AuraHandledException('You do not have permission to change Tri-Tech quotes.');
+    }
+    Savepoint sp = Database.setSavepoint();
     try {
-      List<Tri_Tech_Quote_Line__c> relatedProducts = [
-        SELECT
-          Id,
-          Name,
-          Description__c,
-          Quantity__c,
-          Cost__c,
-          Margin__c,
-          Price__c
-        FROM Tri_Tech_Quote_Line__c
-        WHERE Tri_Tech_Quote__c = :quoteId
-        WITH SECURITY_ENFORCED
-      ];
-      return relatedProducts;
+      Map<Id, Tri_Tech_Quote_Line__c> existing = new Map<Id, Tri_Tech_Quote_Line__c>(
+        [SELECT Id FROM Tri_Tech_Quote_Line__c WHERE Tri_Tech_Quote__c = :quoteId WITH SECURITY_ENFORCED]
+      );
+      List<Tri_Tech_Quote_Line__c> toInsert = new List<Tri_Tech_Quote_Line__c>();
+      List<Tri_Tech_Quote_Line__c> toUpdate = new List<Tri_Tech_Quote_Line__c>();
+      Integer position = 0;
+      for (QuoteLine l : lines == null ? new List<QuoteLine>() : lines) {
+        position++;
+        Tri_Tech_Quote_Line__c rec = new Tri_Tech_Quote_Line__c(
+          Name = l.item,
+          Description__c = l.description,
+          Quantity__c = l.quantity,
+          Cost__c = l.cost,
+          Margin__c = l.margin,
+          Link__c = l.link,
+          Sort_Order__c = position
+        );
+        if (l.id != null && existing.containsKey(l.id)) {
+          rec.Id = l.id;
+          toUpdate.add(rec);
+          existing.remove(l.id);
+        } else {
+          rec.Tri_Tech_Quote__c = quoteId;
+          toInsert.add(rec);
+        }
+      }
+      delete existing.values();
+      update toUpdate;
+      insert toInsert;
+      update new Tri_Tech_Quote__c(
+        Id = quoteId,
+        Deposit_Amount__c = deposit,
+        Clarifications__c = clarifications,
+        Approval_Status__c = 'Draft'
+      );
+      return getQuote(quoteId);
     } catch (Exception e) {
-      System.debug(
-        'An error occurred while retrieving related quote lines: ' +
-        e.getMessage()
-      );
-      throw new AuraHandledException(
-        'Unable to fetch related quote lines.'
-      );
+      Database.rollback(sp);
+      throw new AuraHandledException('The quote was not saved: ' + e.getMessage());
     }
   }
 
+  /** Removes a file from a quote line. Only files attached to a Tri-Tech quote line can be removed here. */
   @AuraEnabled
-  public static List<Tri_Tech_Quote_Line__c> saveLines(
-    String quoteId,
-    List<Tri_Tech_Quote_Line__c> lines
-  ) {
-    Savepoint sp = Database.setSavepoint();
+  public static void removeLineFile(Id lineId, Id documentId) {
+    if (lineId == null || lineId.getSObjectType() != Tri_Tech_Quote_Line__c.SObjectType) {
+      throw new AuraHandledException('That is not a Tri-Tech quote line.');
+    }
+    List<ContentDocumentLink> links = [
+      SELECT Id
+      FROM ContentDocumentLink
+      WHERE LinkedEntityId = :lineId AND ContentDocumentId = :documentId
+    ];
+    if (links.isEmpty()) {
+      throw new AuraHandledException('That file is not attached to this line.');
+    }
     try {
-      // Enforce security in SOQL query
-      List<Tri_Tech_Quote_Line__c> existingLines = [
-        SELECT Id
-        FROM Tri_Tech_Quote_Line__c
-        WHERE Tri_Tech_Quote__c = :quoteId
-        WITH SECURITY_ENFORCED
-      ];
-
-      // Check delete permission
-      if (!Schema.sObjectType.Tri_Tech_Quote_Line__c.isDeletable()) {
-        throw new AuraHandledException(
-          'You do not have permission to delete quote lines.'
-        );
-      }
-
-      if (!existingLines.isEmpty()) {
-        delete existingLines;
-      }
-
-      // Check create permission
-      if (!Schema.sObjectType.Tri_Tech_Quote_Line__c.isCreateable()) {
-        throw new AuraHandledException(
-          'You do not have permission to create quote lines.'
-        );
-      }
-
-      // Strip inaccessible fields before insert
-      SObjectAccessDecision decision = Security.stripInaccessible(
-        AccessType.CREATABLE,
-        lines
-      );
-      List<Tri_Tech_Quote_Line__c> creatableLines = (List<Tri_Tech_Quote_Line__c>) decision.getRecords();
-
-      // Insert new parts
-      insert creatableLines;
-
-      // Query to return the inserted parts with IDs
-      List<Tri_Tech_Quote_Line__c> insertedLines = [
-        SELECT
-          Id,
-          Name,
-          Description__c,
-          Quantity__c,
-          Cost__c,
-          Margin__c,
-          Price__c
-        FROM Tri_Tech_Quote_Line__c
-        WHERE Tri_Tech_Quote__c = :quoteId
-        WITH SECURITY_ENFORCED
-      ];
-
-      return insertedLines;
+      delete links;
     } catch (Exception e) {
-      Database.rollback(sp);
-      System.debug('An error occurred: ' + e.getMessage());
-      throw new AuraHandledException(
-        'An error occurred while saving quote lines: ' + e.getMessage()
-      );
+      throw new AuraHandledException('The file could not be removed: ' + e.getMessage());
     }
   }
 
   @AuraEnabled
   public static void syncQuoteWithOpportunity(String quoteId) {
-    // Check update permission on Tri_Tech_Quote__c
     if (!Schema.sObjectType.Tri_Tech_Quote__c.isUpdateable()) {
-      throw new AuraHandledException(
-        'You do not have permission to update Tri-Tech quotes.'
-      );
+      throw new AuraHandledException('You do not have permission to update Tri-Tech quotes.');
     }
-
-    // Query the quote and its related opportunity
     Tri_Tech_Quote__c quote = [
       SELECT Id, Opportunity_Name__c
       FROM Tri_Tech_Quote__c
       WHERE Id = :quoteId
       WITH SECURITY_ENFORCED
     ];
-    Id oppId = quote.Opportunity_Name__c;
-
-    // Query other quotes related to the same opportunity
-    List<Tri_Tech_Quote__c> relatedQuotes = [
+    List<Tri_Tech_Quote__c> others = [
       SELECT Id, Syncing__c
       FROM Tri_Tech_Quote__c
-      WHERE Opportunity_Name__c = :oppId AND Id != :quoteId
+      WHERE Opportunity_Name__c = :quote.Opportunity_Name__c AND Id != :quoteId AND Syncing__c = TRUE
       WITH SECURITY_ENFORCED
     ];
-
-    // Unsync other quotes
-    for (Tri_Tech_Quote__c otherQuote : relatedQuotes) {
-      otherQuote.Syncing__c = false;
+    for (Tri_Tech_Quote__c other : others) {
+      other.Syncing__c = false;
     }
-
-    // Sync the current quote
     quote.Syncing__c = true;
-
-    // Update the records in the database
-    update relatedQuotes;
+    update others;
     update quote;
   }
 
   /**
    * Makes the opportunity follow its synced quote: Amount and the synced quote
-   * lookup. The quote trigger does the same on every save; the builder calls
-   * this so the screen is right as soon as Sync or Save returns.
-   * totalAmount is kept for the builder but the saved quote total is used.
+   * lookup. The quote trigger does the same on every save; the screen calls
+   * this so the opportunity is right as soon as Sync returns.
+   * totalAmount is kept for the header component but the saved total is used.
    */
   @AuraEnabled
-  public static void updateOpportunityAmount(
-    String opportunityId,
-    Decimal totalAmount,
-    String quoteId
-  ) {
+  public static void updateOpportunityAmount(String opportunityId, Decimal totalAmount, String quoteId) {
     if (!Schema.sObjectType.Opportunity.isUpdateable()) {
-      throw new AuraHandledException(
-        'You do not have permission to update opportunities.'
-      );
+      throw new AuraHandledException('You do not have permission to update opportunities.');
     }
     Tri_Tech_Quote__c quote = [
-      SELECT Id, Opportunity_Name__c, Quote_Total__c, Syncing__c
+      SELECT Id, Opportunity_Name__c, Total__c, Syncing__c
       FROM Tri_Tech_Quote__c
       WHERE Id = :quoteId
       WITH SECURITY_ENFORCED
@@ -192,26 +235,20 @@ public with sharing class TriTechQuoteManager {
     }
     update new Opportunity(
       Id = quote.Opportunity_Name__c,
-      Amount = quote.Quote_Total__c,
+      Amount = quote.Total__c,
       Synced_Tri_Tech_Quote__c = quote.Id
     );
   }
 
   @AuraEnabled
   public static void submitForApproval(String quoteId) {
-    // Create an approval request for the quote
     Approval.ProcessSubmitRequest req = new Approval.ProcessSubmitRequest();
     req.setComments('Submitting for approval.');
     req.setObjectId(quoteId);
-
-    // Submit the approval request
     try {
-      Approval.ProcessResult result = Approval.process(req);
-      // Handle the result if necessary
+      Approval.process(req);
     } catch (Exception e) {
-      throw new AuraHandledException(
-        'Error submitting for approval: ' + e.getMessage()
-      );
+      throw new AuraHandledException('Error submitting for approval: ' + e.getMessage());
     }
   }
 
@@ -223,37 +260,16 @@ public with sharing class TriTechQuoteManager {
 
   @AuraEnabled(cacheable=true)
   public static Contact getPrimaryContactForOpportunity(Id opportunityId) {
-    // Query the opportunity with its primary contact role
-    Opportunity opp = [
-      SELECT
-        Id,
-        Name,
-        AccountId,
-        (
-          SELECT ContactId
-          FROM OpportunityContactRoles
-          WHERE IsPrimary = TRUE
-          LIMIT 1
-        )
-      FROM Opportunity
-      WHERE Id = :opportunityId
+    List<OpportunityContactRole> roles = [
+      SELECT ContactId
+      FROM OpportunityContactRole
+      WHERE OpportunityId = :opportunityId AND IsPrimary = TRUE
       WITH SECURITY_ENFORCED
       LIMIT 1
     ];
-
-    // Check if there is a primary contact role associated with the opportunity
-    if (opp.OpportunityContactRoles.isEmpty()) {
-      return null; // No primary contact found
-    } else {
-      Id primaryContactId = opp.OpportunityContactRoles[0].ContactId;
-      // Retrieve the primary contact details
-      Contact primaryContact = [
-        SELECT Id, Name, Email, Phone
-        FROM Contact
-        WHERE Id = :primaryContactId
-        WITH SECURITY_ENFORCED
-      ];
-      return primaryContact; // Return the primary contact
+    if (roles.isEmpty()) {
+      return null;
     }
+    return [SELECT Id, Name, Email, Phone FROM Contact WHERE Id = :roles[0].ContactId WITH SECURITY_ENFORCED];
   }
 }

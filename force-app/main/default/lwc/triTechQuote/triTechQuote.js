@@ -1,6 +1,6 @@
 import { LightningElement, api, wire } from "lwc";
 import { getObjectInfo } from "lightning/uiObjectInfoApi";
-import { getRecord } from "lightning/uiRecordApi";
+import { getRecord, notifyRecordUpdateAvailable } from "lightning/uiRecordApi";
 import QUOTE_OBJECT from "@salesforce/schema/Tri_Tech_Quote__c";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
 
@@ -10,8 +10,8 @@ const QUOTE_FIELDS = [
   `${OBJ_NAME}Approval_Status__c`,
   `${OBJ_NAME}Name`,
   `${OBJ_NAME}Quote_Label__c`,
-  `${OBJ_NAME}Quote_Total__c`,
-  `${OBJ_NAME}Quote_Margin__c`,
+  `${OBJ_NAME}Total__c`,
+  `${OBJ_NAME}Margin__c`,
   `${OBJ_NAME}Deposit_Amount__c`,
   `${OBJ_NAME}Opportunity_Name__r.Name`,
   `${OBJ_NAME}Account_Name__r.Name`,
@@ -42,10 +42,8 @@ export default class TriTechQuote extends LightningElement {
         Opportunity_Name__r: data.fields.Opportunity_Name__r.displayValue,
         OpportunityId: data.fields.Opportunity_Name__r.value.id,
         Quote_Label__c: data.fields.Quote_Label__c.value,
-        Quote_Margin__c: data.fields.Quote_Margin__c.value
-          ? data.fields.Quote_Margin__c.value
-          : 0.0,
-        Quote_Total__c: data.fields.Quote_Total__c.value,
+        Margin__c: data.fields.Margin__c.value ? data.fields.Margin__c.value : 0.0,
+        Total__c: data.fields.Total__c.value,
         Deposit_Amount__c: data.fields.Deposit_Amount__c.value,
         Syncing__c: data.fields.Syncing__c.value
       };
@@ -60,5 +58,10 @@ export default class TriTechQuote extends LightningElement {
         })
       );
     }
+  }
+
+  // The editor saved: re-read the quote so the header shows the new total, margin, deposit and status.
+  handleQuoteSaved() {
+    notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
   }
 }

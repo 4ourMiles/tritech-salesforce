@@ -232,3 +232,27 @@ without Vendor Deposit and saves with it. **Not checked on screen.**
 - Deploy with `sourceApiVersion` 66.0 (the project's). The record page failed to deploy at 62.0.
 - `Deposit_Amount__c` is new in production as a formula, so there is no field to delete there.
 - The Sales app page assignment and the Tri-Tech path are set up as in step 17 and 18.
+
+## 21. New quoting screen, calculated totals, new quote numbers (Dec 28)
+
+After Nick's first look at step 2.
+
+- **Quote numbers** no longer look like job numbers: `TTQ-26-00042` (two-digit year, running number that restarts
+  each year). The one test quote in the sandbox was renamed from SCDERA2600001 to TTQ-26-00001.
+- **Totals are calculated by Salesforce, not typed.** Line: `Line_Cost__c` and `Sell_Price__c` are formulas
+  (quantity x cost; quantity x cost / (1 - margin)). Quote: `Total__c` and `Total_Cost__c` are roll-up summaries of
+  the lines and `Margin__c` is a formula. The typed fields `Quote_Total__c`, `Quote_Margin__c` (quote) and
+  `Price__c` (line) were deleted from the sandbox. Nothing references them.
+- **New line fields:** `Link__c` (URL) and `Sort_Order__c`.
+- **New quoting screen** `triTechQuoteEditor` replaces the copied Part Sales grid (`triTechQuoteGrid`, deleted). One
+  screen: lines (item, description, qty, cost each, margin, calculated sell price, link, PDFs), deposit,
+  clarifications, live totals, one Save. PDFs are attached to the line record; a line must be saved before a PDF
+  can be attached. The header and status path components from step 2 are kept above it.
+- **Saving** is one Apex call (`TriTechQuoteManager.saveQuote`): lines are updated in place, so attachments stay;
+  removed lines are deleted; any save puts the quote back to Draft. `getQuote` loads the screen; `removeLineFile`
+  detaches a PDF from a line. `saveLines` and `getQuoteLines` are gone.
+- **Quote record page:** the Details tab was removed, so nothing on the quote can be typed outside the screen.
+- The quote trigger still moves Amount to the opportunity; it now fires when the roll-up total changes.
+- Tests: `TriTechQuoteManagerTest` 4 pass; coverage 94% / 100% / 100%. **The new screen has not been opened on
+  screen by me.**
+- For production: none of the deleted fields ever existed there, so there is nothing to delete.

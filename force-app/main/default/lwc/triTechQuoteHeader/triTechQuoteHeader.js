@@ -72,7 +72,7 @@ export default class TriTechQuoteHeader extends NavigationMixin(
     console.log("Syncing Quote Amount with Opportunity.");
     updateOpportunityAmount({
       opportunityId: this.recordData.OpportunityId,
-      totalAmount: this.recordData.Quote_Total__c,
+      totalAmount: this.recordData.Total__c,
       quoteId: this.recordData.Id
     })
       .then(() => {
