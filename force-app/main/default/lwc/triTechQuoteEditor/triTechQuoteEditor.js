@@ -2,6 +2,7 @@ import { LightningElement, api, track } from "lwc";
 import { ShowToastEvent } from "lightning/platformShowToastEvent";
 import getQuote from "@salesforce/apex/TriTechQuoteManager.getQuote";
 import saveQuote from "@salesforce/apex/TriTechQuoteManager.saveQuote";
+import getHistory from "@salesforce/apex/TriTechQuoteManager.getHistory";
 
 const DEFAULT_MARGIN = 32;
 const NUMERIC = { quantity: true, cost: true, margin: true };
@@ -59,6 +60,8 @@ export default class TriTechQuoteEditor extends LightningElement {
   saved = null;
   focused = null; // "<row key>|<field>" of the number cell being edited
   selectOnRender = false;
+  histOpen = false;
+  histRows = null; // null while loading
   formats = ["bold", "italic", "underline", "list", "link", "clean"];
 
   connectedCallback() {
@@ -277,7 +280,8 @@ export default class TriTechQuoteEditor extends LightningElement {
           description: row.description,
           quantity: row.quantity,
           cost: row.cost,
-          margin: row.margin
+          margin: row.margin,
+          hist: row.fromHist || null
         })),
         deposit: this.deposit,
         clarifications: this.clarifications || null
@@ -290,6 +294,100 @@ export default class TriTechQuoteEditor extends LightningElement {
     } finally {
       this.saving = false;
     }
+  }
+
+  // ---------- history, the same way the Cost Grid shows it
+
+  async handleHistory() {
+    this.histOpen = true;
+    this.histRows = null;
+    try {
+      this.histRows = await getHistory({ quoteId: this.quoteId });
+    } catch (error) {
+      this.histRows = [];
+      this.toast("The history could not be loaded", this.message(error), "error");
+    }
+  }
+
+  handleCloseHistory() {
+    this.histOpen = false;
+  }
+
+  get histLoading() {
+    return this.histRows === null;
+  }
+  get histEmpty() {
+    return this.histRows !== null && this.histRows.length === 0;
+  }
+  get histHasRows() {
+    return this.histRows !== null && this.histRows.length > 0;
+  }
+
+  // One block per press of Save: when, who and what the quote came to, then the changes made.
+  get histBlocks() {
+    const blocks = [];
+    const at = {};
+    (this.histRows || []).forEach((h) => {
+      const key = h.saveId || h.changedAt;
+      if (at[key] === undefined) {
+        at[key] = blocks.length;
+        const when = h.changedAt ? new Date(h.changedAt) : null;
+        blocks.push({
+          key,
+          when: when ? when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "",
+          who: h.changedBy || "",
+          hasTotals: h.quoteTotal !== null && h.quoteTotal !== undefined,
+          cost: money.format(h.quoteCost || 0),
+          total: money.format(h.quoteTotal || 0),
+          items: []
+        });
+      }
+      const action = h.action || "";
+      let kind = "";
+      if (/removed/i.test(action)) kind = " out";
+      else if (/added|put back/i.test(action)) kind = " in";
+      const onGrid = this.rows.some((row) => row.fromHist === h.id);
+      blocks[at[key]].items.push({
+        id: h.id,
+        action,
+        tagCss: `tag${kind}`,
+        line: [h.item, h.description].filter(Boolean).join(" · "),
+        details: h.details || "",
+        canPutBack: action === "Line removed" && !!h.restore && !onGrid && !this.locked,
+        added: onGrid
+      });
+    });
+    blocks.forEach((b) => {
+      b.count = b.items.length === 1 ? "1 change" : `${b.items.length} changes`;
+    });
+    return blocks;
+  }
+
+  // A removed line can be put back: it returns to the grid as a new, unsaved line.
+  handlePutBack(event) {
+    const entry = (this.histRows || []).find((h) => h.id === event.target.dataset.id);
+    if (!entry || !entry.restore) return;
+    let line;
+    try {
+      line = JSON.parse(entry.restore);
+    } catch (e) {
+      return;
+    }
+    this.rows = [
+      ...this.rows,
+      {
+        key: `row-${nextKey++}`,
+        id: null,
+        fromHist: entry.id,
+        item: line.item || "",
+        description: line.description || "",
+        quantity: line.quantity === undefined ? null : line.quantity,
+        cost: line.cost === undefined ? null : line.cost,
+        margin: line.margin === undefined ? null : line.margin
+      }
+    ];
+    this.dirty = true;
+    this.toast(`"${line.item || "Line"}" added`, "Save to keep it.", "success");
   }
 
   // ---------- helpers

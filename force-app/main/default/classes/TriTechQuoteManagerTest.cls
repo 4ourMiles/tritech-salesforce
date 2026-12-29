@@ -118,6 +118,47 @@ private class TriTechQuoteManagerTest {
   }
 
   @isTest
+  static void historyRecordsEachChangeAndPutsLinesBack() {
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'History');
+    TriTechQuoteManager.QuoteData first = TriTechQuoteManager.saveQuote(
+      q.Id,
+      new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Pump', 2, 300, 25), line(null, 'Valve', 1, 400, 20) },
+      500,
+      '<p>Freight not included</p>'
+    );
+    List<TriTechQuoteManager.Change> h1 = TriTechQuoteManager.getHistory(q.Id);
+    System.assertEquals(4, h1.size(), 'two lines added, deposit and clarifications changed');
+    System.assertEquals(1300, h1[0].quoteTotal, 'each entry carries the quote total after the save');
+    System.assertEquals(h1[0].saveId, h1[3].saveId, 'one press of Save, one save id');
+
+    Test.startTest();
+    Id pumpId = first.lines[0].id;
+    TriTechQuoteManager.QuoteLine pump = line(pumpId, 'Pump', 3, 300, 25);
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ pump }, 500, '<p>Freight not included</p>');
+    Map<String, TriTechQuoteManager.Change> byAction = new Map<String, TriTechQuoteManager.Change>();
+    for (TriTechQuoteManager.Change c : TriTechQuoteManager.getHistory(q.Id)) {
+      if (c.saveId != h1[0].saveId) byAction.put(c.action, c);
+    }
+    System.assertEquals(2, byAction.size(), 'pump changed, valve removed; deposit and clarifications untouched');
+    System.assertEquals('Qty 2 to 3', byAction.get('Line changed').details);
+    TriTechQuoteManager.Change removed = byAction.get('Line removed');
+    System.assertEquals('Valve', removed.item);
+    System.assertNotEquals(null, removed.restore, 'a removed line can be put back');
+
+    TriTechQuoteManager.QuoteLine back = line(null, 'Valve', 1, 400, 20);
+    back.hist = removed.id;
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ pump, back }, 500, '<p>Freight not included</p>');
+    Test.stopTest();
+    Integer putBack = 0;
+    for (TriTechQuoteManager.Change c : TriTechQuoteManager.getHistory(q.Id)) {
+      if (c.action == 'Line put back') putBack++;
+      if (c.id == removed.id) System.assertEquals(null, c.restore, 'once put back it is not offered again');
+    }
+    System.assertEquals(1, putBack);
+  }
+
+  @isTest
   static void opportunityFollowsTheSyncedQuote() {
     Opportunity o = makeOpportunity();
     Tri_Tech_Quote__c q1 = makeQuote(o, 'One');

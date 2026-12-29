@@ -9,6 +9,7 @@
       <div class="acts">
         <span class="status">{statusText}</span>
         <button type="button" class="slds-button" onclick={handleBack}>Back to Quote</button>
+        <button type="button" class="slds-button" onclick={handleHistory}>History</button>
         <button type="button" class="slds-button" onclick={handleCancel} disabled={cancelDisabled}>Cancel</button>
         <button type="button" class="slds-button slds-button_brand" onclick={handleSave} disabled={saveDisabled}>Save</button>
       </div>
@@ -137,7 +138,68 @@
             <path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M7 3v6h8V3"></path><rect x="7" y="13" width="10" height="8"></rect>
           </svg>
         </button>
+        <span class="sep"></span>
+        <button type="button" title="History" aria-label="History" onclick={handleHistory}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>
+          </svg>
+        </button>
       </div>
+
+      <!-- Change history: one block per save, as on the Cost Grid -->
+      <template if:true={histOpen}>
+        <div class="histbox">
+          <div class="panel" role="dialog" aria-modal="true" aria-label="Quote change history">
+            <div class="hd">
+              <h2>Quote change history</h2>
+              <button type="button" class="slds-button" onclick={handleCloseHistory}>Close</button>
+            </div>
+            <template if:true={histLoading}><p class="empty">Loading...</p></template>
+            <template if:true={histEmpty}>
+              <p class="empty">No changes have been saved from the Quote Builder for this quote yet.</p>
+            </template>
+            <template if:true={histHasRows}>
+              <div class="scroll">
+                <template for:each={histBlocks} for:item="bk">
+                  <section class="save" key={bk.key}>
+                    <h3>
+                      <span class="when">{bk.when}</span>
+                      <span class="who">{bk.who}</span>
+                      <span class="n">{bk.count}</span>
+                      <template if:true={bk.hasTotals}>
+                        <span class="sums" title="Totals of the quote straight after this save">
+                          <span>Quote cost <b>{bk.cost}</b></span>
+                          <span>Quote total <b>{bk.total}</b></span>
+                        </span>
+                      </template>
+                    </h3>
+                    <table>
+                      <tbody>
+                        <template for:each={bk.items} for:item="x">
+                          <tr key={x.id}>
+                            <td class="what"><span class={x.tagCss}>{x.action}</span></td>
+                            <td class="line">{x.line}</td>
+                            <td class="chg">{x.details}</td>
+                            <td class="btn">
+                              <template if:true={x.canPutBack}>
+                                <button type="button" class="slds-button" data-id={x.id} onclick={handlePutBack}>Put back</button>
+                              </template>
+                              <template if:true={x.added}>
+                                <button type="button" class="slds-button" disabled title="Back on the quote. Save to keep it.">Added</button>
+                              </template>
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </section>
+                </template>
+              </div>
+            </template>
+            <p class="foot">Changes saved from this Quote Builder only. Changes made on other screens are not listed.</p>
+          </div>
+        </div>
+      </template>
     </template>
   </div>
 </template>

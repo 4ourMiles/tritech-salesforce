@@ -342,3 +342,22 @@ the same way as the Cost Grid.
 - Checked by running the editor outside Salesforce (real Salesforce stylesheet, rich text box a stand-in): status
   text, disabled Save when clean, one-click edit, totals strip, line numbers, bad-save marking, deposit and save all
   behaved. Not opened inside Salesforce by me.
+
+## 28. Change history in the Quote Builder (Dec 29)
+
+Nick: show history changes the same way as the Cost Grid.
+
+- New object `Tri_Tech_Quote_Change__c` (master-detail to the quote; the Tri-Tech counterpart of
+  `Quote_Cost_Change__c`): Action, Item, Line Description, Details, Line Data, Quote Line Id, Save Id, Quote Total,
+  Quote Cost. Users can read it; only the builder's save writes it.
+- `TriTechQuoteManager.saveQuote` writes one row per change: Line added, Line changed (which of item, description,
+  qty, cost each, margin, with old and new values), Line removed, Line put back, Deposit changed, Clarifications
+  changed. Each row carries the quote total and cost straight after that save. Reordering lines is not logged.
+- `getHistory` returns the last 300 changes, newest first.
+- **History** button in the builder's top card and in the floating bar opens the same panel as the Cost Grid's:
+  one block per press of Save with when, who, the number of changes and the quote cost and total, then a row per
+  change with a coloured tag. A removed line has **Put back**, which returns it to the grid as an unsaved line; once
+  saved, that entry no longer offers it.
+- Changes made outside the builder (sync, approval, API) are not listed, and the panel says so.
+- Tests: 5 pass, including the history and put-back test; coverage 97% / 100% / 100%. The panel was run locally
+  with sample history (open, grouping, Put back, save). Not opened inside Salesforce by me.

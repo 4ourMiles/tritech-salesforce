@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Line_Data__c</fullName>
+    <description>For a removed line: the line as JSON, so the builder can put it back. Cleared once it has been put back.</description>
+    <label>Line Data</label>
+    <length>4000</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>
