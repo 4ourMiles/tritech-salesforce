@@ -91,6 +91,15 @@
         </layoutColumns>
         <style>TwoColumnsTopToBottom</style>
     </layoutSections>
+    <relatedLists>
+        <fields>NAME</fields>
+        <fields>Description__c</fields>
+        <fields>Quantity__c</fields>
+        <fields>Cost__c</fields>
+        <fields>Margin__c</fields>
+        <fields>Sell_Price__c</fields>
+        <relatedList>Tri_Tech_Quote_Line__c.Tri_Tech_Quote__c</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>

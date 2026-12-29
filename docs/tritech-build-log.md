@@ -305,3 +305,20 @@ Nick's review: it needs to look more like the Parts Quote page and more native S
 ## 25. Related and Details tabs on the quote page (Dec 29)
 
 - The quote record page has the Parts Quote page layout again: the quote screen on top, then Related (Approval History, Files, Notes & Attachments) and Details tabs. Total, cost and margin on Details are calculated and cannot be typed.
+
+## 26. Quote Builder on its own page (Dec 29)
+
+Nick: put the quote line items, deposit and clarifications on their own page, the way the Cost Grid works.
+
+- New tab `Tri_Tech_Quote_Builder` (LWC `triTechQuoteBuilder`): a slim header with the quote number and label and
+  Back to Quote, then the editor (`triTechQuoteEditor`: line items, deposit, clarifications, docked Save/Cancel).
+  It opens with `c__recordId` = the quote id, the same pattern as the Quote Cost Grid tab. Back to Quote asks first
+  if there are unsaved changes.
+- The quote record page now shows the header and path, then the Related and Details tabs. **Edit Quote** (first
+  button in the header) opens the builder.
+- Related tab: a standard **Quote Lines** related list was added first (item, description, quantity, cost each,
+  margin, sell price), then Approval History, Files, Notes & Attachments. The quote layout carries the list.
+- Tab visibility comes from the `Tri_Tech_Sales_Access` permission set.
+- Not opened inside Salesforce by me; the builder shell was not run locally either (the editor inside it is the
+  one checked in steps 22 and 23).
+- For production: the tab does not need to be added to the Sales app's navigation bar; it opens from the button.

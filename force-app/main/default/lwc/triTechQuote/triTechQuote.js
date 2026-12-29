@@ -62,15 +62,8 @@ export default class TriTechQuote extends LightningElement {
     }
   }
 
-  // The editor saved: re-read the quote so the header shows the new total, margin, deposit and status.
-  handleQuoteSaved() {
-    notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-  }
-
-  // A header action changed the quote (sync, submit for approval): refresh the header and the editor.
+  // A header action changed the quote (sync, submit for approval): re-read it.
   handleQuoteChanged() {
     notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
-    const editor = this.template.querySelector("c-tri-tech-quote-editor");
-    if (editor) editor.reload();
   }
 }

@@ -33,6 +33,15 @@ export default class TriTechQuoteHeader extends NavigationMixin(
     });
   }
 
+  // Opens the Tri-Tech Quote Builder page for this quote, the way the Cost Grid opens for a standard quote.
+  handleEditQuote() {
+    this[NavigationMixin.Navigate]({
+      type: "standard__navItemPage",
+      attributes: { apiName: "Tri_Tech_Quote_Builder" },
+      state: { c__recordId: this.recordData.Id }
+    });
+  }
+
   handleMenu(event) {
     if (event.detail.value === "delete") {
       this.openModal();

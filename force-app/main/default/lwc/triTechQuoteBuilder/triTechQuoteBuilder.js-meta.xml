@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Tri-Tech Quote Builder</masterLabel>
+    <description>Quote line items, deposit and clarifications for a Tri-Tech quote, on a page of their own. Opens from the Tri-Tech Quote Builder tab with c__recordId set to a Tri-Tech Quote Id.</description>
+    <targets>
+        <target>lightning__Tab</target>
+    </targets>
+</LightningComponentBundle>

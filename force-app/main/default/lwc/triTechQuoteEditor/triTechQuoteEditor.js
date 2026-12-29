@@ -63,7 +63,12 @@ export default class TriTechQuoteEditor extends LightningElement {
     this.reload();
   }
 
-  /** Re-reads the quote from Salesforce. The page calls this after Submit for approval. */
+  @api
+  get hasUnsavedChanges() {
+    return this.dirty;
+  }
+
+  /** Re-reads the quote from Salesforce. The builder page calls this when it opens a quote. */
   @api
   async reload() {
     try {

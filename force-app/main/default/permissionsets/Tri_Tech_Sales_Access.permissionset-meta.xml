@@ -170,4 +170,8 @@
         <recordType>Opportunity.Tri_Tech</recordType>
         <visible>true</visible>
     </recordTypeVisibilities>
+    <tabSettings>
+        <tab>Tri_Tech_Quote_Builder</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
 </PermissionSet>
