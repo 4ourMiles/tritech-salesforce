@@ -283,7 +283,6 @@ private class TriTechQuoteManagerTest {
     TriTechQuotePdfController pdf = new TriTechQuotePdfController(new ApexPages.StandardController(q));
     System.assertEquals(1, pdf.lines.size());
     System.assertEquals(true, pdf.hasDeposit);
-    System.assertEquals(pdf.quote.Total__c - 200, pdf.balance);
     System.assertEquals(true, pdf.hasClarifications);
     System.assertEquals('Zed Tester', pdf.customerLines[0]);
     System.assertEquals('Tri-Tech Test Customer', pdf.customerLines[1]);

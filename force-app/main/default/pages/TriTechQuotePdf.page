@@ -26,12 +26,11 @@ h1 { font-size: 13pt; margin: 22px 0 8px 0; }
 .lines td { border-bottom: 1px solid #d9d6d2; padding: 7px 9px; }
 .lines .n { text-align: right; white-space: nowrap; }
 .lines tr { page-break-inside: avoid; }
-.totals { width: 54%; margin-left: 46%; margin-top: 12px; page-break-inside: avoid; }
+.totals { width: 46%; margin-left: 54%; margin-top: 12px; page-break-inside: avoid; }
 .totals td { padding: 5px 9px; }
 .totals .n { text-align: right; white-space: nowrap; }
 .totals .total td { font-size: 12pt; font-weight: bold; }
 .totals .deposit td { background: #f6ede3; border: 1px solid #e2c9a8; font-weight: bold; }
-.totals .balance td { color: #5c5853; }
 .block { margin-top: 20px; }
 .terms { font-size: 8.5pt; page-break-inside: avoid; }
 .clar p { margin: 4px 0; }
@@ -110,10 +109,6 @@ a { color: #8a4208; }
     <tr class="deposit">
       <td>Deposit due with order</td>
       <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!quote.Deposit_Amount__c}"/></apex:outputText></td>
-    </tr>
-    <tr class="balance">
-      <td>Balance, billed as the job progresses</td>
-      <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!balance}"/></apex:outputText></td>
     </tr>
   </apex:outputPanel>
 </table>

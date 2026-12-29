@@ -16,7 +16,6 @@ public with sharing class TriTechQuotePdfController {
       return rest;
     }
   }
-  public Decimal balance { get; private set; }
   public Boolean hasDeposit { get; private set; }
   public Boolean hasClarifications { get; private set; }
 
@@ -45,7 +44,6 @@ public with sharing class TriTechQuotePdfController {
     quoteDate = Datetime.now().format('MMMM d, yyyy');
     preparedBy = quote.Created_By__r != null ? quote.Created_By__r.Name : quote.CreatedBy.Name;
     hasDeposit = quote.Deposit_Amount__c != null && quote.Deposit_Amount__c > 0;
-    balance = (quote.Total__c == null ? 0 : quote.Total__c) - (hasDeposit ? quote.Deposit_Amount__c : 0);
     hasClarifications = String.isNotBlank(quote.Clarifications__c);
 
     Account a = quote.Account_Name__r;

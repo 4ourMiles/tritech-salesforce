@@ -424,3 +424,7 @@ Nick: show history changes the same way as the Cost Grid.
 - **Render check:** the page was rendered in the sandbox for the test quote TTQ-26-00002 (two temporary files,
   both deleted) and the PDF read page by page: layout, logo, totals, formatted clarifications and footer are right.
 - Not built yet: the order PDF sent with the award notice.
+
+## 34. PDF: no balance line (Dec 29)
+
+- The quote PDF shows Total and Deposit due with order only. The "Balance, billed as the job progresses" row and amount were removed at Nick's request.
