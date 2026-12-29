@@ -452,3 +452,7 @@ when Nick said there can be several freight line items.
 ## 36. Freight total on the approval pages (Dec 29)
 
 - `Freight_Total__c` ("Freight Total") added to the approval page fields of both Tri-Tech approval processes and to the approval request email. It was already on the quote layout (Details tab) and readable through the permission set.
+
+## 37. PDF wording (Dec 29)
+
+- Price Changes paragraph: "Rasmussen Mechanical Services" replaced with "Tri-Tech Sales". The footer keeps the legal name.
