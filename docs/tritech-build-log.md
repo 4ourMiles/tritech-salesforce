@@ -297,3 +297,7 @@ Nick's review: it needs to look more like the Parts Quote page and more native S
 - Checked by running the components outside Salesforce with the real Salesforce stylesheet and base components
   (rich text box is a stand-in): layout, one-click edit, totals, bad-save marking and save all behave as in step 22.
   Not opened inside Salesforce by me.
+
+## 24. Tri-Tech quote icon (Dec 29)
+
+- The Tri-Tech quotes list on the opportunity and the quote page header use the orange gears icon (`custom:custom108`) instead of the blue cube the Parts Quote uses.
