@@ -20,16 +20,17 @@ export default class TriTechQuoteHeader extends NavigationMixin(
     return this.recordData.Syncing__c ? "Yes" : "No";
   }
 
-  // The status steps are display only: status changes through Submit for approval and the opportunity.
+  // The path is display only: status changes through Submit for Approval and the opportunity.
   get steps() {
     const status = this.recordData.Approval_Status__c;
-    const names = ["Draft", "In Review", "Approved", "Awarded"];
-    if (status === "Denied") names.push("Denied");
-    return names.map((name) => ({
-      label: name === "In Review" ? "In review" : name,
-      css: name === status ? "step on" : "step",
-      current: name === status ? "step" : null
-    }));
+    const names = ["Draft", "In Review", "Approved", "Awarded", "Denied"];
+    const at = names.indexOf(status);
+    return names.map((name, index) => {
+      let state = "slds-is-incomplete";
+      if (index === at) state = "slds-is-current slds-is-active";
+      else if (index < at) state = "slds-is-complete";
+      return { label: name, css: `slds-path__item ${state}`, current: index === at ? "step" : null };
+    });
   }
 
   handleMenu(event) {

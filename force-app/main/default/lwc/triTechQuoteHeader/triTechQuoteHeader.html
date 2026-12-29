@@ -1,33 +1,164 @@
+<!-- sldsValidatorIgnore -->
 <template>
-  <header class="card">
-    <div class="top">
-      <div class="title">
-        <div class="eyebrow">Tri-Tech quote · {recordData.Name}</div>
-        <h1>{recordData.Quote_Label__c}</h1>
+  <div
+    class="slds-page-header slds-page-header_record-home"
+    style="position: sticky"
+  >
+    <div class="slds-page-header__row">
+      <div class="slds-page-header__col-title">
+        <div class="slds-media">
+          <div class="slds-media__figure">
+            <span class="slds-icon_container slds-icon-standard-opportunity">
+              <lightning-icon
+                icon-name="custom:custom57"
+                alternative-text="custom57"
+                size="medium"
+                title="custom57"
+              ></lightning-icon>
+            </span>
+          </div>
+          <div class="slds-media__body">
+            <div class="slds-page-header__name">
+              <div class="slds-page-header__name-title">
+                <h1>
+                  <span>Tri-Tech Quote</span>
+                  <span class="slds-page-header__title slds-truncate"
+                    >{recordData.Quote_Label__c}</span
+                  >
+                </h1>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="actions">
-        <button type="button" class="slds-button slds-button_neutral" onclick={handleSyncQuote}>Sync to opportunity</button>
-        <button type="button" class="slds-button slds-button_neutral" onclick={handleGeneratePDF}>Generate PDF</button>
-        <button type="button" class="slds-button slds-button_brand" onclick={validateApprovalStatus}>Submit for approval</button>
-        <lightning-button-menu alternative-text="More actions" menu-alignment="right" onselect={handleMenu}>
-          <lightning-menu-item value="delete" label="Delete quote"></lightning-menu-item>
-        </lightning-button-menu>
+      <div class="slds-page-header__col-actions">
+        <div class="slds-page-header__controls">
+          <div class="slds-page-header__control">
+            <button
+              class="slds-button slds-button_neutral"
+              onclick={handleSyncQuote}
+            >
+              Sync Quote
+            </button>
+
+            <button
+              class="slds-button slds-button_neutral"
+              onclick={validateApprovalStatus}
+            >
+              Submit for Approval
+            </button>
+
+            <button
+              class="slds-button slds-button_neutral"
+              onclick={handleGeneratePDF}
+            >
+              Generate PDF
+            </button>
+            <button class="slds-button slds-button_neutral" onclick={openModal}>
+              Delete
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-    <div class="strip">
-      <div class="facts">
-        <div><span class="k">Opportunity</span> <a href="#" onclick={viewOpportunity}>{recordData.Opportunity_Name__r}</a></div>
-        <div><span class="k">Account</span> <a href="#" onclick={viewAccount}>{recordData.Account_Name__r}</a></div>
-        <div><span class="k">Prepared for</span> {recordData.Prepared_For__r}</div>
-        <div><span class="k">Synced</span> {syncedLabel}</div>
+    <div class="slds-page-header__row slds-page-header__row_gutters">
+      <div class="slds-page-header__col-details">
+        <ul class="slds-page-header__detail-row">
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Quote Number</div>
+            <div>{recordData.Name}</div>
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Syncing</div>
+
+            <input
+              type="checkbox"
+              name="options"
+              id="checkbox-unique-id-81"
+              value="checkbox-unique-id-81"
+              checked={recordData.Syncing__c}
+              disabled
+              class="slds-m-top_xxx-small"
+            />
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Opportunity Name</div>
+            <a href="#" onclick={viewOpportunity}
+              >{recordData.Opportunity_Name__r}</a
+            >
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Quote Account</div>
+            <div>
+              <a href="#" onclick={viewAccount}>{recordData.Account_Name__r}</a>
+            </div>
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Prepared For</div>
+            <div>{recordData.Prepared_For__r}</div>
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Quote Total</div>
+            <div>
+              <lightning-formatted-number
+                value={recordData.Total__c}
+                format-style="currency"
+                currency-code="USD"
+              ></lightning-formatted-number>
+            </div>
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Deposit</div>
+            <div>
+              <lightning-formatted-number
+                value={recordData.Deposit_Amount__c}
+                format-style="currency"
+                currency-code="USD"
+              ></lightning-formatted-number>
+            </div>
+          </li>
+          <li class="slds-page-header__detail-block slds-text-align_center">
+            <div class="slds-text-title">Quote Margin</div>
+            <div>
+              <lightning-formatted-number
+                value={recordData.Margin__c}
+                format-style="percent-fixed"
+              ></lightning-formatted-number>
+            </div>
+          </li>
+        </ul>
       </div>
-      <ol class="steps" aria-label="Quote status">
-        <template for:each={steps} for:item="step">
-          <li key={step.label} class={step.css} aria-current={step.current}>{step.label}</li>
-        </template>
-      </ol>
     </div>
-  </header>
+  </div>
+  <!-- Status path: shows where the quote is. Status changes through Submit for Approval and the opportunity. -->
+  <div class="slds-m-top_medium">
+    <div class="slds-card">
+      <div class="slds-p-around_x-small">
+        <div class="slds-path">
+          <div class="slds-grid slds-path__track">
+            <div class="slds-grid slds-path__scroller-container">
+              <div class="slds-path__scroller">
+                <div class="slds-path__scroller_inner">
+                  <ul class="slds-path__nav" role="list" aria-label="Quote status">
+                    <template for:each={steps} for:item="step">
+                      <li key={step.label} class={step.css} role="listitem" aria-current={step.current}>
+                        <span class="slds-path__link">
+                          <span class="slds-path__stage">
+                            <lightning-icon icon-name="utility:check" alternative-text="Complete" variant="inverse" size="x-small"></lightning-icon>
+                          </span>
+                          <span class="slds-path__title">{step.label}</span>
+                        </span>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- Modal for Delete Confirmation -->
   <template if:true={isModalOpen}>
     <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">

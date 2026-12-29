@@ -280,3 +280,20 @@ Nick rejected the first screen on sight and approved a mockup (board 2 of the mo
   new Item cell, a bad save marked two cells and named them, and a good save sent the right lines and deposit.
   **Not opened inside Salesforce by me**: the rich text toolbar, the Files list, the org's colours and the header
   menu icon are unchecked.
+
+## 23. Quote screen restyled to match the Parts Quote page (Dec 29)
+
+Nick's review: it needs to look more like the Parts Quote page and more native Salesforce.
+
+- **Header** is the Parts Quote page header again (Salesforce page header with the icon, Sync Quote, Submit for
+  Approval, Generate PDF, Delete, and the detail row), plus Prepared For and Deposit in the detail row.
+- **Status path** is back as the standard Salesforce path, inside the header component. It is display only: no
+  "Mark Status as Complete" button.
+- **Quote Line Items** is a standard card with the Parts Quote grid's look (grey bold headings with units, centred
+  borderless cells, grey calculated Sell Price and totals) and the same Add Row button. Cells still open on one click.
+- **Deposit** and **Clarifications** are standard cards beneath; the deposit is a standard currency input.
+- **Save and Cancel** use Salesforce's docked footer, shown when there are unsaved changes.
+- The custom colours, fonts and card styling from step 22 are gone; the header's own CSS file was removed.
+- Checked by running the components outside Salesforce with the real Salesforce stylesheet and base components
+  (rich text box is a stand-in): layout, one-click edit, totals, bad-save marking and save all behave as in step 22.
+  Not opened inside Salesforce by me.

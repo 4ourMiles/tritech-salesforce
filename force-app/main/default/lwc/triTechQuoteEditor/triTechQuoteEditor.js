@@ -7,6 +7,7 @@ const DEFAULT_MARGIN = 32;
 const NUMERIC = { quantity: true, cost: true, margin: true };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const plain = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let nextKey = 0;
 
 const toNumber = (value) => {
@@ -25,10 +26,10 @@ const lineSell = (row) => {
 };
 
 // What a cell shows when it is not being edited.
+// The column headings carry the units, as on the Parts Quote grid.
 const shown = (field, value) => {
   if (value === null || value === undefined) return "";
-  if (field === "cost") return money.format(value);
-  if (field === "margin") return `${plain.format(value)}%`;
+  if (field === "cost") return amount.format(value);
   return plain.format(value);
 };
 
@@ -56,7 +57,6 @@ export default class TriTechQuoteEditor extends LightningElement {
   saved = null;
   focused = null; // "<row key>|<field>" of the number cell being edited
   selectOnRender = false;
-  depositFocused = false;
   formats = ["bold", "italic", "underline", "list", "link", "clean"];
 
   connectedCallback() {
@@ -111,19 +111,18 @@ export default class TriTechQuoteEditor extends LightningElement {
         const raw = row[field] === null || row[field] === undefined ? "" : String(row[field]);
         return {
           value: editing ? raw : shown(field, row[field]),
-          css: `cell num${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
+          css: `grid-input${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
         };
       };
       return {
         key: row.key,
-        number: index + 1,
         item: row.item,
         description: row.description,
-        itemCss: `cell item${bad.item ? " bad" : ""}`,
+        itemCss: `grid-input${bad.item ? " bad" : ""}`,
         quantity: cell("quantity"),
         cost: cell("cost"),
         margin: cell("margin"),
-        sell: money.format(lineSell(row)),
+        sell: amount.format(lineSell(row)),
         removeLabel: `Remove line ${index + 1}`
       };
     });
@@ -147,14 +146,7 @@ export default class TriTechQuoteEditor extends LightningElement {
   get overallMargin() {
     const total = this.totalSellNumber;
     const margin = total > 0 ? (1 - this.totalCostNumber / total) * 100 : 0;
-    return `${margin.toFixed(1)}%`;
-  }
-  get depositShown() {
-    if (this.depositFocused) return this.deposit === null ? "" : String(this.deposit);
-    return this.deposit === null ? "" : money.format(this.deposit);
-  }
-  get depositCss() {
-    return `deposit${this.depositFocused ? " editing" : ""}`;
+    return `${plain.format(margin)}%`;
   }
   get balance() {
     return money.format(round2(this.totalSellNumber - (this.deposit || 0)));
@@ -220,15 +212,6 @@ export default class TriTechQuoteEditor extends LightningElement {
   }
 
   // ---------- deposit and clarifications
-
-  handleDepositFocus() {
-    this.depositFocused = true;
-    this.selectOnRender = true;
-  }
-
-  handleDepositBlur() {
-    this.depositFocused = false;
-  }
 
   handleDeposit(event) {
     const value = toNumber(event.target.value);
