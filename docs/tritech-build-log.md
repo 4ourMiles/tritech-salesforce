@@ -301,3 +301,7 @@ Nick's review: it needs to look more like the Parts Quote page and more native S
 ## 24. Tri-Tech quote icon (Dec 29)
 
 - The Tri-Tech quotes list on the opportunity and the quote page header use the orange gears icon (`custom:custom108`) instead of the blue cube the Parts Quote uses.
+
+## 25. Related and Details tabs on the quote page (Dec 29)
+
+- The quote record page has the Parts Quote page layout again: the quote screen on top, then Related (Approval History, Files, Notes & Attachments) and Details tabs. Total, cost and margin on Details are calculated and cannot be typed.
