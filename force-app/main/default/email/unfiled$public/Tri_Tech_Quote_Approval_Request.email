@@ -6,7 +6,7 @@ Opportunity: {!Tri_Tech_Quote__c.Opportunity_Name__c}
 Account: {!Tri_Tech_Quote__c.Account_Name__c}
 <br />
 <br />
-Quote total: {!Tri_Tech_Quote__c.Total__c}
+Quote total: {!Tri_Tech_Quote__c.Quote_Total__c}
 <br />
 Quote margin: {!Tri_Tech_Quote__c.Margin__c}%
 <br />

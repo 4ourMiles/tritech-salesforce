@@ -428,3 +428,23 @@ Nick: show history changes the same way as the Cost Grid.
 ## 34. PDF: no balance line (Dec 29)
 
 - The quote PDF shows Total and Deposit due with order only. The "Balance, billed as the job progresses" row and amount were removed at Nick's request.
+
+## 35. Freight lines and PDF notes (Dec 29)
+
+Asked for in two messages; the first build (one freight cost and margin on the quote) was replaced within the hour
+when Nick said there can be several freight line items.
+
+- **Freight is entered as lines.** `Tri_Tech_Quote_Line__c.Freight__c` (checkbox) marks a freight line. The builder
+  has a second grid, **Freight**, under Quote Lines, with the same columns and its own "Add Freight..." row. A new
+  freight line starts at 0% margin (a quote line starts at 32%).
+- **Totals.** `Total__c` and `Total_Cost__c` roll up every line, freight included. `Freight_Total__c` is a roll-up of
+  the freight lines' sell prices. `Quote_Total__c` and `Quote_Cost__c` are formulas equal to those two roll-ups and are
+  what the header, the opportunity Amount, the Amount rule, the approval test and the approval pages use.
+  `Margin__c` is calculated from them. (The quote-level `Freight_Cost__c`, `Freight_Margin__c` and `Freight_Price__c`
+  from the first build were deleted.)
+- **History** logs freight lines as "Freight line added / changed / removed / put back".
+- **PDF:** freight lines never print. The totals block always shows Subtotal, Freight (the freight total, $0.00
+  when there is none) and Total, then the deposit when there is one. Under the opening sentence the PDF now carries
+  the installation and tax note and the Price Changes paragraph, in Nick's wording.
+- Tests: 10 pass; coverage 96% / 100% / 100% / 87%. Builder run locally with a freight line (sections, totals strip,
+  add freight, save order); PDF re-rendered in the sandbox for TTQ-26-00002 and read. Not opened inside Salesforce.

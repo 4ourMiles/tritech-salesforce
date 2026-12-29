@@ -2,7 +2,7 @@
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Approval_Needed_for_Threshold__c</fullName>
     <description>Yes when the quote total is above the Tri-Tech Quoting Authority of the user who created the quote. Same test as the Parts Quote.</description>
-    <formula>IF(Total__c &gt; CreatedBy.Tri_Tech_Quoting_Authority__c, &apos;Yes&apos;, &apos;No&apos;)</formula>
+    <formula>IF(Quote_Total__c &gt; CreatedBy.Tri_Tech_Quoting_Authority__c, &apos;Yes&apos;, &apos;No&apos;)</formula>
     <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
     <label>Approval Needed for Threshold</label>
     <required>false</required>

@@ -37,7 +37,7 @@ public with sharing class TriTechQuoteTriggerHandler {
     Map<Id, Id> unsynced = new Map<Id, Id>(); // opportunity -> quote that stopped syncing
     for (Tri_Tech_Quote__c q : quotes) {
       Tri_Tech_Quote__c old = oldMap == null ? null : oldMap.get(q.Id);
-      if (q.Syncing__c && (old == null || !old.Syncing__c || old.Total__c != q.Total__c)) {
+      if (q.Syncing__c && (old == null || !old.Syncing__c || old.Quote_Total__c != q.Quote_Total__c)) {
         nowSynced.put(q.Opportunity_Name__c, q);
       } else if (!q.Syncing__c && old != null && old.Syncing__c) {
         unsynced.put(q.Opportunity_Name__c, q.Id);
@@ -54,8 +54,8 @@ public with sharing class TriTechQuoteTriggerHandler {
     ]) {
       Tri_Tech_Quote__c q = nowSynced.get(opp.Id);
       if (q != null) {
-        if (opp.Synced_Tri_Tech_Quote__c != q.Id || opp.Amount != q.Total__c) {
-          changes.add(new Opportunity(Id = opp.Id, Amount = q.Total__c, Synced_Tri_Tech_Quote__c = q.Id));
+        if (opp.Synced_Tri_Tech_Quote__c != q.Id || opp.Amount != q.Quote_Total__c) {
+          changes.add(new Opportunity(Id = opp.Id, Amount = q.Quote_Total__c, Synced_Tri_Tech_Quote__c = q.Id));
         }
       } else if (opp.Synced_Tri_Tech_Quote__c == unsynced.get(opp.Id)) {
         changes.add(new Opportunity(Id = opp.Id, Amount = null, Synced_Tri_Tech_Quote__c = null));

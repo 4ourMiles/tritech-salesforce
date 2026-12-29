@@ -1,6 +1,7 @@
 /**
  * Data for the Tri-Tech quote PDF (Visualforce page TriTechQuotePdf).
  * The customer sees items, descriptions, quantities and sell prices; never cost or margin.
+ * Freight lines never print: only their total does, as one Freight figure above the total.
  */
 public with sharing class TriTechQuotePdfController {
   public Tri_Tech_Quote__c quote { get; private set; }
@@ -17,12 +18,14 @@ public with sharing class TriTechQuotePdfController {
     }
   }
   public Boolean hasDeposit { get; private set; }
+  public Decimal freight { get; private set; } // one figure for all freight lines; zero when there are none
+  public Decimal subtotal { get; private set; }
   public Boolean hasClarifications { get; private set; }
 
   public TriTechQuotePdfController(ApexPages.StandardController controller) {
     quote = [
       SELECT
-        Id, Name, Quote_Label__c, Total__c, Deposit_Amount__c, Clarifications__c,
+        Id, Name, Quote_Label__c, Quote_Total__c, Freight_Total__c, Deposit_Amount__c, Clarifications__c,
         Opportunity_Name__r.Name,
         Prepared_For__r.Name,
         Created_By__r.Name,
@@ -37,13 +40,15 @@ public with sharing class TriTechQuotePdfController {
     lines = [
       SELECT Name, Description__c, Quantity__c, Sell_Price__c
       FROM Tri_Tech_Quote_Line__c
-      WHERE Tri_Tech_Quote__c = :quote.Id
+      WHERE Tri_Tech_Quote__c = :quote.Id AND Freight__c = FALSE
       WITH SECURITY_ENFORCED
       ORDER BY Sort_Order__c NULLS LAST, CreatedDate, Id
     ];
     quoteDate = Datetime.now().format('MMMM d, yyyy');
     preparedBy = quote.Created_By__r != null ? quote.Created_By__r.Name : quote.CreatedBy.Name;
     hasDeposit = quote.Deposit_Amount__c != null && quote.Deposit_Amount__c > 0;
+    freight = quote.Freight_Total__c == null ? 0 : quote.Freight_Total__c;
+    subtotal = (quote.Quote_Total__c == null ? 0 : quote.Quote_Total__c) - freight;
     hasClarifications = String.isNotBlank(quote.Clarifications__c);
 
     Account a = quote.Account_Name__r;

@@ -21,6 +21,7 @@ td, th { vertical-align: top; }
 .party td { width: 50%; padding: 0 12px 0 0; }
 .strong { font-weight: bold; }
 h1 { font-size: 13pt; margin: 22px 0 8px 0; }
+.notes p { margin: 6px 0 0 0; font-size: 9pt; }
 .lines { margin-top: 12px; }
 .lines th { background: #f3f2f0; border-top: 1px solid #d9d6d2; border-bottom: 1px solid #d9d6d2; padding: 7px 9px; text-align: left; font-size: 9.5pt; }
 .lines td { border-bottom: 1px solid #d9d6d2; padding: 7px 9px; }
@@ -34,7 +35,7 @@ h1 { font-size: 13pt; margin: 22px 0 8px 0; }
 .block { margin-top: 20px; }
 .terms { font-size: 8.5pt; page-break-inside: avoid; }
 .clar p { margin: 4px 0; }
-.clar ul, .clar ol { margin: 4px 0; }
+.clar ul, .clar ol { margin: 4px 0; padding-left: 20px; }
 .terms ul { margin: 4px 0 6px 0; padding-left: 16px; }
 .terms li { margin-bottom: 2px; }
 .sign { margin-top: 44px; page-break-inside: avoid; }
@@ -78,6 +79,10 @@ a { color: #8a4208; }
 
 <h1>{!quote.Opportunity_Name__r.Name}</h1>
 <div>Tri-Tech Sales is pleased to quote the following equipment.</div>
+<div class="notes">
+  <p>Please note this quote does not include installation and any sales or use tax.</p>
+  <p><b>Price Changes.</b> Due to market constraints, all prices provided by Rasmussen Mechanical Services are subject to change to the prices in effect at the time of customer acceptance. Any tariff costs or fees associated with the equipment or materials included in this proposal, which are not anticipated or accounted for in the initial pricing, will be added to the final invoice.</p>
+</div>
 
 <table class="lines">
   <thead>
@@ -101,9 +106,17 @@ a { color: #8a4208; }
 </table>
 
 <table class="totals">
+  <tr>
+    <td>Subtotal</td>
+    <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!subtotal}"/></apex:outputText></td>
+  </tr>
+  <tr>
+    <td>Freight</td>
+    <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!freight}"/></apex:outputText></td>
+  </tr>
   <tr class="total">
     <td>Total</td>
-    <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!quote.Total__c}"/></apex:outputText></td>
+    <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!quote.Quote_Total__c}"/></apex:outputText></td>
   </tr>
   <apex:outputPanel layout="none" rendered="{!hasDeposit}">
     <tr class="deposit">

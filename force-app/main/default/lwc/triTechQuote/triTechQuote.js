@@ -10,7 +10,7 @@ const QUOTE_FIELDS = [
   `${OBJ_NAME}Approval_Status__c`,
   `${OBJ_NAME}Name`,
   `${OBJ_NAME}Quote_Label__c`,
-  `${OBJ_NAME}Total__c`,
+  `${OBJ_NAME}Quote_Total__c`,
   `${OBJ_NAME}Margin__c`,
   `${OBJ_NAME}Deposit_Amount__c`,
   `${OBJ_NAME}Opportunity_Name__r.Name`,
@@ -45,7 +45,7 @@ export default class TriTechQuote extends LightningElement {
         OpportunityId: data.fields.Opportunity_Name__r.value.id,
         Quote_Label__c: data.fields.Quote_Label__c.value,
         Margin__c: data.fields.Margin__c.value ? data.fields.Margin__c.value : 0.0,
-        Total__c: data.fields.Total__c.value,
+        Quote_Total__c: data.fields.Quote_Total__c.value,
         Deposit_Amount__c: data.fields.Deposit_Amount__c.value,
         Syncing__c: data.fields.Syncing__c.value
       };

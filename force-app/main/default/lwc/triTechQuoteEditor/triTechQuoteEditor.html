@@ -29,6 +29,7 @@
         <span class="big"><span class="k">Quote Total</span><span class="v">{totalSell}</span></span>
         <span><span class="k">Total Cost</span><span class="v">{totalCost}</span></span>
         <span><span class="k">Margin</span><span class="v">{overallMargin}</span></span>
+        <span><span class="k">Freight</span><span class="v">{freightText}</span></span>
         <span><span class="k">Deposit</span><span class="v">{depositText}</span></span>
       </div>
 
@@ -44,8 +45,9 @@
           </div>
         </template>
 
-        <section class="sec">
-          <h2>Quote Lines <span>{lineCountText}</span><b>{totalSell}</b></h2>
+        <template for:each={sections} for:item="sec">
+        <section class="sec" key={sec.key}>
+          <h2>{sec.title} <span>{sec.count}</span><b>{sec.total}</b></h2>
           <div class="scroll">
             <table>
               <thead>
@@ -61,7 +63,7 @@
                 </tr>
               </thead>
               <tbody>
-                <template for:each={viewRows} for:item="row">
+                <template for:each={sec.rows} for:item="row">
                   <tr key={row.key}>
                     <td class="rn">{row.number}</td>
                     <td class="acts">
@@ -101,13 +103,14 @@
                   <tr class="blank">
                     <td class="rn">+</td>
                     <td class="acts"></td>
-                    <td colspan="6"><button type="button" class="add" onclick={handleAddRow}>Add Line...</button></td>
+                    <td colspan="6"><button type="button" class="add" data-freight={sec.freight} onclick={handleAddRow}>{sec.addLabel}</button></td>
                   </tr>
                 </template>
               </tbody>
             </table>
           </div>
         </section>
+        </template>
 
         <div class="pair">
           <section class="sec dep">

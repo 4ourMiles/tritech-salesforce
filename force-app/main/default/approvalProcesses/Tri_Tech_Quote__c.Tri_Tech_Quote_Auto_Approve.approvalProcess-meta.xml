@@ -12,7 +12,7 @@
         <field>Account_Name__c</field>
         <field>Prepared_For__c</field>
         <field>CreatedBy</field>
-        <field>Total__c</field>
+        <field>Quote_Total__c</field>
         <field>Margin__c</field>
         <field>Deposit_Amount__c</field>
         <field>Approval_Needed_for_Threshold__c</field>

@@ -10,7 +10,7 @@
   NOT(ISBLANK(Amount)),
   OR(
     ISBLANK(Synced_Tri_Tech_Quote__c),
-    Amount &lt;&gt; Synced_Tri_Tech_Quote__r.Total__c
+    Amount &lt;&gt; Synced_Tri_Tech_Quote__r.Quote_Total__c
   )
 )</errorConditionFormula>
     <errorDisplayField>Amount</errorDisplayField>

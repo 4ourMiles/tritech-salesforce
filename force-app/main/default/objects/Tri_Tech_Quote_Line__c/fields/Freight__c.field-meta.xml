@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Freight__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Ticked on freight lines, which are entered in the Freight section of the Quote Builder. Freight lines never print on the customer&apos;s quote; only their total does.</description>
+    <label>Freight</label>
+    <type>Checkbox</type>
+</CustomField>

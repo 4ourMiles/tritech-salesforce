@@ -13,6 +13,8 @@ public with sharing class TriTechQuoteManager {
     @AuraEnabled public Decimal quantity { get; set; }
     @AuraEnabled public Decimal cost { get; set; }
     @AuraEnabled public Decimal margin { get; set; }
+    /** A freight line: entered in the Freight section, never printed on the customer's quote. */
+    @AuraEnabled public Boolean freight { get; set; }
     /** Sent with a new line that was put back from History: the Id of its "Line removed" entry. */
     @AuraEnabled public String hist { get; set; }
   }
@@ -37,7 +39,8 @@ public with sharing class TriTechQuoteManager {
     @AuraEnabled public String status;
     @AuraEnabled public Decimal deposit;
     @AuraEnabled public String clarifications;
-    @AuraEnabled public Decimal total;
+    @AuraEnabled public Decimal total; // every line, freight included
+    @AuraEnabled public Decimal freightTotal;
     @AuraEnabled public Decimal totalCost;
     @AuraEnabled public Decimal margin;
     @AuraEnabled public Boolean locked;
@@ -48,7 +51,7 @@ public with sharing class TriTechQuoteManager {
   public static List<Tri_Tech_Quote__c> getQuotesForOpportunity(String recordId) {
     try {
       return [
-        SELECT Id, Name, Quote_Label__c, Total__c, Deposit_Amount__c, Syncing__c, Approval_Status__c
+        SELECT Id, Name, Quote_Label__c, Quote_Total__c, Deposit_Amount__c, Syncing__c, Approval_Status__c
         FROM Tri_Tech_Quote__c
         WHERE Opportunity_Name__c = :recordId
         WITH SECURITY_ENFORCED
@@ -64,7 +67,7 @@ public with sharing class TriTechQuoteManager {
   @AuraEnabled
   public static QuoteData getQuote(Id quoteId) {
     Tri_Tech_Quote__c q = [
-      SELECT Id, Approval_Status__c, Deposit_Amount__c, Clarifications__c, Total__c, Total_Cost__c, Margin__c
+      SELECT Id, Approval_Status__c, Deposit_Amount__c, Clarifications__c, Quote_Total__c, Quote_Cost__c, Margin__c, Freight_Total__c
       FROM Tri_Tech_Quote__c
       WHERE Id = :quoteId
       WITH SECURITY_ENFORCED
@@ -74,15 +77,16 @@ public with sharing class TriTechQuoteManager {
     data.status = q.Approval_Status__c;
     data.deposit = q.Deposit_Amount__c;
     data.clarifications = q.Clarifications__c;
-    data.total = q.Total__c;
-    data.totalCost = q.Total_Cost__c;
+    data.total = q.Quote_Total__c;
+    data.totalCost = q.Quote_Cost__c;
+    data.freightTotal = q.Freight_Total__c;
     data.margin = q.Margin__c;
     // A quote waiting for approval is locked by its approval process.
     data.locked = [SELECT COUNT() FROM ProcessInstance WHERE TargetObjectId = :quoteId AND Status = 'Pending'] > 0;
     data.lines = new List<QuoteLine>();
 
     for (Tri_Tech_Quote_Line__c l : [
-      SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c
+      SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c, Freight__c
       FROM Tri_Tech_Quote_Line__c
       WHERE Tri_Tech_Quote__c = :quoteId
       WITH SECURITY_ENFORCED
@@ -95,6 +99,7 @@ public with sharing class TriTechQuoteManager {
       line.quantity = l.Quantity__c;
       line.cost = l.Cost__c;
       line.margin = l.Margin__c;
+      line.freight = l.Freight__c;
       data.lines.add(line);
     }
     return data;
@@ -103,7 +108,7 @@ public with sharing class TriTechQuoteManager {
   /**
    * Saves the whole quote screen in one transaction: the lines as shown
    * (existing ones updated, new ones created, removed ones deleted), the
-   * deposit and the clarifications. Any change puts the quote back to Draft.
+   * deposit and the clarifications. Freight is entered as freight lines. Any change puts the quote back to Draft.
    * Every change is written to Tri-Tech Quote Change for the History panel.
    */
   @AuraEnabled
@@ -120,7 +125,7 @@ public with sharing class TriTechQuoteManager {
     try {
       Map<Id, Tri_Tech_Quote_Line__c> existing = new Map<Id, Tri_Tech_Quote_Line__c>(
         [
-          SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c
+          SELECT Id, Name, Description__c, Quantity__c, Cost__c, Margin__c, Freight__c
           FROM Tri_Tech_Quote_Line__c
           WHERE Tri_Tech_Quote__c = :quoteId
           WITH SECURITY_ENFORCED
@@ -148,6 +153,7 @@ public with sharing class TriTechQuoteManager {
           Quantity__c = l.quantity,
           Cost__c = l.cost,
           Margin__c = l.margin,
+          Freight__c = l.freight == true,
           Sort_Order__c = position
         );
         if (l.id != null && existing.containsKey(l.id)) {
@@ -161,27 +167,28 @@ public with sharing class TriTechQuoteManager {
           if (old.Cost__c != l.cost) what.add('Cost each ' + num(old.Cost__c) + ' to ' + num(l.cost));
           if (old.Margin__c != l.margin) what.add('Margin ' + num(old.Margin__c) + '% to ' + num(l.margin) + '%');
           if (!what.isEmpty()) {
-            log.add(note(quoteId, saveId, 'Line changed', l.item, l.description, String.join(what, '; '), old.Id));
+            log.add(note(quoteId, saveId, kind(old.Freight__c) + ' changed', l.item, l.description, String.join(what, '; '), old.Id));
           }
         } else {
           rec.Tri_Tech_Quote__c = quoteId;
           toInsert.add(rec);
           Boolean back = String.isNotBlank(l.hist);
           if (back) putBack.add((Id) l.hist);
-          Tri_Tech_Quote_Change__c added = note(quoteId, saveId, back ? 'Line put back' : 'Line added', l.item, l.description, describe(l.quantity, l.cost, l.margin), null);
+          Tri_Tech_Quote_Change__c added = note(quoteId, saveId, kind(l.freight == true) + (back ? ' put back' : ' added'), l.item, l.description, describe(l.quantity, l.cost, l.margin), null);
           addNotes.add(added);
           log.add(added);
         }
       }
       for (Tri_Tech_Quote_Line__c gone : existing.values()) {
-        Tri_Tech_Quote_Change__c removed = note(quoteId, saveId, 'Line removed', gone.Name, gone.Description__c, describe(gone.Quantity__c, gone.Cost__c, gone.Margin__c), gone.Id);
+        Tri_Tech_Quote_Change__c removed = note(quoteId, saveId, kind(gone.Freight__c) + ' removed', gone.Name, gone.Description__c, describe(gone.Quantity__c, gone.Cost__c, gone.Margin__c), gone.Id);
         removed.Line_Data__c = JSON.serialize(
           new Map<String, Object>{
             'item' => gone.Name,
             'description' => gone.Description__c,
             'quantity' => gone.Quantity__c,
             'cost' => gone.Cost__c,
-            'margin' => gone.Margin__c
+            'margin' => gone.Margin__c,
+            'freight' => gone.Freight__c
           }
         );
         log.add(removed);
@@ -217,7 +224,7 @@ public with sharing class TriTechQuoteManager {
         List<Tri_Tech_Quote_Change__c> used = [
           SELECT Id
           FROM Tri_Tech_Quote_Change__c
-          WHERE Id IN :putBack AND Tri_Tech_Quote__c = :quoteId AND Action__c = 'Line removed'
+          WHERE Id IN :putBack AND Tri_Tech_Quote__c = :quoteId AND Action__c IN ('Line removed', 'Freight line removed')
         ];
         for (Tri_Tech_Quote_Change__c c : used) {
           c.Line_Data__c = null;
@@ -241,6 +248,9 @@ public with sharing class TriTechQuoteManager {
       Details__c = details == null ? null : details.left(2000),
       Quote_Line_Id__c = lineId
     );
+  }
+  private static String kind(Boolean freight) {
+    return freight == true ? 'Freight line' : 'Line';
   }
   private static String num(Decimal d) {
     return d == null ? 'blank' : d.stripTrailingZeros().toPlainString();
@@ -318,7 +328,7 @@ public with sharing class TriTechQuoteManager {
       throw new AuraHandledException('You do not have permission to update opportunities.');
     }
     Tri_Tech_Quote__c quote = [
-      SELECT Id, Opportunity_Name__c, Total__c, Syncing__c
+      SELECT Id, Opportunity_Name__c, Quote_Total__c, Syncing__c
       FROM Tri_Tech_Quote__c
       WHERE Id = :quoteId
       WITH SECURITY_ENFORCED
@@ -328,7 +338,7 @@ public with sharing class TriTechQuoteManager {
     }
     update new Opportunity(
       Id = quote.Opportunity_Name__c,
-      Amount = quote.Total__c,
+      Amount = quote.Quote_Total__c,
       Synced_Tri_Tech_Quote__c = quote.Id
     );
   }

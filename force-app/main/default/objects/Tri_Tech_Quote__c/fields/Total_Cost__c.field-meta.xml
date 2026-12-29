@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Total_Cost__c</fullName>
-    <description>Sum of the line costs. Calculated from the lines; cannot be typed.</description>
-    <label>Total Cost</label>
+    <description>Sum of the costs of every line, freight lines included. Calculated from the lines; cannot be typed.</description>
+    <label>Lines Cost</label>
     <summarizedField>Tri_Tech_Quote_Line__c.Line_Cost__c</summarizedField>
     <summaryForeignKey>Tri_Tech_Quote_Line__c.Tri_Tech_Quote__c</summaryForeignKey>
     <summaryOperation>sum</summaryOperation>

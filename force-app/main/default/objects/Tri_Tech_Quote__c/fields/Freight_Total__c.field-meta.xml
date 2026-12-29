@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Freight_Total__c</fullName>
+    <description>Sum of the sell prices of the freight lines. Prints on the quote as one Freight figure, even when zero.</description>
+    <label>Freight Total</label>
+    <summarizedField>Tri_Tech_Quote_Line__c.Sell_Price__c</summarizedField>
+    <summaryFilterItems>
+        <field>Tri_Tech_Quote_Line__c.Freight__c</field>
+        <operation>equals</operation>
+        <value>True</value>
+    </summaryFilterItems>
+    <summaryForeignKey>Tri_Tech_Quote_Line__c.Tri_Tech_Quote__c</summaryForeignKey>
+    <summaryOperation>sum</summaryOperation>
+    <type>Summary</type>
+</CustomField>

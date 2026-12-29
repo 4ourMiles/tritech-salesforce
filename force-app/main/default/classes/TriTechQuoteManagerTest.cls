@@ -159,6 +159,37 @@ private class TriTechQuoteManagerTest {
   }
 
   @isTest
+  static void freightLinesCountInTheTotalButNotOnTheQuote() {
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'Freight');
+    TriTechQuoteManager.QuoteLine pump = line(null, 'Pump', 2, 300, 25);
+    TriTechQuoteManager.QuoteLine truck = line(null, 'LTL to site', 1, 180, 10);
+    truck.freight = true;
+    TriTechQuoteManager.QuoteLine crate = line(null, 'Crating', 1, 50, 0);
+    crate.freight = true;
+    Test.startTest();
+    TriTechQuoteManager.QuoteData d = TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ pump, truck, crate }, null, null);
+    Test.stopTest();
+    System.assertEquals(250, d.freightTotal, '180 / 0.9 + 50');
+    System.assertEquals(1050, d.total, 'pump 800 plus freight 250');
+    System.assertEquals(830, d.totalCost);
+    System.assertEquals(true, d.lines[1].freight);
+    TriTechQuoteManager.syncQuoteWithOpportunity(q.Id);
+    System.assertEquals(1050, reread(o.Id).Amount, 'the opportunity gets the total with freight');
+    Integer freightAdded = 0;
+    for (TriTechQuoteManager.Change c : TriTechQuoteManager.getHistory(q.Id)) {
+      if (c.action == 'Freight line added') freightAdded++;
+    }
+    System.assertEquals(2, freightAdded);
+
+    TriTechQuotePdfController pdf = new TriTechQuotePdfController(new ApexPages.StandardController(q));
+    System.assertEquals(1, pdf.lines.size(), 'freight lines never print');
+    System.assertEquals(800, pdf.subtotal);
+    System.assertEquals(250, pdf.freight);
+    System.assertEquals(1050, pdf.quote.Quote_Total__c);
+  }
+
+  @isTest
   static void opportunityFollowsTheSyncedQuote() {
     Opportunity o = makeOpportunity();
     Tri_Tech_Quote__c q1 = makeQuote(o, 'One');

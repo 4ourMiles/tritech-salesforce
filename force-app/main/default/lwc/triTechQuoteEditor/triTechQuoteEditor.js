@@ -97,7 +97,8 @@ export default class TriTechQuoteEditor extends LightningElement {
       description: line.description || "",
       quantity: line.quantity === undefined ? null : line.quantity,
       cost: line.cost === undefined ? null : line.cost,
-      margin: line.margin === undefined ? null : line.margin
+      margin: line.margin === undefined ? null : line.margin,
+      freight: line.freight === true
     }));
     this.dirty = false;
     this.clarTouched = false;
@@ -115,40 +116,73 @@ export default class TriTechQuoteEditor extends LightningElement {
 
   // ---------- what the template shows
 
-  get viewRows() {
-    return this.rows.map((row, index) => {
-      const bad = this.checked ? problems(row) : {};
-      const cell = (field) => {
-        const editing = this.focused === `${row.key}|${field}`;
-        const raw = row[field] === null || row[field] === undefined ? "" : String(row[field]);
-        return {
-          value: editing ? raw : shown(field, row[field]),
-          css: `cell${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
+  // Rows of one section (equipment lines or freight lines), numbered within the section.
+  sectionRows(freight) {
+    return this.rows
+      .filter((row) => row.freight === freight)
+      .map((row, index) => {
+        const bad = this.checked ? problems(row) : {};
+        const cell = (field) => {
+          const editing = this.focused === `${row.key}|${field}`;
+          const raw = row[field] === null || row[field] === undefined ? "" : String(row[field]);
+          return {
+            value: editing ? raw : shown(field, row[field]),
+            css: `cell${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
+          };
         };
-      };
+        return {
+          key: row.key,
+          number: index + 1,
+          item: row.item,
+          description: row.description,
+          itemCss: `cell${bad.item ? " bad" : ""}`,
+          quantity: cell("quantity"),
+          cost: cell("cost"),
+          margin: cell("margin"),
+          sell: amount.format(lineSell(row)),
+          removeLabel: `Remove ${freight ? "freight line" : "line"} ${index + 1}`
+        };
+      });
+  }
+
+  // The two grids: quote lines, then freight lines. Freight lines never print on the customer's quote.
+  get sections() {
+    const make = (freight) => {
+      const rows = this.sectionRows(freight);
+      const total = freight ? this.freightSellNumber : this.linesSellNumber;
       return {
-        key: row.key,
-        number: index + 1,
-        item: row.item,
-        description: row.description,
-        itemCss: `cell${bad.item ? " bad" : ""}`,
-        quantity: cell("quantity"),
-        cost: cell("cost"),
-        margin: cell("margin"),
-        sell: amount.format(lineSell(row)),
-        removeLabel: `Remove line ${index + 1}`
+        key: freight ? "freight" : "lines",
+        freight: freight ? "true" : "false",
+        title: freight ? "Freight" : "Quote Lines",
+        count: `${rows.length === 1 ? "1 line" : `${rows.length} lines`}${freight ? " · only the freight total prints on the quote" : ""}`,
+        total: money.format(total),
+        addLabel: freight ? "Add Freight..." : "Add Line...",
+        rows
       };
-    });
+    };
+    return [make(false), make(true)];
   }
 
   get hasRows() {
     return this.rows.length > 0;
   }
+  sum(freight, fn) {
+    return round2(this.rows.filter((row) => freight === null || row.freight === freight).reduce((total, row) => total + fn(row), 0));
+  }
+  get freightSellNumber() {
+    return this.sum(true, lineSell);
+  }
+  get linesSellNumber() {
+    return this.sum(false, lineSell);
+  }
   get totalCostNumber() {
-    return round2(this.rows.reduce((sum, row) => sum + lineCost(row), 0));
+    return this.sum(null, lineCost);
   }
   get totalSellNumber() {
-    return round2(this.rows.reduce((sum, row) => sum + lineSell(row), 0));
+    return this.sum(null, lineSell);
+  }
+  get freightText() {
+    return money.format(this.freightSellNumber);
   }
   get totalCost() {
     return money.format(this.totalCostNumber);
@@ -173,10 +207,6 @@ export default class TriTechQuoteEditor extends LightningElement {
   get statusText() {
     if (this.saving) return "Saving...";
     return this.dirty ? "Unsaved changes" : "No unsaved changes";
-  }
-  get lineCountText() {
-    const n = this.rows.length;
-    return n === 1 ? "1 line" : `${n} lines`;
   }
   get depositText() {
     return this.deposit === null ? "None" : money.format(this.deposit);
@@ -216,16 +246,18 @@ export default class TriTechQuoteEditor extends LightningElement {
     }
   }
 
-  handleAddRow() {
+  handleAddRow(event) {
+    const freight = event.currentTarget.dataset.freight === "true";
+    const key = `row-${nextKey++}`;
     this.rows = [
       ...this.rows,
-      { key: `row-${nextKey++}`, id: null, item: "", description: "", quantity: 1, cost: null, margin: DEFAULT_MARGIN }
+      { key, id: null, item: "", description: "", quantity: 1, cost: null, margin: freight ? 0 : DEFAULT_MARGIN, freight }
     ];
     this.dirty = true;
     // eslint-disable-next-line @lwc/lwc/no-async-operation
     setTimeout(() => {
-      const inputs = this.template.querySelectorAll('input[data-field="item"]');
-      if (inputs.length) inputs[inputs.length - 1].focus();
+      const input = this.template.querySelector(`input[data-field="item"][data-key="${key}"]`);
+      if (input) input.focus();
     }, 0);
   }
 
@@ -272,9 +304,13 @@ export default class TriTechQuoteEditor extends LightningElement {
   async handleSave() {
     this.checked = true;
     const issues = [];
-    this.rows.forEach((row, index) => {
-      const bad = Object.values(problems(row));
-      if (bad.length) issues.push(`Line ${index + 1} needs ${bad.join(", ")}.`);
+    [false, true].forEach((freight) => {
+      this.rows
+        .filter((row) => row.freight === freight)
+        .forEach((row, index) => {
+          const bad = Object.values(problems(row));
+          if (bad.length) issues.push(`${freight ? "Freight line" : "Line"} ${index + 1} needs ${bad.join(", ")}.`);
+        });
     });
     if (issues.length) {
       this.toast("The quote was not saved", issues.slice(0, 3).join(" "), "error");
@@ -284,13 +320,14 @@ export default class TriTechQuoteEditor extends LightningElement {
     try {
       const data = await saveQuote({
         quoteId: this.quoteId,
-        lines: this.rows.map((row) => ({
+        lines: [...this.rows.filter((row) => !row.freight), ...this.rows.filter((row) => row.freight)].map((row) => ({
           id: row.id,
           item: row.item.trim(),
           description: row.description,
           quantity: row.quantity,
           cost: row.cost,
           margin: row.margin,
+          freight: row.freight,
           hist: row.fromHist || null
         })),
         deposit: this.deposit,
@@ -363,7 +400,7 @@ export default class TriTechQuoteEditor extends LightningElement {
         tagCss: `tag${kind}`,
         line: [h.item, h.description].filter(Boolean).join(" · "),
         details: h.details || "",
-        canPutBack: action === "Line removed" && !!h.restore && !onGrid && !this.locked,
+        canPutBack: /removed/i.test(action) && !!h.restore && !onGrid && !this.locked,
         added: onGrid
       });
     });
@@ -393,7 +430,8 @@ export default class TriTechQuoteEditor extends LightningElement {
         description: line.description || "",
         quantity: line.quantity === undefined ? null : line.quantity,
         cost: line.cost === undefined ? null : line.cost,
-        margin: line.margin === undefined ? null : line.margin
+        margin: line.margin === undefined ? null : line.margin,
+        freight: line.freight === true
       }
     ];
     this.dirty = true;
