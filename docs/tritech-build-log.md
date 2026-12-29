@@ -361,3 +361,9 @@ Nick: show history changes the same way as the Cost Grid.
 - Changes made outside the builder (sync, approval, API) are not listed, and the panel says so.
 - Tests: 5 pass, including the history and put-back test; coverage 97% / 100% / 100%. The panel was run locally
   with sample history (open, grouping, Put back, save). Not opened inside Salesforce by me.
+
+## 29. History modal and floating buttons (Dec 29)
+
+- The history panel is now a standard Salesforce modal (`slds-modal`), so it covers the app header and is centred in the window. Before, it was a fixed panel that slid under the header.
+- The floating buttons sit 4rem above the bottom of the window, clear of the utility bar, and the page has 9rem of space at the bottom so the last card scrolls clear of them.
+- Modal centring checked locally; position over the Salesforce header and utility bar not checked inside Salesforce by me.

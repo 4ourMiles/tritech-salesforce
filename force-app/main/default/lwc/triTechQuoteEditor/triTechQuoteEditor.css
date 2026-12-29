@@ -11,7 +11,7 @@
  --s1:var(--slds-g-spacing-1,.25rem);--s2:var(--slds-g-spacing-2,.5rem);--s3:var(--slds-g-spacing-3,.75rem);--s4:var(--slds-g-spacing-4,1rem);
  --shadow:var(--slds-g-shadow-1,0 0 2px rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.08));
  --font:var(--slds-g-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif)}
-.qg{background:var(--bg);color:var(--ink);font:13px/1.5 var(--font);display:block;border-radius:var(--r2);padding-bottom:5.5rem}
+.qg{background:var(--bg);color:var(--ink);font:13px/1.5 var(--font);display:block;border-radius:var(--r2);padding-bottom:9rem}
 .qg .slds-button{font:inherit;line-height:1.875rem;padding:0 var(--s4);border-radius:var(--pill);border:1px solid var(--line2);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap;margin:0}
 .qg .slds-button:hover{background:var(--fill);color:var(--accent2)}
 .qg .slds-button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
@@ -86,7 +86,7 @@
 .qg .sec .body{padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--line)}
 
 /* floating save, as on the Cost Grid */
-.qg .fab{position:fixed;right:1.5rem;bottom:1.5rem;z-index:5;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--pill);box-shadow:0 2px 4px rgba(0,0,0,.14),0 8px 24px rgba(0,0,0,.18)}
+.qg .fab{position:fixed;right:1.5rem;bottom:4rem;z-index:5;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--pill);box-shadow:0 2px 4px rgba(0,0,0,.14),0 8px 24px rgba(0,0,0,.18)}
 .qg .fab button{font:inherit;display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--accent);cursor:pointer;line-height:0}
 .qg .fab button:hover{background:var(--fill2);color:var(--accent2)}
 .qg .fab button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
@@ -97,8 +97,7 @@
 .qg .fab .sep{width:1px;height:1.5rem;background:var(--line);margin:0 var(--s1)}
 
 /* change history panel, as on the Cost Grid */
-.qg .histbox{display:flex;position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.45);align-items:flex-start;justify-content:center;padding:6rem var(--s4) 1rem}
-.qg .histbox .panel{display:flex;flex-direction:column;width:min(1280px,100%);max-height:100%;background:var(--card);border-radius:var(--r4);box-shadow:0 8px 28px rgba(0,0,0,.3);overflow:hidden}
+.qg .histbox{display:flex;flex-direction:column;width:100%;max-height:100%;min-height:0;background:var(--card);border-radius:var(--r4);box-shadow:0 8px 28px rgba(0,0,0,.3);overflow:hidden}
 .qg .histbox .hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3) var(--s4);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
 .qg .histbox h2{margin:0;font-size:1.125rem;font-weight:700;color:var(--title)}
 .qg .histbox .scroll{overflow:auto;min-height:0}

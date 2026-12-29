@@ -148,8 +148,10 @@
 
       <!-- Change history: one block per save, as on the Cost Grid -->
       <template if:true={histOpen}>
-        <div class="histbox">
-          <div class="panel" role="dialog" aria-modal="true" aria-label="Quote change history">
+        <!-- Salesforce's own modal, so it sits over the app header and is centred in the window -->
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-label="Quote change history" class="slds-modal slds-fade-in-open slds-modal_large">
+          <div class="slds-modal__container">
+          <div class="histbox">
             <div class="hd">
               <h2>Quote change history</h2>
               <button type="button" class="slds-button" onclick={handleCloseHistory}>Close</button>
@@ -198,7 +200,9 @@
             </template>
             <p class="foot">Changes saved from this Quote Builder only. Changes made on other screens are not listed.</p>
           </div>
-        </div>
+          </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
       </template>
     </template>
   </div>
