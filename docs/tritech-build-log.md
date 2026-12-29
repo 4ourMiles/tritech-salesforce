@@ -367,3 +367,9 @@ Nick: show history changes the same way as the Cost Grid.
 - The history panel is now a standard Salesforce modal (`slds-modal`), so it covers the app header and is centred in the window. Before, it was a fixed panel that slid under the header.
 - The floating buttons sit 4rem above the bottom of the window, clear of the utility bar, and the page has 9rem of space at the bottom so the last card scrolls clear of them.
 - Modal centring checked locally; position over the Salesforce header and utility bar not checked inside Salesforce by me.
+
+## 30. Files in the side column, Approval History on Related (Dec 29)
+
+- Quote record page: the standard Files related list is in the right-hand column; the Related tab has Quote Lines and Approval History. Notes & Attachments was taken off the page.
+- The quote page layout now carries the Approval History and Files related lists. They were on the Lightning page before but not on the layout, and Salesforce only draws a related list that is on the layout, which is why only Quote Lines showed.
+- Not checked inside Salesforce by me.

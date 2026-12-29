@@ -100,6 +100,12 @@
         <fields>Sell_Price__c</fields>
         <relatedList>Tri_Tech_Quote_Line__c.Tri_Tech_Quote__c</relatedList>
     </relatedLists>
+    <relatedLists>
+        <relatedList>RelatedProcessHistoryList</relatedList>
+    </relatedLists>
+    <relatedLists>
+        <relatedList>RelatedFileList</relatedList>
+    </relatedLists>
     <showEmailCheckbox>false</showEmailCheckbox>
     <showHighlightsPanel>false</showHighlightsPanel>
     <showInteractionLogPanel>false</showInteractionLogPanel>
