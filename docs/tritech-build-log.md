@@ -373,3 +373,10 @@ Nick: show history changes the same way as the Cost Grid.
 - Quote record page: the standard Files related list is in the right-hand column; the Related tab has Quote Lines and Approval History. Notes & Attachments was taken off the page.
 - The quote page layout now carries the Approval History and Files related lists. They were on the Lightning page before but not on the layout, and Salesforce only draws a related list that is on the layout, which is why only Quote Lines showed.
 - Not checked inside Salesforce by me.
+
+## 31. "Unsaved changes" stuck after a save (Dec 29)
+
+- Reported by Nick: after saving a deposit and clarifications, the builder still said Unsaved changes and Save stayed lit.
+- Most likely cause: the Salesforce rich text box re-writes the HTML it is handed after a save and reports that as a change, which the builder counted as an edit. The local runs used a stand-in for that box, so they did not show it.
+- Fix: a Clarifications change only counts as an edit after the user has clicked into the box since the last load or save; before that it is taken as the saved value.
+- Checked locally with the stand-in changed to behave that way: clean after load, dirty after typing, clean after save, dirty again after more typing, clean after Cancel. **Not confirmed inside Salesforce.**

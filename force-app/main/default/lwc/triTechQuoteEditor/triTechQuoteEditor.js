@@ -60,6 +60,7 @@ export default class TriTechQuoteEditor extends LightningElement {
   saved = null;
   focused = null; // "<row key>|<field>" of the number cell being edited
   selectOnRender = false;
+  clarTouched = false; // the user has clicked into Clarifications since the last load or save
   histOpen = false;
   histRows = null; // null while loading
   formats = ["bold", "italic", "underline", "list", "link", "clean"];
@@ -99,6 +100,7 @@ export default class TriTechQuoteEditor extends LightningElement {
       margin: line.margin === undefined ? null : line.margin
     }));
     this.dirty = false;
+    this.clarTouched = false;
     this.checked = false;
     this.loaded = true;
   }
@@ -241,10 +243,18 @@ export default class TriTechQuoteEditor extends LightningElement {
     this.dirty = true;
   }
 
+  // The rich text box re-writes the HTML it is given (for example after a load or a save) and
+  // reports that as a change. Only a change made after the user has clicked into the box counts
+  // as an edit; anything before that is the box settling, and becomes the saved value.
+  handleClarificationsFocus() {
+    this.clarTouched = true;
+  }
+
   handleClarifications(event) {
     const value = event.target.value || "";
-    if (value !== this.clarifications) {
-      this.clarifications = value;
+    if (value === this.clarifications) return;
+    this.clarifications = value;
+    if (this.clarTouched) {
       this.dirty = true;
     }
   }

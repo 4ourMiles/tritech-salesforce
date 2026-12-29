@@ -121,7 +121,7 @@
             <h2>Clarifications <span>printed on the quote under the lines</span></h2>
             <div class="body">
               <lightning-input-rich-text label="Clarifications" formats={formats} value={clarifications}
-                onchange={handleClarifications} disabled={locked}></lightning-input-rich-text>
+                onfocus={handleClarificationsFocus} onchange={handleClarifications} disabled={locked}></lightning-input-rich-text>
             </div>
           </section>
         </div>
