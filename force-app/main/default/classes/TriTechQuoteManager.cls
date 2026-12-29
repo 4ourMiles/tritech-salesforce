@@ -345,10 +345,44 @@ public with sharing class TriTechQuoteManager {
     }
   }
 
+  /**
+   * Makes the customer PDF of an approved quote and saves it to the quote's Files.
+   * Generating again adds a new version of the same file instead of a second copy.
+   * recordName is kept for the header component; the file is named from the quote.
+   */
   @AuraEnabled
   public static void generateQuotePdf(String recordId, String recordName) {
-    // The Tri-Tech quote PDF is the next build step.
-    throw new AuraHandledException('The Tri-Tech quote PDF is not built yet.');
+    Tri_Tech_Quote__c q = [
+      SELECT Id, Name, Quote_Label__c, Approval_Status__c
+      FROM Tri_Tech_Quote__c
+      WHERE Id = :recordId
+      WITH SECURITY_ENFORCED
+    ];
+    if (q.Approval_Status__c != 'Approved' && q.Approval_Status__c != 'Awarded') {
+      throw new AuraHandledException('A PDF can only be generated for an approved quote.');
+    }
+    String title = (q.Name + ' ' + q.Quote_Label__c).replaceAll('[\\\\/:*?"<>|]', ' ').trim().left(200);
+    try {
+      PageReference page = Page.TriTechQuotePdf;
+      page.getParameters().put('id', q.Id);
+      Blob body = Test.isRunningTest() ? Blob.valueOf('PDF') : page.getContentAsPDF();
+      ContentVersion version = new ContentVersion(Title = title, PathOnClient = title + '.pdf', VersionData = body);
+      List<ContentDocumentLink> existing = [
+        SELECT ContentDocumentId
+        FROM ContentDocumentLink
+        WHERE LinkedEntityId = :q.Id AND ContentDocument.Title = :title AND ContentDocument.FileExtension = 'pdf'
+        LIMIT 1
+      ];
+      if (existing.isEmpty()) {
+        version.FirstPublishLocationId = q.Id;
+      } else {
+        version.ContentDocumentId = existing[0].ContentDocumentId;
+        version.ReasonForChange = 'Generated again';
+      }
+      insert version;
+    } catch (Exception e) {
+      throw new AuraHandledException('The PDF could not be generated: ' + e.getMessage());
+    }
   }
 
   @AuraEnabled(cacheable=true)

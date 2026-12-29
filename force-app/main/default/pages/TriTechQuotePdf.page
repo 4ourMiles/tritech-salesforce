@@ -1,0 +1,149 @@
+<apex:page standardController="Tri_Tech_Quote__c" extensions="TriTechQuotePdfController" renderAs="pdf" showHeader="false" sidebar="false" standardStylesheets="false" applyHtmlTag="false" applyBodyTag="false">
+<html>
+<head>
+<style>
+@page {
+  size: letter;
+  margin: 0.6in 0.7in 0.85in 0.7in;
+  @bottom-left { content: "Rasmussen Mechanical Services, LLC, doing business as Tri-Tech Sales  |  800-874-9920  |  sales@tritechsales.com"; font-family: sans-serif; font-size: 7.5pt; color: #5c5853; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: sans-serif; font-size: 7.5pt; color: #5c5853; }
+}
+body { font-family: sans-serif; font-size: 10pt; color: #1f1d1a; line-height: 1.4; }
+table { border-collapse: collapse; width: 100%; }
+td, th { vertical-align: top; }
+.head td { padding: 0; }
+.doc { text-align: right; }
+.doc .word { font-size: 18pt; font-weight: bold; letter-spacing: 1px; }
+.doc .num { font-size: 10.5pt; }
+.muted { color: #5c5853; }
+.rule { border-top: 2.5px solid #e07b1a; margin: 12px 0 16px 0; }
+.label { font-size: 8pt; font-weight: bold; letter-spacing: 1px; color: #5c5853; }
+.party td { width: 50%; padding: 0 12px 0 0; }
+.strong { font-weight: bold; }
+h1 { font-size: 13pt; margin: 22px 0 8px 0; }
+.lines { margin-top: 12px; }
+.lines th { background: #f3f2f0; border-top: 1px solid #d9d6d2; border-bottom: 1px solid #d9d6d2; padding: 7px 9px; text-align: left; font-size: 9.5pt; }
+.lines td { border-bottom: 1px solid #d9d6d2; padding: 7px 9px; }
+.lines .n { text-align: right; white-space: nowrap; }
+.lines tr { page-break-inside: avoid; }
+.totals { width: 54%; margin-left: 46%; margin-top: 12px; page-break-inside: avoid; }
+.totals td { padding: 5px 9px; }
+.totals .n { text-align: right; white-space: nowrap; }
+.totals .total td { font-size: 12pt; font-weight: bold; }
+.totals .deposit td { background: #f6ede3; border: 1px solid #e2c9a8; font-weight: bold; }
+.totals .balance td { color: #5c5853; }
+.block { margin-top: 20px; }
+.terms { font-size: 8.5pt; page-break-inside: avoid; }
+.clar p { margin: 4px 0; }
+.clar ul, .clar ol { margin: 4px 0; }
+.terms ul { margin: 4px 0 6px 0; padding-left: 16px; }
+.terms li { margin-bottom: 2px; }
+.sign { margin-top: 44px; page-break-inside: avoid; }
+.sign td { width: 50%; padding: 0 24px 0 0; }
+.sign .line { border-top: 1px solid #1f1d1a; padding-top: 4px; font-size: 8.5pt; color: #5c5853; }
+a { color: #8a4208; }
+</style>
+</head>
+<body>
+
+<table class="head">
+  <tr>
+    <td style="width: 56%"><apex:image value="{!$Resource.TriTechSalesLogo}" width="260" alt="Tri-Tech Sales, Mechanical Parts and Equipment"/></td>
+    <td class="doc">
+      <div class="word">QUOTE</div>
+      <div class="num">{!quote.Name}</div>
+      <div class="muted">{!quoteDate}, valid 30 days</div>
+    </td>
+  </tr>
+</table>
+<div class="rule"></div>
+
+<table class="party">
+  <tr>
+    <td>
+      <div class="label">PREPARED FOR</div>
+      <div class="strong">{!customerFirst}</div>
+      <apex:repeat value="{!customerRest}" var="c">
+        <div>{!c}</div>
+      </apex:repeat>
+    </td>
+    <td>
+      <div class="label">PREPARED BY</div>
+      <div class="strong">{!preparedBy}</div>
+      <div>Tri-Tech Sales</div>
+      <div>3211 Nebraska Ave, Council Bluffs, IA 51501</div>
+      <div>800-874-9920, sales@tritechsales.com</div>
+    </td>
+  </tr>
+</table>
+
+<h1>{!quote.Opportunity_Name__r.Name}</h1>
+<div>Tri-Tech Sales is pleased to quote the following equipment.</div>
+
+<table class="lines">
+  <thead>
+    <tr>
+      <th style="width: 27%">Item</th>
+      <th>Description</th>
+      <th class="n" style="width: 9%">Qty</th>
+      <th class="n" style="width: 18%">Price</th>
+    </tr>
+  </thead>
+  <tbody>
+    <apex:repeat value="{!lines}" var="l">
+      <tr>
+        <td class="strong">{!l.Name}</td>
+        <td>{!l.Description__c}</td>
+        <td class="n"><apex:outputText value="{0, number, #,##0.##}"><apex:param value="{!l.Quantity__c}"/></apex:outputText></td>
+        <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!l.Sell_Price__c}"/></apex:outputText></td>
+      </tr>
+    </apex:repeat>
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr class="total">
+    <td>Total</td>
+    <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!quote.Total__c}"/></apex:outputText></td>
+  </tr>
+  <apex:outputPanel layout="none" rendered="{!hasDeposit}">
+    <tr class="deposit">
+      <td>Deposit due with order</td>
+      <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!quote.Deposit_Amount__c}"/></apex:outputText></td>
+    </tr>
+    <tr class="balance">
+      <td>Balance, billed as the job progresses</td>
+      <td class="n"><apex:outputText value="{0, number, $#,##0.00}"><apex:param value="{!balance}"/></apex:outputText></td>
+    </tr>
+  </apex:outputPanel>
+</table>
+
+<apex:outputPanel layout="block" styleClass="block clar" rendered="{!hasClarifications}">
+  <div class="label">CLARIFICATIONS</div>
+  <apex:outputText value="{!quote.Clarifications__c}" escape="false"/>
+</apex:outputPanel>
+
+<div class="block terms">
+  <div class="label">TERMS IN BRIEF</div>
+  <ul>
+    <li>This quote is valid for 30 days.</li>
+    <li>Prices are F.O.B. shipping point. Freight and taxes are extra unless listed above.</li>
+    <li>Equipment only. Installation, start-up, rigging and permits are not included unless quoted.</li>
+    <li>Ship dates are estimates. The schedule starts when approved submittals and a written release are received.</li>
+    <li>Payment is net 30 from the invoice date, subject to credit approval. A deposit or progress payments may be required.</li>
+    <li>Engineered, special-order and electrical items cannot be returned or cancelled once released.</li>
+    <li>Warranty is the manufacturer&apos;s warranty only.</li>
+  </ul>
+  <div>This quote is subject to the full Tri-Tech Sales terms and conditions at <a href="https://www.tritechsales.com/terms">www.tritechsales.com/terms</a>.</div>
+</div>
+
+<table class="sign">
+  <tr>
+    <td><div class="line">Accepted by (signature, name, date)</div></td>
+    <td><div class="line">Purchase order number</div></td>
+  </tr>
+</table>
+
+</body>
+</html>
+</apex:page>

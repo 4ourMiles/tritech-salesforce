@@ -259,20 +259,48 @@ private class TriTechQuoteManagerTest {
   }
 
   @isTest
-  static void approvalAndPdfReportProblems() {
+  static void pdfNeedsAnApprovedQuoteAndSavesOneFile() {
+    setAuthority(100000);
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'PDF');
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Pump', 1, 800, 25) }, 200, '<p>Freight not included</p>');
+    try {
+      TriTechQuoteManager.generateQuotePdf(q.Id, null);
+      System.assert(false, 'a draft quote has no PDF');
+    } catch (AuraHandledException e) {
+      System.assert(true);
+    }
+    Test.startTest();
+    TriTechQuoteManager.submitForApproval(q.Id);
+    TriTechQuoteManager.generateQuotePdf(q.Id, null);
+    TriTechQuoteManager.generateQuotePdf(q.Id, null);
+    Test.stopTest();
+    List<ContentDocumentLink> files = [SELECT ContentDocumentId, ContentDocument.Title FROM ContentDocumentLink WHERE LinkedEntityId = :q.Id];
+    System.assertEquals(1, files.size(), 'generating twice keeps one file');
+    System.assert(files[0].ContentDocument.Title.startsWith('TTQ-'), files[0].ContentDocument.Title);
+    System.assertEquals(2, [SELECT COUNT() FROM ContentVersion WHERE ContentDocumentId = :files[0].ContentDocumentId], 'with two versions');
+
+    TriTechQuotePdfController pdf = new TriTechQuotePdfController(new ApexPages.StandardController(q));
+    System.assertEquals(1, pdf.lines.size());
+    System.assertEquals(true, pdf.hasDeposit);
+    System.assertEquals(pdf.quote.Total__c - 200, pdf.balance);
+    System.assertEquals(true, pdf.hasClarifications);
+    System.assertEquals('Zed Tester', pdf.customerLines[0]);
+    System.assertEquals('Tri-Tech Test Customer', pdf.customerLines[1]);
+    System.assertEquals('1 Test St', pdf.customerLines[2]);
+    System.assert(pdf.customerLines[3].startsWith('Omaha, '), pdf.customerLines[3]);
+    System.assertEquals(UserInfo.getName(), pdf.preparedBy);
+  }
+
+  @isTest
+  static void submittingWithoutAnApproverReportsTheProblem() {
     Opportunity o = makeOpportunity();
     Tri_Tech_Quote__c q = makeQuote(o, 'Approval');
     Test.startTest();
     try {
       TriTechQuoteManager.submitForApproval(q.Id);
     } catch (AuraHandledException e) {
-      System.assert(true, 'no approval process applies yet');
-    }
-    try {
-      TriTechQuoteManager.generateQuotePdf(q.Id, 'Test.pdf');
-      System.assert(false, 'the PDF is not built yet');
-    } catch (AuraHandledException e) {
-      System.assert(true);
+      System.assert(true, 'no approving manager on the test user');
     }
     Test.stopTest();
   }

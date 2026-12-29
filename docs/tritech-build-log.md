@@ -407,3 +407,20 @@ Nick: show history changes the same way as the Cost Grid.
   opportunity won. To be closed with the award step (lock or mark the quote Awarded at Closed Won).
 - **For production:** set Tri-Tech Quoting Authority on each Tri-Tech user; add the field to the user layout and
   give admins edit access by hand, or deploy the same two retrieved-and-edited files from production copies.
+
+## 33. Step 4: the customer PDF; no New on the Quote Lines list (Dec 29)
+
+- **Quote Lines related list** on the quote page no longer has a New button (lines are added in the builder).
+- **PDF:** Visualforce page `TriTechQuotePdf` with `TriTechQuotePdfController`, to the approved mockup: logo
+  (static resource `TriTechSalesLogo`), QUOTE, quote number, date and "valid 30 days", Prepared For (contact,
+  account, account shipping address, else billing), Prepared By (the quote's creator, Tri-Tech's address, phone and
+  email), the opportunity name, lines (item, description, quantity, sell price; never cost or margin), total, deposit
+  due with order and balance (only when there is a deposit), clarifications with their formatting, terms in brief,
+  the link to tritechsales.com/terms, signature lines, and the legal name and page numbers in the footer.
+- **Generate PDF** (`TriTechQuoteManager.generateQuotePdf`) only works for an Approved or Awarded quote. It saves
+  the PDF to the quote's Files as "<quote number> <label>.pdf"; generating again adds a new version of that file.
+  The Parts Quote saves an Attachment instead.
+- Tests: 9 pass; coverage 95% / 100% / 100% / 86% (PDF controller).
+- **Render check:** the page was rendered in the sandbox for the test quote TTQ-26-00002 (two temporary files,
+  both deleted) and the PDF read page by page: layout, logo, totals, formatted clarifications and footer are right.
+- Not built yet: the order PDF sent with the award notice.

@@ -195,7 +195,7 @@ export default class TriTechQuoteHeader extends NavigationMixin(
         this.dispatchEvent(
           new ShowToastEvent({
             title: "Success",
-            message: "You can view the PDF in the list below",
+            message: "The PDF is in Files on this page.",
             variant: "success"
           })
         );
