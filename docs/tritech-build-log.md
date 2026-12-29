@@ -380,3 +380,30 @@ Nick: show history changes the same way as the Cost Grid.
 - Most likely cause: the Salesforce rich text box re-writes the HTML it is handed after a save and reports that as a change, which the builder counted as an edit. The local runs used a stand-in for that box, so they did not show it.
 - Fix: a Clarifications change only counts as an edit after the user has clicked into the box since the last load or save; before that it is taken as the saved value.
 - Checked locally with the stand-in changed to behave that way: clean after load, dirty after typing, clean after save, dirty again after more typing, clean after Cancel. **Not confirmed inside Salesforce.**
+
+## 32. Step 3: approval, copied from the Parts Quote route (Dec 29)
+
+- **User field** `User.Tri_Tech_Quoting_Authority__c` (currency). Added to the Manager User Page Layout next to Parts
+  Quoting Authority, with edit access for System Administrator. Both of those were deployed from retrieved copies
+  and are not in git. Read-only in `Tri_Tech_Sales_Access`. **No user has a value yet**, so every quote needs approval.
+- **Quote formulas** `Approval_Needed_for_Threshold__c` (total above the creator's Tri-Tech Quoting Authority) and
+  `Approval_Needed_for_Margin__c` (margin under 20%), the same two tests as the Parts Quote.
+- **Approval processes** on `Tri_Tech_Quote__c`, same shape as the two Parts Quote processes:
+  1. `Tri_Tech_Quote_Approval`: entered when either test is Yes. One step, to the opportunity owner's Approving
+     Manager. Submitted: status In Review and the quote is locked. Approved: status Approved and an email to the
+     owner. Rejected or recalled: status Draft (rejection also emails the owner).
+  2. `Tri_Tech_Quote_Auto_Approve`: entered when both are No. Approved on submission.
+- **One deliberate difference from Parts.** In `Parts_Quote_Approval` the manager step only applies when the total
+  is over the authority, so a low-margin quote within authority is approved without the manager. Nick asked for a
+  margin under 20% to be approved by the manager, so the Tri-Tech step has no such condition.
+- **Email templates** (unfiled public): Tri-Tech Quote Approval Request (to the approver, with the approve/reject
+  link), Tri-Tech Quote Approved, Tri-Tech Quote Rejected. The Parts ones merge Parts Quote fields and could not be reused.
+- **Closed Won** on the quote path now needs the synced quote to be Approved (or Awarded).
+- **Submit for Approval** messages in the header were reworded for the display-only path.
+- Tests: 8 pass (auto-approve within authority, over authority waits then approves, low margin waits and rejection
+  returns to Draft); coverage 96% / 100% / 100%. Walk-through (rolled back, `checks/tritech/test11.apex`): Closed
+  Won refused while the synced quote is Draft and while In Review, saved once Approved.
+- **Open:** editing an approved quote after its opportunity is won sends the quote back to Draft and leaves the
+  opportunity won. To be closed with the award step (lock or mark the quote Awarded at Closed Won).
+- **For production:** set Tri-Tech Quoting Authority on each Tri-Tech user; add the field to the user layout and
+  give admins edit access by hand, or deploy the same two retrieved-and-edited files from production copies.

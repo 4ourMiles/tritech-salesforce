@@ -46,6 +46,16 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>false</editable>
+        <field>Tri_Tech_Quote__c.Approval_Needed_for_Margin__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Tri_Tech_Quote__c.Approval_Needed_for_Threshold__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>true</editable>
         <field>Tri_Tech_Quote__c.Approval_Status__c</field>
         <readable>true</readable>
@@ -173,6 +183,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Tri_Tech_Quote_Line__c.Sort_Order__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>User.Tri_Tech_Quoting_Authority__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <hasActivationRequired>false</hasActivationRequired>

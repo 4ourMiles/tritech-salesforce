@@ -139,25 +139,18 @@ export default class TriTechQuoteHeader extends NavigationMixin(
   }
 
   validateApprovalStatus() {
-    if (
-      this.recordData.Approval_Status__c === "Approved" ||
-      this.recordData.Approval_Status__c === "Awarded" ||
-      this.recordData.Approval_Status__c === "Denied" ||
-      this.recordData.Approval_Status__c === "In Review"
-    ) {
-      this.dispatchEvent(
-        new ShowToastEvent({
-          title: "Error",
-          message:
-            "Please recall your quote, or move back to the 'Draft' Stage.",
-          variant: "error"
-        })
-      );
-    }
-
-    if (this.recordData.Approval_Status__c === "Draft") {
+    const status = this.recordData.Approval_Status__c;
+    if (status === "Draft") {
       this.submitQuoteForApproval();
+      return;
     }
+    const why = {
+      "In Review": "This quote is already waiting for approval. Recall it from Approval History to change it.",
+      Approved: "This quote is already approved. Edit it to send it back to Draft, then submit it again.",
+      Awarded: "This quote has been awarded.",
+      Denied: "This quote was closed with its opportunity."
+    };
+    this.showToast("Not submitted", why[status] || "This quote cannot be submitted now.", "error");
   }
 
   submitQuoteForApproval() {
@@ -168,8 +161,8 @@ export default class TriTechQuoteHeader extends NavigationMixin(
         this.announceChange();
         this.dispatchEvent(
           new ShowToastEvent({
-            title: "Success",
-            message: "Quote submitted for approval",
+            title: "Submitted",
+            message: "If the quote is within your authority it is approved straight away. Otherwise it is with your approving manager.",
             variant: "success"
           })
         );

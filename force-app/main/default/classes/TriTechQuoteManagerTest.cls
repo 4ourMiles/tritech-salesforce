@@ -197,6 +197,67 @@ private class TriTechQuoteManagerTest {
     System.assertEquals(null, after3.Deposit_Amount__c);
   }
 
+  // Sets the running user's Tri-Tech Quoting Authority and Approving Manager (the user creates and owns the test quotes).
+  private static void setAuthority(Decimal authority) {
+    Id manager = [SELECT Id FROM User WHERE IsActive = TRUE AND Id != :UserInfo.getUserId() AND Profile.UserLicense.Name = 'Salesforce' LIMIT 1].Id;
+    System.runAs(new User(Id = UserInfo.getUserId())) {
+      update new User(Id = UserInfo.getUserId(), Tri_Tech_Quoting_Authority__c = authority, Approving_Manager__c = manager);
+    }
+  }
+
+  private static String statusOf(Id quoteId) {
+    return [SELECT Approval_Status__c FROM Tri_Tech_Quote__c WHERE Id = :quoteId].Approval_Status__c;
+  }
+
+  private static void decide(Id quoteId, String action) {
+    Approval.ProcessWorkitemRequest req = new Approval.ProcessWorkitemRequest();
+    req.setWorkitemId([SELECT Id FROM ProcessInstanceWorkitem WHERE ProcessInstance.TargetObjectId = :quoteId LIMIT 1].Id);
+    req.setAction(action);
+    Approval.process(req);
+  }
+
+  @isTest
+  static void quoteWithinAuthorityIsApprovedOnSubmit() {
+    setAuthority(100000);
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'Within authority');
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Pump', 1, 800, 25) }, 200, null);
+    Test.startTest();
+    TriTechQuoteManager.submitForApproval(q.Id);
+    Test.stopTest();
+    System.assertEquals('Approved', statusOf(q.Id));
+    System.assertEquals(false, TriTechQuoteManager.getQuote(q.Id).locked);
+  }
+
+  @isTest
+  static void quoteOverAuthorityWaitsForTheManager() {
+    setAuthority(500);
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'Over authority');
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Pump', 1, 800, 25) }, 200, null);
+    Test.startTest();
+    TriTechQuoteManager.submitForApproval(q.Id);
+    System.assertEquals('In Review', statusOf(q.Id));
+    System.assertEquals(true, TriTechQuoteManager.getQuote(q.Id).locked, 'a quote in review is locked');
+    decide(q.Id, 'Approve');
+    Test.stopTest();
+    System.assertEquals('Approved', statusOf(q.Id));
+  }
+
+  @isTest
+  static void lowMarginWaitsForTheManagerAndRejectionReturnsToDraft() {
+    setAuthority(100000);
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'Low margin');
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Pump', 1, 800, 10) }, 200, null);
+    Test.startTest();
+    TriTechQuoteManager.submitForApproval(q.Id);
+    System.assertEquals('In Review', statusOf(q.Id), 'a margin under 20% needs the manager even within authority');
+    decide(q.Id, 'Reject');
+    Test.stopTest();
+    System.assertEquals('Draft', statusOf(q.Id));
+  }
+
   @isTest
   static void approvalAndPdfReportProblems() {
     Opportunity o = makeOpportunity();

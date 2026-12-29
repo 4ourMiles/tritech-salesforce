@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<EmailTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <available>true</available>
+    <description>Sent to the opportunity owner when a manager rejects a Tri-Tech quote.</description>
+    <encodingKey>UTF-8</encodingKey>
+    <name>Tri-Tech Quote Rejected</name>
+    <style>none</style>
+    <subject>Tri-Tech quote {!Tri_Tech_Quote__c.Name} not approved</subject>
+    <type>custom</type>
+    <uiType>Aloha</uiType>
+</EmailTemplate>

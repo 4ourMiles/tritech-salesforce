@@ -1,0 +1,4 @@
+Tri-Tech quote {!Tri_Tech_Quote__c.Name}, {!Tri_Tech_Quote__c.Quote_Label__c}, has been approved.
+<br />
+<br />
+<a href="{!Tri_Tech_Quote__c.Link}">Open the quote</a>

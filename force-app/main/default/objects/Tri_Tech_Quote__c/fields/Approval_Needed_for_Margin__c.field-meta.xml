@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_Needed_for_Margin__c</fullName>
+    <description>Yes when the quote margin is under 20%. Same test as the Parts Quote.</description>
+    <formula>IF(Margin__c &lt; 0.20, &apos;Yes&apos;, &apos;No&apos;)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Approval Needed for Margin</label>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

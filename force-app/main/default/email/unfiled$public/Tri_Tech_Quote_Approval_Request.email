@@ -1,0 +1,21 @@
+<h2>Approval request: Tri-Tech quote {!Tri_Tech_Quote__c.Name}</h2>
+{!Tri_Tech_Quote__c.Quote_Label__c}
+<br />
+Opportunity: {!Tri_Tech_Quote__c.Opportunity_Name__c}
+<br />
+Account: {!Tri_Tech_Quote__c.Account_Name__c}
+<br />
+<br />
+Quote total: {!Tri_Tech_Quote__c.Total__c}
+<br />
+Quote margin: {!Tri_Tech_Quote__c.Margin__c}%
+<br />
+Above the quoting authority: {!Tri_Tech_Quote__c.Approval_Needed_for_Threshold__c}
+<br />
+Margin under 20%: {!Tri_Tech_Quote__c.Approval_Needed_for_Margin__c}
+<br />
+<br />
+<a href="{!ApprovalRequest.Internal_URL}">Approve or reject</a>
+<br />
+<br />
+<a href="{!Tri_Tech_Quote__c.Link}">Open the quote</a>
