@@ -1,6 +1,6 @@
 /**
  * The Tri-Tech award notice, sent just after a Tri-Tech opportunity is won.
- * To: every Dispatcher record with Service Type "Tri-Tech", and the opportunity owner's Approving Manager.
+ * To: every Dispatcher record with Service Type "Tri-Tech", the opportunity owner, and the owner's Approving Manager.
  * With a Tri-Tech quote it carries two PDFs, the customer's proposal and the line items (order sheet),
  * and saves both to the opportunity's Files. Vendor Direct opportunities have no quote, so no PDFs.
  */
@@ -17,7 +17,7 @@ public without sharing class TriTechAwardNotice implements Queueable, Database.A
         Id, Name, Job_Number__c, Amount, Deposit_Amount__c, PO_or_Signed_Contract__c, Date_of_Acceptance__c,
         Vendor_Direct__c, What_Was_Quoted__c, Expected_Commission__c,
         Account.Name, Account.Customer_Number__c,
-        Owner.Name, Owner.Approving_Manager__r.Email, Owner.Approving_Manager__r.IsActive,
+        Owner.Name, Owner.Email, Owner.IsActive, Owner.Approving_Manager__r.Email, Owner.Approving_Manager__r.IsActive,
         Synced_Tri_Tech_Quote__c, Synced_Tri_Tech_Quote__r.Name
       FROM Opportunity
       WHERE Id IN :opportunityIds AND IsWon = TRUE
@@ -56,10 +56,7 @@ public without sharing class TriTechAwardNotice implements Queueable, Database.A
         a.setBody(body);
         attachments.add(a);
       }
-      Set<String> to = new Set<String>(dispatchers);
-      if (o.Owner.Approving_Manager__r != null && o.Owner.Approving_Manager__r.IsActive && o.Owner.Approving_Manager__r.Email != null) {
-        to.add(o.Owner.Approving_Manager__r.Email);
-      }
+      Set<String> to = recipients(o, dispatchers);
       if (to.isEmpty()) {
         continue;
       }
@@ -78,6 +75,18 @@ public without sharing class TriTechAwardNotice implements Queueable, Database.A
       // An org that cannot send email (a sandbox set to system email only) still keeps the PDFs.
       System.debug(LoggingLevel.ERROR, 'Tri-Tech award notice not sent: ' + e.getMessage());
     }
+  }
+
+  @TestVisible
+  private static Set<String> recipients(Opportunity o, Set<String> dispatchers) {
+    Set<String> to = new Set<String>(dispatchers);
+    if (o.Owner.IsActive && o.Owner.Email != null) {
+      to.add(o.Owner.Email);
+    }
+    if (o.Owner.Approving_Manager__r != null && o.Owner.Approving_Manager__r.IsActive && o.Owner.Approving_Manager__r.Email != null) {
+      to.add(o.Owner.Approving_Manager__r.Email);
+    }
+    return to;
   }
 
   private static Blob render(PageReference page, Id quoteId) {

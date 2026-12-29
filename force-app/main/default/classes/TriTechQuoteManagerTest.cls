@@ -408,13 +408,17 @@ private class TriTechQuoteManagerTest {
     Test.stopTest();
     Opportunity won = [
       SELECT Job_Number__c, Name, Amount, Deposit_Amount__c, PO_or_Signed_Contract__c, Date_of_Acceptance__c, Vendor_Direct__c,
-        What_Was_Quoted__c, Expected_Commission__c, Account.Name, Account.Customer_Number__c, Owner.Name
+        What_Was_Quoted__c, Expected_Commission__c, Account.Name, Account.Customer_Number__c, Owner.Name, Owner.Email, Owner.IsActive,
+        Owner.Approving_Manager__r.Email, Owner.Approving_Manager__r.IsActive
       FROM Opportunity WHERE Id = :o.Id
     ];
     System.assert(won.Job_Number__c != null && won.Job_Number__c.startsWith('X'), 'vendor direct is a job too: ' + won.Job_Number__c);
     System.assertEquals(1, [SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :o.Id], 'no PDFs without a quote');
     String html = TriTechAwardNotice.body(won);
     System.assert(html.contains(won.Job_Number__c) && html.contains('Vendor quote 1'), html);
+    Set<String> to = TriTechAwardNotice.recipients(won, new Set<String>{ 'dispatcher@example.com' });
+    System.assert(to.contains(won.Owner.Email), 'the owner gets the award notice');
+    System.assert(to.contains('dispatcher@example.com'));
   }
 
   @isTest

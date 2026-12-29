@@ -476,3 +476,9 @@ Sandbox only.
 - **Checks.** `TriTechQuoteManagerTest` 14/14 and `OpportunityTriggerTest` 6/6 pass (20 total). Coverage: AwardHandler 98%, AwardNotice 95%, OrderPdfController 94%. Rolled-back walk-through (`checks/tritech/test12.apex`) on TTQ-26-00002: latest job was `FSRORE2600657`; the Tri-Tech win got `XCDERA2600658`, quote Awarded and locked, reopening returned it to Approved. Order sheet PDF rendered by the sandbox and read.
 - **Not checked:** the notice end to end (it only runs after a real, committed win), and nothing on screen.
 - **For production:** the picklist value, the Dispatcher record(s), the handler change with `OpportunityTriggerTest`, and email deliverability. In the sandbox James Septak's and Ryan Waldron's addresses end in `.invalid`, so they receive nothing there.
+
+## 40. Award notice also goes to the opportunity owner (December 29)
+
+- `TriTechAwardNotice` recipients: Tri-Tech dispatchers, the opportunity owner, and the owner's Approving Manager.
+- The user's sandbox win of "Test - Tri tech" (`XCDERA2600658`) ran the notice job and filed both PDFs, but no email left: the sandbox does not permit email (`Messaging.reserveSingleEmailCapacity` refused). The email itself will be tested in production.
+- `TriTechQuoteManagerTest` 14/14 pass.
