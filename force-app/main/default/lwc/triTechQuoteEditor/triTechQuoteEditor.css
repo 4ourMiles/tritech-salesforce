@@ -117,5 +117,6 @@
 .qg .histbox td.btn{width:7.5rem;text-align:right;white-space:nowrap;padding-right:var(--s4)}
 .qg .histbox td .slds-button{line-height:1.5rem;padding:0 var(--s3)}
 .qg .histbox .tag{display:inline-block;padding:1px var(--s2);border-radius:var(--r1);font-size:12px;font-weight:700;background:var(--fill2);color:var(--ink)}
-.qg .histbox .tag.in{background:var(--slds-g-color-success-container-1,#cdefc4);color:var(--slds-g-color-on-success-1,#0c2912)}
-.qg .histbox .tag.out{background:var(--slds-g-color-error-container-1,#fddde3);color:var(--slds-g-color-error-1,#b60554)}
+/* fixed colours: with theme tokens the removed tag can come out red on red */
+.qg .histbox .tag.in{background:#cdefc4;color:#0c2912}
+.qg .histbox .tag.out{background:#fddde3;color:#8e030f}
