@@ -461,3 +461,18 @@ when Nick said there can be several freight line items.
 
 - Generate PDF now saves a new file every time, named "<quote number> <label> <yyyy-MM-dd HHmm>.pdf" in the user's time zone, so Files holds the history of issued proposals. Before, a second generation became a new version of the same file, which looked like an overwrite.
 - PDFs generated before this change keep their old name; earlier versions of those are still under the file's version history.
+
+## 39. Award step: job number, awarded quote, deposit rule, vendor quote, award notice (December 29)
+
+Sandbox only.
+
+- **Services code X.** Record type `Tri_Tech` description is now `Services Code=X Service Type=Tri-Tech Sales;`.
+- **Job number.** `OpportunityTriggerHandler.onBeforeUpdate` (shared code) gained one loop: a won Tri-Tech opportunity with no job number and no parent joins `setJobOpps`, so it is numbered by the existing code from the same yearly sequence (`Yearly_Tracking_Number__c`) as Job Order quotes. Both paths (Tri-Tech quote and Vendor Direct). No other record type is touched.
+- **`TriTechOpportunityTrigger` / `TriTechAwardHandler`.** Before update: Vendor Direct = Yes going to Closed Won needs at least one file on the opportunity ("Upload the vendor's quote..."). After update: won → synced quote Awarded; closed not won → open quotes Denied; reopened → Awarded back to Approved, Denied back to Draft; won → queues `TriTechAwardNotice`.
+- **Awarded quotes are locked.** `saveQuote` refuses; the builder shows "This quote has been awarded and can no longer be changed."
+- **50% deposit over $100,000.** Checked in `submitForApproval`; the standard Submit for Approval button is off the quote layout so the builder's button is the only way in. Backstop validation rule `Tri_Tech_Deposit_Half_Over_100k` at Closed Won. Vendor Direct is not covered.
+- **Award notice (`TriTechAwardNotice`, queueable).** To every `Dispatcher__c` with Service Type "Tri-Tech" (new picklist value) plus the owner's Approving Manager. Two PDFs attached and saved to the opportunity's Files: `<job> proposal.pdf` (`TriTechQuotePdf`) and `<job> line items.pdf` (new `TriTechOrderPdf` + `TriTechOrderPdfController`: every line and freight line with cost and margin, marked internal). Vendor Direct: email only, no PDFs.
+- **Sandbox data:** Dispatcher record `a2QEk000002n1WTMAY` (James Septak, Tri-Tech, Council Bluffs).
+- **Checks.** `TriTechQuoteManagerTest` 14/14 and `OpportunityTriggerTest` 6/6 pass (20 total). Coverage: AwardHandler 98%, AwardNotice 95%, OrderPdfController 94%. Rolled-back walk-through (`checks/tritech/test12.apex`) on TTQ-26-00002: latest job was `FSRORE2600657`; the Tri-Tech win got `XCDERA2600658`, quote Awarded and locked, reopening returned it to Approved. Order sheet PDF rendered by the sandbox and read.
+- **Not checked:** the notice end to end (it only runs after a real, committed win), and nothing on screen.
+- **For production:** the picklist value, the Dispatcher record(s), the handler change with `OpportunityTriggerTest`, and email deliverability. In the sandbox James Septak's and Ryan Waldron's addresses end in `.invalid`, so they receive nothing there.

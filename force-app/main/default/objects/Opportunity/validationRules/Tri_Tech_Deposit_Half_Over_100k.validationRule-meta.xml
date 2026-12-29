@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Tri_Tech_Deposit_Half_Over_100k</fullName>
+    <active>true</active>
+    <description>Tri-Tech terms: an order over $100,000 needs a deposit of at least half. The Quote Builder checks this when a quote is submitted for approval; this rule is the backstop at Closed Won. Vendor Direct opportunities are not covered.</description>
+    <errorConditionFormula>AND(
+  RecordType.DeveloperName = &apos;Tri_Tech&apos;,
+  NOT(ISPICKVAL(Vendor_Direct__c, &apos;Yes&apos;)),
+  ISPICKVAL(StageName, &apos;Closed Won&apos;),
+  Synced_Tri_Tech_Quote__r.Quote_Total__c &gt; 100000,
+  BLANKVALUE(Synced_Tri_Tech_Quote__r.Deposit_Amount__c, 0) &lt; ROUND(Synced_Tri_Tech_Quote__r.Quote_Total__c / 2, 2)
+)</errorConditionFormula>
+    <errorMessage>Orders over $100,000 need a 50% deposit. Raise the deposit on the synced quote and have it approved again.</errorMessage>
+</ValidationRule>

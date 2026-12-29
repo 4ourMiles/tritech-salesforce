@@ -3,7 +3,7 @@
     <fullName>Tri_Tech</fullName>
     <active>true</active>
     <businessProcess>Tri-Tech</businessProcess>
-    <description>Services Code=S Service Type=Tri-Tech Sales;</description>
+    <description>Services Code=X Service Type=Tri-Tech Sales;</description>
     <label>Tri-Tech</label>
     <picklistValues>
         <picklist>Approval_Status__c</picklist>

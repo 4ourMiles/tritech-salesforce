@@ -36,7 +36,7 @@
       <div class="wrap">
         <template if:true={locked}>
           <div class="note" role="status">
-            This quote is in review. It cannot be changed until it is approved, rejected or recalled.
+            {lockedReason}
           </div>
         </template>
         <template if:true={isApproved}>

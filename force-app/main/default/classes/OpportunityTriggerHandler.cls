@@ -478,6 +478,14 @@ public class OpportunityTriggerHandler {
                 }
             }
         }//if quotes
+        // Tri-Tech opportunities always run as jobs (progressive billing), with a Tri-Tech quote or vendor direct,
+        // so every won Tri-Tech opportunity takes a job number from the same yearly sequence as Job Order quotes.
+        for(Opportunity iOpp :lstOppsNEW){
+            if(setClosedWonOpps.contains(iOpp.id) && iOpp.Job_Number__c == null && iOpp.Parent_Opportunity__c == null
+               && mapOpportunity.get(iOpp.id) != null && mapOpportunity.get(iOpp.id).recordtype.DeveloperName == 'Tri_Tech'){
+                setJobOpps.add(iOpp.id);
+            }
+        }
         Map<Id,Integer> mapResults = new Map<Id,Integer>();
         if(setPIds.size() > 0 && !setPIds.isempty()){
 

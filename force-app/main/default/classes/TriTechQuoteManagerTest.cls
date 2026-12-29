@@ -333,4 +333,120 @@ private class TriTechQuoteManagerTest {
     }
     Test.stopTest();
   }
+
+  // ---------- award: job number, quote status, vendor quote, deposit rule, notice
+
+  private static Opportunity toStage(Id oppId, String stage, Opportunity extra) {
+    Opportunity o = extra == null ? new Opportunity() : extra;
+    o.Id = oppId;
+    o.StageName = stage;
+    RecursivePrevent.oppBUFirst = true;
+    update o;
+    return o;
+  }
+
+  private static void giveCustomerNumber(Opportunity o) {
+    update new Account(Id = o.AccountId, Customer_Number__c = 'T000001');
+  }
+
+  @isTest
+  static void wonOpportunityGetsAJobNumberAwardsTheQuoteAndFilesTheDocuments() {
+    setAuthority(100000);
+    Opportunity o = makeOpportunity();
+    giveCustomerNumber(o);
+    Tri_Tech_Quote__c q = makeQuote(o, 'Award');
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Pump', 1, 800, 25) }, 200, null);
+    TriTechQuoteManager.syncQuoteWithOpportunity(q.Id);
+    TriTechQuoteManager.submitForApproval(q.Id);
+    toStage(o.Id, 'Pending Close', null);
+    Test.startTest();
+    toStage(o.Id, 'Closed Won', new Opportunity(PO_or_Signed_Contract__c = 'PO-1', Date_of_Acceptance__c = System.today()));
+    Test.stopTest();
+
+    Opportunity won = [SELECT Job_Number__c, Yearly_Tracking_Number__c FROM Opportunity WHERE Id = :o.Id];
+    System.assertNotEquals(null, won.Job_Number__c, 'a won Tri-Tech opportunity is a job');
+    System.assert(won.Job_Number__c.startsWith('X'), won.Job_Number__c);
+    System.assertNotEquals(null, won.Yearly_Tracking_Number__c, 'from the shared yearly sequence');
+    System.assertEquals('Awarded', statusOf(q.Id));
+    TriTechQuoteManager.QuoteData data = TriTechQuoteManager.getQuote(q.Id);
+    System.assertEquals(true, data.locked);
+    try {
+      TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(data.lines[0].id, 'Pump', 2, 800, 25) }, 200, null);
+      System.assert(false, 'an awarded quote cannot be changed');
+    } catch (AuraHandledException e) {
+      System.assertEquals('Awarded', statusOf(q.Id));
+    }
+    List<ContentDocumentLink> files = [SELECT ContentDocument.Title FROM ContentDocumentLink WHERE LinkedEntityId = :o.Id];
+    System.assertEquals(2, files.size(), 'the proposal and the line items are filed on the opportunity');
+    TriTechOrderPdfController sheet = new TriTechOrderPdfController(new ApexPages.StandardController(q));
+    System.assertEquals(1, sheet.lines.size());
+    System.assertEquals(false, sheet.hasFreightLines);
+    System.assertEquals(won.Job_Number__c, sheet.quote.Opportunity_Name__r.Job_Number__c);
+  }
+
+  @isTest
+  static void vendorDirectNeedsTheVendorQuoteAndStillGetsAJobNumber() {
+    Opportunity o = makeOpportunity();
+    giveCustomerNumber(o);
+    update new Opportunity(Id = o.Id, Vendor_Direct__c = 'Yes');
+    toStage(o.Id, 'Pending Close', new Opportunity(Amount = 86400));
+    Opportunity fields = new Opportunity(
+      PO_or_Signed_Contract__c = 'PO-2', Date_of_Acceptance__c = System.today(), What_Was_Quoted__c = 'Vendor quote 1',
+      Expected_Commission__c = 6912, Vendor_Deposit__c = 12000
+    );
+    fields.Id = o.Id;
+    fields.StageName = 'Closed Won';
+    RecursivePrevent.oppBUFirst = true;
+    Database.SaveResult refused = Database.update(fields, false);
+    System.assertEquals(false, refused.isSuccess(), 'no vendor quote in Files yet');
+    System.assert(refused.getErrors()[0].getMessage().contains('vendor'), refused.getErrors()[0].getMessage());
+
+    insert new ContentVersion(Title = 'Vendor quote', PathOnClient = 'vendor.pdf', VersionData = Blob.valueOf('pdf'), FirstPublishLocationId = o.Id);
+    Test.startTest();
+    RecursivePrevent.oppBUFirst = true;
+    update fields;
+    Test.stopTest();
+    Opportunity won = [
+      SELECT Job_Number__c, Name, Amount, Deposit_Amount__c, PO_or_Signed_Contract__c, Date_of_Acceptance__c, Vendor_Direct__c,
+        What_Was_Quoted__c, Expected_Commission__c, Account.Name, Account.Customer_Number__c, Owner.Name
+      FROM Opportunity WHERE Id = :o.Id
+    ];
+    System.assert(won.Job_Number__c != null && won.Job_Number__c.startsWith('X'), 'vendor direct is a job too: ' + won.Job_Number__c);
+    System.assertEquals(1, [SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :o.Id], 'no PDFs without a quote');
+    String html = TriTechAwardNotice.body(won);
+    System.assert(html.contains(won.Job_Number__c) && html.contains('Vendor quote 1'), html);
+  }
+
+  @isTest
+  static void ordersOverOneHundredThousandNeedHalfDown() {
+    setAuthority(1000000);
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'Big order');
+    TriTechQuoteManager.QuoteData d = TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(null, 'Chiller', 1, 90000, 25) }, 50000, null);
+    System.assertEquals(120000, d.total);
+    Test.startTest();
+    try {
+      TriTechQuoteManager.submitForApproval(q.Id);
+      System.assert(false, '50,000 is under half of 120,000');
+    } catch (AuraHandledException e) {
+      System.assertEquals('Draft', statusOf(q.Id));
+    }
+    TriTechQuoteManager.saveQuote(q.Id, new List<TriTechQuoteManager.QuoteLine>{ line(d.lines[0].id, 'Chiller', 1, 90000, 25) }, 60000, null);
+    TriTechQuoteManager.submitForApproval(q.Id);
+    Test.stopTest();
+    System.assertEquals('Approved', statusOf(q.Id), 'exactly half is enough');
+  }
+
+  @isTest
+  static void closingWithoutAWinDeniesTheQuotesAndReopeningRestoresThem() {
+    Opportunity o = makeOpportunity();
+    Tri_Tech_Quote__c q = makeQuote(o, 'Lost');
+    toStage(o.Id, 'Pending Close', null);
+    Test.startTest();
+    toStage(o.Id, 'Closed Drop', null);
+    System.assertEquals('Denied', statusOf(q.Id));
+    toStage(o.Id, 'Pending Close', null);
+    Test.stopTest();
+    System.assertEquals('Draft', statusOf(q.Id));
+  }
 }

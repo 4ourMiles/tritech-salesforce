@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Service_Type__c</fullName>
+    <label>Service Type</label>
+    <required>true</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>All</fullName>
+                <default>false</default>
+                <label>All</label>
+            </value>
+            <value>
+                <fullName>Balcon Air &amp; Water</fullName>
+                <default>false</default>
+                <label>Balcon Air &amp; Water</label>
+            </value>
+            <value>
+                <fullName>Balcon Lab Safety</fullName>
+                <default>false</default>
+                <label>Balcon Lab Safety</label>
+            </value>
+            <value>
+                <fullName>Boiler Repair (Code Services)</fullName>
+                <default>false</default>
+                <label>Boiler Repair (Code Services)</label>
+            </value>
+            <value>
+                <fullName>Burner Services</fullName>
+                <default>false</default>
+                <label>Burner Services</label>
+            </value>
+            <value>
+                <fullName>Heatmizer</fullName>
+                <default>false</default>
+                <label>Heatmizer</label>
+            </value>
+            <value>
+                <fullName>HVAC Services</fullName>
+                <default>false</default>
+                <label>HVAC Services</label>
+            </value>
+            <value>
+                <fullName>Industrial Air Services</fullName>
+                <default>false</default>
+                <label>Industrial Air Services</label>
+            </value>
+            <value>
+                <fullName>Job Order</fullName>
+                <default>false</default>
+                <label>Job Order</label>
+            </value>
+            <value>
+                <fullName>Maintenance Agreements</fullName>
+                <default>false</default>
+                <label>Maintenance Agreements</label>
+            </value>
+            <value>
+                <fullName>Mechanical Construction</fullName>
+                <default>false</default>
+                <label>Mechanical Construction</label>
+            </value>
+            <value>
+                <fullName>Reliability Solutions</fullName>
+                <default>false</default>
+                <label>Reliability Solutions</label>
+            </value>
+            <value>
+                <fullName>Rental Equipment</fullName>
+                <default>false</default>
+                <label>Rental Equipment</label>
+            </value>
+            <value>
+                <fullName>Tri-Tech</fullName>
+                <default>false</default>
+                <label>Tri-Tech</label>
+            </value>
+            <value>
+                <fullName>Temperature Controls</fullName>
+                <default>false</default>
+                <label>Temperature Controls</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

@@ -6,6 +6,9 @@
  * Quote total, cost and margin are calculated by Salesforce from the lines.
  */
 public with sharing class TriTechQuoteManager {
+  public class QuoteException extends Exception {
+  }
+
   public class QuoteLine {
     @AuraEnabled public Id id { get; set; }
     @AuraEnabled public String item { get; set; }
@@ -44,6 +47,7 @@ public with sharing class TriTechQuoteManager {
     @AuraEnabled public Decimal totalCost;
     @AuraEnabled public Decimal margin;
     @AuraEnabled public Boolean locked;
+    @AuraEnabled public String lockedReason;
     @AuraEnabled public List<QuoteLine> lines;
   }
 
@@ -82,7 +86,13 @@ public with sharing class TriTechQuoteManager {
     data.freightTotal = q.Freight_Total__c;
     data.margin = q.Margin__c;
     // A quote waiting for approval is locked by its approval process.
-    data.locked = [SELECT COUNT() FROM ProcessInstance WHERE TargetObjectId = :quoteId AND Status = 'Pending'] > 0;
+    Boolean inReview = [SELECT COUNT() FROM ProcessInstance WHERE TargetObjectId = :quoteId AND Status = 'Pending'] > 0;
+    data.locked = inReview || q.Approval_Status__c == 'Awarded';
+    if (q.Approval_Status__c == 'Awarded') {
+      data.lockedReason = 'This quote has been awarded and can no longer be changed.';
+    } else if (inReview) {
+      data.lockedReason = 'This quote is in review. It cannot be changed until it is approved, rejected or recalled.';
+    }
     data.lines = new List<QuoteLine>();
 
     for (Tri_Tech_Quote_Line__c l : [
@@ -132,11 +142,14 @@ public with sharing class TriTechQuoteManager {
         ]
       );
       Tri_Tech_Quote__c before = [
-        SELECT Deposit_Amount__c, Clarifications__c
+        SELECT Deposit_Amount__c, Clarifications__c, Approval_Status__c
         FROM Tri_Tech_Quote__c
         WHERE Id = :quoteId
         WITH SECURITY_ENFORCED
       ];
+      if (before.Approval_Status__c == 'Awarded') {
+        throw new QuoteException('This quote has been awarded and can no longer be changed.');
+      }
       String saveId = EncodingUtil.convertToHex(Crypto.generateAesKey(128)).left(24);
       List<Tri_Tech_Quote_Change__c> log = new List<Tri_Tech_Quote_Change__c>();
       List<Tri_Tech_Quote_Change__c> addNotes = new List<Tri_Tech_Quote_Change__c>(); // lines up with toInsert
@@ -343,8 +356,25 @@ public with sharing class TriTechQuoteManager {
     );
   }
 
+  /** Tri-Tech's terms: an order over $100,000 needs a deposit of at least half. Checked before approval. */
+  public static final Decimal DEPOSIT_RULE_OVER = 100000;
+
   @AuraEnabled
   public static void submitForApproval(String quoteId) {
+    Tri_Tech_Quote__c q = [
+      SELECT Quote_Total__c, Deposit_Amount__c
+      FROM Tri_Tech_Quote__c
+      WHERE Id = :quoteId
+      WITH SECURITY_ENFORCED
+    ];
+    Decimal total = q.Quote_Total__c == null ? 0 : q.Quote_Total__c;
+    Decimal deposit = q.Deposit_Amount__c == null ? 0 : q.Deposit_Amount__c;
+    if (total > DEPOSIT_RULE_OVER && deposit < (total / 2).setScale(2)) {
+      throw new AuraHandledException(
+        'Orders over $100,000 need a 50% deposit. This quote is $' + total.setScale(2).format() +
+        ', so the deposit must be at least $' + (total / 2).setScale(2).format() + '.'
+      );
+    }
     Approval.ProcessSubmitRequest req = new Approval.ProcessSubmitRequest();
     req.setComments('Submitting for approval.');
     req.setObjectId(quoteId);

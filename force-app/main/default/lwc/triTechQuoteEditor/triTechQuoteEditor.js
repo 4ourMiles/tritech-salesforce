@@ -53,6 +53,7 @@ export default class TriTechQuoteEditor extends LightningElement {
   clarifications = "";
   status;
   locked = false;
+  lockedReason = "";
   loaded = false;
   dirty = false;
   saving = false;
@@ -88,6 +89,7 @@ export default class TriTechQuoteEditor extends LightningElement {
     this.saved = data;
     this.status = data.status;
     this.locked = data.locked;
+    this.lockedReason = data.lockedReason || "This quote cannot be changed now.";
     this.deposit = data.deposit === undefined ? null : data.deposit;
     this.clarifications = data.clarifications || "";
     this.rows = (data.lines || []).map((line) => ({
