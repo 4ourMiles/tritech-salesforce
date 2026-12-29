@@ -448,3 +448,7 @@ when Nick said there can be several freight line items.
   the installation and tax note and the Price Changes paragraph, in Nick's wording.
 - Tests: 10 pass; coverage 96% / 100% / 100% / 87%. Builder run locally with a freight line (sections, totals strip,
   add freight, save order); PDF re-rendered in the sandbox for TTQ-26-00002 and read. Not opened inside Salesforce.
+
+## 36. Freight total on the approval pages (Dec 29)
+
+- `Freight_Total__c` ("Freight Total") added to the approval page fields of both Tri-Tech approval processes and to the approval request email. It was already on the quote layout (Details tab) and readable through the permission set.

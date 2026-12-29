@@ -8,6 +8,8 @@ Account: {!Tri_Tech_Quote__c.Account_Name__c}
 <br />
 Quote total: {!Tri_Tech_Quote__c.Quote_Total__c}
 <br />
+Freight total: {!Tri_Tech_Quote__c.Freight_Total__c}
+<br />
 Quote margin: {!Tri_Tech_Quote__c.Margin__c}%
 <br />
 Above the quoting authority: {!Tri_Tech_Quote__c.Approval_Needed_for_Threshold__c}
