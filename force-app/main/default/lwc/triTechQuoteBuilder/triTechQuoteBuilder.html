@@ -1,34 +1,12 @@
 <template>
   <template if:true={recordId}>
-    <div class="slds-page-header">
-      <div class="slds-page-header__row">
-        <div class="slds-page-header__col-title">
-          <div class="slds-media">
-            <div class="slds-media__figure">
-              <lightning-icon icon-name="custom:custom108" alternative-text="Tri-Tech quote" size="medium"></lightning-icon>
-            </div>
-            <div class="slds-media__body">
-              <div class="slds-page-header__name">
-                <div class="slds-page-header__name-title">
-                  <h1>
-                    <span>Tri-Tech Quote Builder · {quoteNumber}</span>
-                    <span class="slds-page-header__title slds-truncate">{quoteLabel}</span>
-                  </h1>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="slds-page-header__col-actions">
-          <div class="slds-page-header__controls">
-            <div class="slds-page-header__control">
-              <lightning-button label="Back to Quote" icon-name="utility:back" onclick={handleBack}></lightning-button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <c-tri-tech-quote-editor quote-id={recordId} onquotesaved={handleSaved}></c-tri-tech-quote-editor>
+    <c-tri-tech-quote-editor
+      quote-id={recordId}
+      heading={heading}
+      subheading={subheading}
+      onquotesaved={handleSaved}
+      onback={handleBack}
+    ></c-tri-tech-quote-editor>
   </template>
   <template if:false={recordId}>
     <div class="slds-card slds-p-around_large slds-text-align_center slds-text-color_weak">

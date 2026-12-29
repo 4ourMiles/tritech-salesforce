@@ -322,3 +322,23 @@ Nick: put the quote line items, deposit and clarifications on their own page, th
 - Not opened inside Salesforce by me; the builder shell was not run locally either (the editor inside it is the
   one checked in steps 22 and 23).
 - For production: the tab does not need to be added to the Sales app's navigation bar; it opens from the button.
+
+## 27. Quote Builder in the Cost Grid's format (Dec 29)
+
+Nick: add line numbers, drop Quote Total and Balance After Deposit from the deposit card, and format the builder
+the same way as the Cost Grid.
+
+- The builder page is drawn by `triTechQuoteEditor` alone now, with the Cost Grid's look. Its colour, spacing and
+  radius tokens and its card, table and floating-button rules were taken from `lwc/quoteCostGrid` (the CSS says so).
+- **Top card:** icon, "Tri-Tech Quote · Builder", the quote label, and quote number · account · opportunity. On the
+  right: "No unsaved changes" / "Unsaved changes", Back to Quote, Cancel, Save. Save and Cancel are disabled until
+  something changes.
+- **Totals strip:** Quote Total, Total Cost, Margin, Deposit.
+- **Quote Lines card:** line count and total in the heading; a line number column, then the trash can, then Item,
+  Description, Qty, Cost Each, Margin %, Sell Price. Text is left-aligned, numbers right-aligned. "Add Line..." is the
+  last row. The save error names lines by the numbers shown.
+- **Deposit card:** only Deposit Required. **Clarifications card** beside it.
+- **Floating Cancel and Save** bottom right, as on the Cost Grid. The docked footer is gone.
+- Checked by running the editor outside Salesforce (real Salesforce stylesheet, rich text box a stand-in): status
+  text, disabled Save when clean, one-click edit, totals strip, line numbers, bad-save marking, deposit and save all
+  behaved. Not opened inside Salesforce by me.

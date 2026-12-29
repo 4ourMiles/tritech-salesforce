@@ -1,75 +1,96 @@
-/* The grid uses the Parts Quote grid's look: grey bold headers, borderless
-   centred cells, grey calculated cells. */
-.loading {
-  min-height: 8rem;
-}
-.table-container {
-  overflow-x: auto;
-  padding: 0 0.75rem 0.25rem;
-}
-.lines {
-  width: 100%;
-  min-width: 760px;
-  table-layout: fixed;
-  border-collapse: collapse;
-}
-.grid-header {
-  background-color: rgb(241, 241, 241);
-  font-weight: bold;
-  padding: 8px;
-  border-bottom: 1px solid rgb(194, 194, 194);
-  text-align: center;
-}
-.c-item { width: 22%; }
-.c-qty { width: 7rem; }
-.c-cost { width: 9rem; }
-.c-margin { width: 7rem; }
-.c-sell { width: 9rem; }
-.c-del { width: 5rem; }
-.grid-cell {
-  padding: 4px;
-  border-bottom: 1px solid rgb(194, 194, 194);
-}
-.grid-input {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 1.875rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 0.25rem;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: center;
-  text-overflow: ellipsis;
-}
-.grid-input:hover:not(:disabled) {
-  border-color: rgb(194, 194, 194);
-}
-/* Salesforce's own focus ring for inputs */
-.grid-input:focus {
-  outline: 0;
-  background: #fff;
-  border-color: var(--slds-g-color-brand-base-60, var(--lwc-colorBorderInputActive, #1b5dc7));
-  box-shadow: 0 0 3px var(--slds-g-color-brand-base-60, var(--lwc-colorBorderBrand, #0176d3));
-}
-.grid-input.bad {
-  border-color: var(--slds-g-color-error-base-40, #ea001e);
-  box-shadow: 0 0 0 1px var(--slds-g-color-error-base-40, #ea001e) inset;
-}
-.calculated-cell {
-  border-bottom: 1px solid rgb(194, 194, 194);
-  border-left: 1px solid rgb(194, 194, 194);
-  border-right: 1px solid rgb(194, 194, 194);
-  font-weight: bold;
-  padding: 4px 8px;
-  background-color: rgb(241, 241, 241);
-  text-align: center;
-}
-tfoot .calculated-cell {
-  text-align: right;
-}
-.footer-space {
-  height: 4rem;
-}
+/* Same format as the Quote Cost Grid (lwc/quoteCostGrid): the colour, spacing and
+   radius tokens and the card, table and floating-button rules are taken from it,
+   so the two builders look alike and follow the org's theme. */
+.qg{color-scheme:light;
+ --bg:var(--slds-g-color-surface-2,#f3f3f3);--card:var(--slds-g-color-surface-container-1,#fff);--fill:var(--slds-g-color-surface-container-2,#f3f3f3);--fill2:var(--slds-g-color-surface-container-3,#e5e5e5);
+ --muted:var(--slds-g-color-on-surface-1,#5c5c5c);--ink:var(--slds-g-color-on-surface-2,#2e2e2e);--title:var(--slds-g-color-on-surface-3,#03234d);
+ --line:var(--slds-g-color-border-1,#c9c9c9);--line2:var(--slds-g-color-border-2,#aeaeae);
+ --accent:var(--slds-g-color-accent-1,#066afe);--accent2:var(--slds-g-color-accent-2,#0250d9);--brand:var(--slds-g-color-accent-container-1,#066afe);--on-brand:var(--slds-g-color-on-accent-1,#fff);--tint:color-mix(in srgb,var(--slds-g-color-accent-1,#066afe) 10%,#fff);
+ --bad:var(--slds-g-color-error-1,#b60554);--warn-bg:var(--slds-g-color-warning-container-1,#f9e3b6);
+ --r1:var(--slds-g-radius-border-1,.25rem);--r2:var(--slds-g-radius-border-2,.5rem);--r4:var(--slds-g-radius-border-4,1rem);--pill:var(--slds-g-radius-border-pill,15rem);
+ --s1:var(--slds-g-spacing-1,.25rem);--s2:var(--slds-g-spacing-2,.5rem);--s3:var(--slds-g-spacing-3,.75rem);--s4:var(--slds-g-spacing-4,1rem);
+ --shadow:var(--slds-g-shadow-1,0 0 2px rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.08));
+ --font:var(--slds-g-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif)}
+.qg{background:var(--bg);color:var(--ink);font:13px/1.5 var(--font);display:block;border-radius:var(--r2);padding-bottom:5.5rem}
+.qg .slds-button{font:inherit;line-height:1.875rem;padding:0 var(--s4);border-radius:var(--pill);border:1px solid var(--line2);background:var(--card);color:var(--accent);cursor:pointer;white-space:nowrap;margin:0}
+.qg .slds-button:hover{background:var(--fill);color:var(--accent2)}
+.qg .slds-button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+.qg .slds-button:disabled{color:var(--muted);border-color:var(--line);background:var(--card);cursor:default;opacity:.6}
+.qg .slds-button_brand{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.qg .slds-button_brand:hover{background:var(--accent2);border-color:var(--accent2);color:var(--on-brand)}
+.qg .slds-button_brand:disabled{background:var(--card);border-color:var(--line);color:var(--muted)}
+
+/* top card */
+.qg .top{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;margin:var(--s3) var(--s4) 0;padding:var(--s3) var(--s4);background:var(--card);border:1px solid var(--line);border-radius:var(--r4) var(--r4) 0 0;box-shadow:var(--shadow)}
+.qg .top .ico{flex:none}
+.qg .top .obj{font-size:12px;color:var(--muted);line-height:1.2}
+.qg .top h1{font-size:1.125rem;font-weight:700;margin:0;color:var(--title);line-height:1.25}
+.qg .top .sub{color:var(--muted);flex-basis:100%;margin-left:2.25rem;margin-top:-.25rem}
+.qg .top .acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.qg .status{color:var(--muted);margin-right:var(--s2)}
+
+/* totals strip */
+.qg .tot{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:var(--s2) 3rem;align-items:flex-end;margin:0 var(--s4);padding:var(--s3) var(--s4);background:var(--fill);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r4) var(--r4);box-shadow:var(--shadow)}
+.qg .tot>span{display:flex;flex-direction:column;gap:2px}
+.qg .tot .k{color:var(--ink);font-size:12px;font-weight:700;line-height:1.3}
+.qg .tot .v{font-size:13px;font-variant-numeric:tabular-nums}
+.qg .tot .big{padding-right:3rem;border-right:1px solid var(--line)}
+.qg .tot .big .v{font-size:1rem;font-weight:700;color:var(--title)}
+
+.qg .wrap{padding:0 var(--s4)}
+.qg .note{margin-top:var(--s3);padding:var(--s2) var(--s4);background:var(--warn-bg);border-radius:var(--r2)}
+
+/* section cards and the grid */
+.qg .sec{margin-top:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--r4);box-shadow:var(--shadow);overflow:hidden}
+.qg .sec.loading{position:relative;min-height:8rem}
+.qg .sec .scroll{overflow-x:auto}
+.qg .sec h2{display:flex;gap:var(--s3);align-items:baseline;margin:0;padding:var(--s3) var(--s4);font-size:1rem;font-weight:700;color:var(--title)}
+.qg .sec h2 span{font-weight:400;font-size:13px;color:var(--muted)}
+.qg .sec h2 b{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.qg .sec table{border-collapse:separate;border-spacing:0;width:100%;min-width:820px;table-layout:fixed;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+.qg .sec th{background:var(--fill);font-weight:700;font-size:12px;color:var(--muted);text-align:left;padding:var(--s1) var(--s2);line-height:1.5rem;border-bottom:1px solid var(--line);white-space:nowrap}
+.qg .sec th.n,.qg .sec td.n{text-align:right}
+.qg .sec td{height:2rem;padding:0 var(--s2);border-bottom:1px solid var(--fill2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qg .sec td.edit+td{border-left:1px solid var(--fill2)}
+.qg .sec th.rn,.qg .sec td.rn{width:28px;text-align:center;color:var(--muted);font-size:12px;padding:0}
+.qg .sec th.acts,.qg .sec td.acts{width:40px;padding:0 2px;text-align:center}
+.qg .sec .c-item{width:24%}
+.qg .sec .c-qty{width:5.5rem}
+.qg .sec .c-cost{width:8rem}
+.qg .sec .c-margin{width:6.5rem}
+.qg .sec .c-sell{width:8rem}
+.qg .sec tbody tr:not(.blank):hover td{background:var(--fill)}
+.qg .sec td.ro{background:var(--fill);color:var(--ink)}
+.qg .sec td.acts button{border:0;background:transparent;padding:.5rem;border-radius:var(--r1);color:var(--muted);line-height:0;vertical-align:middle;cursor:pointer}
+.qg .sec td.acts button:hover:not(:disabled){background:var(--fill2);color:var(--bad)}
+.qg .sec td.acts button:focus-visible{outline:2px solid var(--accent)}
+.qg .sec td.acts button:disabled{opacity:.4;cursor:default}
+
+/* a cell reads as text and opens on one click */
+.qg .sec td.edit{padding:0;overflow:visible}
+.qg .sec input.cell{display:block;width:100%;height:2rem;box-sizing:border-box;border:0;border-radius:var(--r1);background:transparent;color:inherit;font:inherit;padding:0 var(--s2);outline:none;text-overflow:ellipsis;cursor:cell}
+.qg .sec td.n input.cell{text-align:right}
+.qg .sec input.cell:focus{background:var(--tint);box-shadow:inset 0 0 0 2px var(--accent);cursor:text}
+.qg .sec input.cell.bad{box-shadow:inset 0 0 0 1.5px var(--bad)}
+.qg .sec input.cell.bad:focus{box-shadow:inset 0 0 0 2px var(--bad)}
+
+/* the add row */
+.qg .sec tr.blank td{color:var(--muted);height:1.75rem}
+.qg .sec tr.blank .add{font:inherit;border:0;background:none;padding:0;color:var(--accent);cursor:pointer}
+.qg .sec tr.blank:hover .add,.qg .sec tr.blank .add:focus-visible{text-decoration:underline}
+
+/* deposit and clarifications */
+.qg .pair{display:flex;flex-wrap:wrap;gap:0 var(--s3);align-items:flex-start}
+.qg .dep{flex:1 1 18rem;min-width:0}
+.qg .clar{flex:3 1 30rem;min-width:0}
+.qg .sec .body{padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--line)}
+
+/* floating save, as on the Cost Grid */
+.qg .fab{position:fixed;right:1.5rem;bottom:1.5rem;z-index:5;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--pill);box-shadow:0 2px 4px rgba(0,0,0,.14),0 8px 24px rgba(0,0,0,.18)}
+.qg .fab button{font:inherit;display:inline-grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--accent);cursor:pointer;line-height:0}
+.qg .fab button:hover{background:var(--fill2);color:var(--accent2)}
+.qg .fab button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+.qg .fab button:disabled{color:var(--muted);background:transparent;cursor:default;opacity:.45}
+.qg .fab button.main{width:3rem;height:3rem;background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.qg .fab button.main:hover{background:var(--accent2);border-color:var(--accent2);color:var(--on-brand)}
+.qg .fab button.main:disabled{background:var(--fill2);border-color:var(--line);color:var(--muted);opacity:.7}

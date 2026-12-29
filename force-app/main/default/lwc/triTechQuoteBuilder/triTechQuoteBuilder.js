@@ -4,6 +4,8 @@ import { getRecord, getFieldValue, notifyRecordUpdateAvailable } from "lightning
 import LightningConfirm from "lightning/confirm";
 import NAME_FIELD from "@salesforce/schema/Tri_Tech_Quote__c.Name";
 import LABEL_FIELD from "@salesforce/schema/Tri_Tech_Quote__c.Quote_Label__c";
+import ACCOUNT_FIELD from "@salesforce/schema/Tri_Tech_Quote__c.Account_Name__r.Name";
+import OPPORTUNITY_FIELD from "@salesforce/schema/Tri_Tech_Quote__c.Opportunity_Name__r.Name";
 
 /*
  * The Tri-Tech Quote Builder page: quote line items, deposit and clarifications
@@ -33,14 +35,17 @@ export default class TriTechQuoteBuilder extends NavigationMixin(LightningElemen
     }
   }
 
-  @wire(getRecord, { recordId: "$recordId", fields: [NAME_FIELD, LABEL_FIELD] })
+  @wire(getRecord, { recordId: "$recordId", fields: [NAME_FIELD, LABEL_FIELD, ACCOUNT_FIELD, OPPORTUNITY_FIELD] })
   quote;
 
-  get quoteNumber() {
-    return getFieldValue(this.quote.data, NAME_FIELD);
+  get heading() {
+    return getFieldValue(this.quote.data, LABEL_FIELD) || "Quote";
   }
-  get quoteLabel() {
-    return getFieldValue(this.quote.data, LABEL_FIELD);
+  get subheading() {
+    const d = this.quote.data;
+    return [getFieldValue(d, NAME_FIELD), getFieldValue(d, ACCOUNT_FIELD), getFieldValue(d, OPPORTUNITY_FIELD)]
+      .filter(Boolean)
+      .join(" · ");
   }
 
   handleSaved() {

@@ -1,210 +1,143 @@
 <template>
-  <template if:false={loaded}>
-    <div class="slds-card slds-m-top_medium slds-is-relative loading">
-      <lightning-spinner alternative-text="Loading the quote" size="small"></lightning-spinner>
-    </div>
-  </template>
-
-  <template if:true={loaded}>
-    <template if:true={locked}>
-      <div class="slds-scoped-notification slds-media slds-media_center slds-theme_warning slds-m-top_medium" role="status">
-        <div class="slds-media__body">
-          This quote is in review. It cannot be changed until it is approved, rejected or recalled.
-        </div>
+  <div class="qg">
+    <header class="top">
+      <lightning-icon icon-name="custom:custom108" alternative-text="Tri-Tech quote" size="small" class="ico"></lightning-icon>
+      <div>
+        <div class="obj">Tri-Tech Quote · Builder</div>
+        <h1>{heading}</h1>
       </div>
-    </template>
-    <template if:true={isApproved}>
-      <div class="slds-scoped-notification slds-media slds-media_center slds-scoped-notification_light slds-m-top_medium" role="status">
-        <div class="slds-media__body">
-          This quote is {status}. Saving a change sends it back to Draft and it will need approval again.
-        </div>
-      </div>
-    </template>
-
-    <!-- Quote line items: same look as the Parts Quote grid -->
-    <div class="slds-m-top_medium">
-      <lightning-card title="Quote Line Items" icon-name="standard:product_item">
-        <lightning-button slot="actions" label="Add Row" onclick={handleAddRow} disabled={locked}></lightning-button>
-        <div class="table-container">
-          <table class="lines">
-            <thead>
-              <tr>
-                <th class="grid-header c-item" scope="col">Item</th>
-                <th class="grid-header" scope="col">Description</th>
-                <th class="grid-header c-qty" scope="col">Quantity</th>
-                <th class="grid-header c-cost" scope="col">Cost Price ($)</th>
-                <th class="grid-header c-margin" scope="col">Margin (%)</th>
-                <th class="grid-header c-sell" scope="col">Sell Price ($)</th>
-                <th class="grid-header c-del" scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <template for:each={viewRows} for:item="row">
-                <tr key={row.key}>
-                  <td class="grid-cell">
-                    <input
-                      type="text"
-                      class={row.itemCss}
-                      aria-label="Item"
-                      maxlength="80"
-                      placeholder="Enter item"
-                      value={row.item}
-                      data-key={row.key}
-                      data-field="item"
-                      onchange={handleText}
-                      onkeydown={handleKey}
-                      disabled={locked}
-                    />
-                  </td>
-                  <td class="grid-cell">
-                    <input
-                      type="text"
-                      class="grid-input"
-                      aria-label="Description"
-                      maxlength="255"
-                      placeholder="Enter description"
-                      value={row.description}
-                      data-key={row.key}
-                      data-field="description"
-                      onchange={handleText}
-                      onkeydown={handleKey}
-                      disabled={locked}
-                    />
-                  </td>
-                  <td class="grid-cell">
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      class={row.quantity.css}
-                      aria-label="Quantity"
-                      value={row.quantity.value}
-                      data-key={row.key}
-                      data-field="quantity"
-                      onfocus={handleNumberFocus}
-                      onblur={handleNumberBlur}
-                      onchange={handleNumber}
-                      onkeydown={handleKey}
-                      disabled={locked}
-                    />
-                  </td>
-                  <td class="grid-cell">
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      class={row.cost.css}
-                      aria-label="Cost price"
-                      value={row.cost.value}
-                      data-key={row.key}
-                      data-field="cost"
-                      onfocus={handleNumberFocus}
-                      onblur={handleNumberBlur}
-                      onchange={handleNumber}
-                      onkeydown={handleKey}
-                      disabled={locked}
-                    />
-                  </td>
-                  <td class="grid-cell">
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      class={row.margin.css}
-                      aria-label="Margin percent"
-                      value={row.margin.value}
-                      data-key={row.key}
-                      data-field="margin"
-                      onfocus={handleNumberFocus}
-                      onblur={handleNumberBlur}
-                      onchange={handleNumber}
-                      onkeydown={handleKey}
-                      disabled={locked}
-                    />
-                  </td>
-                  <td class="calculated-cell">{row.sell}</td>
-                  <td class="grid-cell slds-text-align_center">
-                    <lightning-button-icon
-                      icon-name="utility:delete"
-                      variant="bare"
-                      alternative-text={row.removeLabel}
-                      title={row.removeLabel}
-                      data-key={row.key}
-                      onclick={handleDeleteRow}
-                      disabled={locked}
-                    ></lightning-button-icon>
-                  </td>
-                </tr>
-              </template>
-              <template if:false={hasRows}>
-                <tr>
-                  <td colspan="7" class="grid-cell slds-text-align_center slds-text-color_weak slds-p-around_medium">
-                    No lines yet. Choose Add Row to start the quote.
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="calculated-cell">{totalCost}</td>
-                <td class="calculated-cell">{overallMargin}</td>
-                <td class="calculated-cell">{totalSell}</td>
-                <td></td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </lightning-card>
-    </div>
-
-    <!-- Deposit and clarifications -->
-    <div class="slds-grid slds-wrap slds-gutters_small slds-m-top_medium">
-      <div class="slds-col slds-size_1-of-1 slds-large-size_1-of-3">
-        <lightning-card title="Deposit" icon-name="standard:currency">
-          <div class="slds-p-horizontal_medium">
-            <lightning-input
-              type="number"
-              label="Deposit Required"
-              formatter="currency"
-              step="0.01"
-              min="0"
-              value={deposit}
-              onchange={handleDeposit}
-              disabled={locked}
-            ></lightning-input>
-            <div class="slds-grid slds-grid_align-spread slds-m-top_medium">
-              <span class="slds-text-color_weak">Quote Total</span>
-              <span>{totalSell}</span>
-            </div>
-            <div class="slds-grid slds-grid_align-spread slds-m-top_xx-small">
-              <span class="slds-text-color_weak">Balance After Deposit</span>
-              <span>{balance}</span>
-            </div>
-          </div>
-        </lightning-card>
-      </div>
-      <div class="slds-col slds-size_1-of-1 slds-large-size_2-of-3">
-        <lightning-card title="Clarifications" icon-name="standard:note">
-          <div class="slds-p-horizontal_medium">
-            <lightning-input-rich-text
-              label="Clarifications"
-              formats={formats}
-              value={clarifications}
-              onchange={handleClarifications}
-              disabled={locked}
-            ></lightning-input-rich-text>
-          </div>
-        </lightning-card>
-      </div>
-    </div>
-
-    <!-- Save and Cancel, in Salesforce's own docked footer -->
-    <template if:true={dirty}>
-      <div class="footer-space"></div>
-      <div class="slds-docked-form-footer">
-        <button type="button" class="slds-button slds-button_neutral" onclick={handleCancel} disabled={saving}>Cancel</button>
+      <div class="acts">
+        <span class="status">{statusText}</span>
+        <button type="button" class="slds-button" onclick={handleBack}>Back to Quote</button>
+        <button type="button" class="slds-button" onclick={handleCancel} disabled={cancelDisabled}>Cancel</button>
         <button type="button" class="slds-button slds-button_brand" onclick={handleSave} disabled={saveDisabled}>Save</button>
       </div>
+      <span class="sub">{subheading}</span>
+    </header>
+
+    <template if:false={loaded}>
+      <div class="wrap">
+        <div class="sec loading">
+          <lightning-spinner alternative-text="Loading the quote" size="small"></lightning-spinner>
+        </div>
+      </div>
     </template>
-  </template>
+
+    <template if:true={loaded}>
+      <div class="tot">
+        <span class="big"><span class="k">Quote Total</span><span class="v">{totalSell}</span></span>
+        <span><span class="k">Total Cost</span><span class="v">{totalCost}</span></span>
+        <span><span class="k">Margin</span><span class="v">{overallMargin}</span></span>
+        <span><span class="k">Deposit</span><span class="v">{depositText}</span></span>
+      </div>
+
+      <div class="wrap">
+        <template if:true={locked}>
+          <div class="note" role="status">
+            This quote is in review. It cannot be changed until it is approved, rejected or recalled.
+          </div>
+        </template>
+        <template if:true={isApproved}>
+          <div class="note" role="status">
+            This quote is {status}. Saving a change sends it back to Draft and it will need approval again.
+          </div>
+        </template>
+
+        <section class="sec">
+          <h2>Quote Lines <span>{lineCountText}</span><b>{totalSell}</b></h2>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th class="rn" scope="col"><span class="slds-assistive-text">Line</span></th>
+                  <th class="acts" scope="col"><span class="slds-assistive-text">Remove</span></th>
+                  <th class="c-item" scope="col">Item</th>
+                  <th scope="col">Description</th>
+                  <th class="n c-qty" scope="col">Qty</th>
+                  <th class="n c-cost" scope="col">Cost Each</th>
+                  <th class="n c-margin" scope="col">Margin %</th>
+                  <th class="n c-sell" scope="col">Sell Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template for:each={viewRows} for:item="row">
+                  <tr key={row.key}>
+                    <td class="rn">{row.number}</td>
+                    <td class="acts">
+                      <button type="button" title={row.removeLabel} aria-label={row.removeLabel} data-key={row.key} onclick={handleDeleteRow} disabled={locked}>
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.6 9.5h6.8L12 4M6.6 6.5v4.5M9.4 6.5v4.5"></path>
+                        </svg>
+                      </button>
+                    </td>
+                    <td class="edit">
+                      <input type="text" class={row.itemCss} aria-label="Item" maxlength="80" value={row.item}
+                        data-key={row.key} data-field="item" onchange={handleText} onkeydown={handleKey} disabled={locked} />
+                    </td>
+                    <td class="edit">
+                      <input type="text" class="cell" aria-label="Description" maxlength="255" value={row.description}
+                        data-key={row.key} data-field="description" onchange={handleText} onkeydown={handleKey} disabled={locked} />
+                    </td>
+                    <td class="edit n">
+                      <input type="text" inputmode="decimal" class={row.quantity.css} aria-label="Quantity" value={row.quantity.value}
+                        data-key={row.key} data-field="quantity" onfocus={handleNumberFocus} onblur={handleNumberBlur}
+                        onchange={handleNumber} onkeydown={handleKey} disabled={locked} />
+                    </td>
+                    <td class="edit n">
+                      <input type="text" inputmode="decimal" class={row.cost.css} aria-label="Cost each" value={row.cost.value}
+                        data-key={row.key} data-field="cost" onfocus={handleNumberFocus} onblur={handleNumberBlur}
+                        onchange={handleNumber} onkeydown={handleKey} disabled={locked} />
+                    </td>
+                    <td class="edit n">
+                      <input type="text" inputmode="decimal" class={row.margin.css} aria-label="Margin percent" value={row.margin.value}
+                        data-key={row.key} data-field="margin" onfocus={handleNumberFocus} onblur={handleNumberBlur}
+                        onchange={handleNumber} onkeydown={handleKey} disabled={locked} />
+                    </td>
+                    <td class="n ro">{row.sell}</td>
+                  </tr>
+                </template>
+                <template if:false={locked}>
+                  <tr class="blank">
+                    <td class="rn">+</td>
+                    <td class="acts"></td>
+                    <td colspan="6"><button type="button" class="add" onclick={handleAddRow}>Add Line...</button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="pair">
+          <section class="sec dep">
+            <h2>Deposit <b>{depositText}</b></h2>
+            <div class="body">
+              <lightning-input type="number" label="Deposit Required" formatter="currency" step="0.01" min="0"
+                value={deposit} onchange={handleDeposit} disabled={locked}></lightning-input>
+            </div>
+          </section>
+          <section class="sec clar">
+            <h2>Clarifications <span>printed on the quote under the lines</span></h2>
+            <div class="body">
+              <lightning-input-rich-text label="Clarifications" formats={formats} value={clarifications}
+                onchange={handleClarifications} disabled={locked}></lightning-input-rich-text>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="fab" role="toolbar" aria-label="Save or cancel changes">
+        <button type="button" title="Cancel changes" aria-label="Cancel changes" onclick={handleCancel} disabled={cancelDisabled}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+          </svg>
+        </button>
+        <button type="button" class="main" title="Save" aria-label="Save" onclick={handleSave} disabled={saveDisabled}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M7 3v6h8V3"></path><rect x="7" y="13" width="10" height="8"></rect>
+          </svg>
+        </button>
+      </div>
+    </template>
+  </div>
 </template>

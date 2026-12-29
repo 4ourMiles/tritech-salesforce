@@ -45,6 +45,8 @@ const problems = (row) => {
 
 export default class TriTechQuoteEditor extends LightningElement {
   @api quoteId;
+  @api heading; // the quote label
+  @api subheading; // quote number, account, opportunity
   @track rows = [];
   deposit = null;
   clarifications = "";
@@ -116,14 +118,15 @@ export default class TriTechQuoteEditor extends LightningElement {
         const raw = row[field] === null || row[field] === undefined ? "" : String(row[field]);
         return {
           value: editing ? raw : shown(field, row[field]),
-          css: `grid-input${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
+          css: `cell${editing ? " editing" : ""}${bad[field] ? " bad" : ""}`
         };
       };
       return {
         key: row.key,
+        number: index + 1,
         item: row.item,
         description: row.description,
-        itemCss: `grid-input${bad.item ? " bad" : ""}`,
+        itemCss: `cell${bad.item ? " bad" : ""}`,
         quantity: cell("quantity"),
         cost: cell("cost"),
         margin: cell("margin"),
@@ -153,14 +156,25 @@ export default class TriTechQuoteEditor extends LightningElement {
     const margin = total > 0 ? (1 - this.totalCostNumber / total) * 100 : 0;
     return `${plain.format(margin)}%`;
   }
-  get balance() {
-    return money.format(round2(this.totalSellNumber - (this.deposit || 0)));
-  }
   get isApproved() {
     return !this.locked && (this.status === "Approved" || this.status === "Awarded");
   }
   get saveDisabled() {
-    return this.saving || this.locked;
+    return !this.dirty || this.saving || this.locked;
+  }
+  get cancelDisabled() {
+    return !this.dirty || this.saving;
+  }
+  get statusText() {
+    if (this.saving) return "Saving...";
+    return this.dirty ? "Unsaved changes" : "No unsaved changes";
+  }
+  get lineCountText() {
+    const n = this.rows.length;
+    return n === 1 ? "1 line" : `${n} lines`;
+  }
+  get depositText() {
+    return this.deposit === null ? "None" : money.format(this.deposit);
   }
 
   // ---------- editing lines
@@ -233,6 +247,10 @@ export default class TriTechQuoteEditor extends LightningElement {
   }
 
   // ---------- save and cancel
+
+  handleBack() {
+    this.dispatchEvent(new CustomEvent("back"));
+  }
 
   handleCancel() {
     this.apply(this.saved);
