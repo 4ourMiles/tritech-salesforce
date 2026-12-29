@@ -357,7 +357,7 @@ public with sharing class TriTechQuoteManager {
 
   /**
    * Makes the customer PDF of an approved quote and saves it to the quote's Files.
-   * Generating again adds a new version of the same file instead of a second copy.
+   * Generating again adds another file; earlier PDFs are kept as the history of what was issued.
    * recordName is kept for the header component; the file is named from the quote.
    */
   @AuraEnabled
@@ -371,25 +371,13 @@ public with sharing class TriTechQuoteManager {
     if (q.Approval_Status__c != 'Approved' && q.Approval_Status__c != 'Awarded') {
       throw new AuraHandledException('A PDF can only be generated for an approved quote.');
     }
-    String title = (q.Name + ' ' + q.Quote_Label__c).replaceAll('[\\\\/:*?"<>|]', ' ').trim().left(200);
+    // Every generation is kept as its own file, named with the date and time it was made.
+    String title = ((q.Name + ' ' + q.Quote_Label__c).replaceAll('[\\\\/:*?"<>|]', ' ').trim().left(180) + ' ' + Datetime.now().format('yyyy-MM-dd HHmm'));
     try {
       PageReference page = Page.TriTechQuotePdf;
       page.getParameters().put('id', q.Id);
       Blob body = Test.isRunningTest() ? Blob.valueOf('PDF') : page.getContentAsPDF();
-      ContentVersion version = new ContentVersion(Title = title, PathOnClient = title + '.pdf', VersionData = body);
-      List<ContentDocumentLink> existing = [
-        SELECT ContentDocumentId
-        FROM ContentDocumentLink
-        WHERE LinkedEntityId = :q.Id AND ContentDocument.Title = :title AND ContentDocument.FileExtension = 'pdf'
-        LIMIT 1
-      ];
-      if (existing.isEmpty()) {
-        version.FirstPublishLocationId = q.Id;
-      } else {
-        version.ContentDocumentId = existing[0].ContentDocumentId;
-        version.ReasonForChange = 'Generated again';
-      }
-      insert version;
+      insert new ContentVersion(Title = title, PathOnClient = title + '.pdf', VersionData = body, FirstPublishLocationId = q.Id);
     } catch (Exception e) {
       throw new AuraHandledException('The PDF could not be generated: ' + e.getMessage());
     }

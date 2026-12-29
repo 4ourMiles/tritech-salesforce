@@ -307,9 +307,8 @@ private class TriTechQuoteManagerTest {
     TriTechQuoteManager.generateQuotePdf(q.Id, null);
     Test.stopTest();
     List<ContentDocumentLink> files = [SELECT ContentDocumentId, ContentDocument.Title FROM ContentDocumentLink WHERE LinkedEntityId = :q.Id];
-    System.assertEquals(1, files.size(), 'generating twice keeps one file');
+    System.assertEquals(2, files.size(), 'every generation is kept as its own file');
     System.assert(files[0].ContentDocument.Title.startsWith('TTQ-'), files[0].ContentDocument.Title);
-    System.assertEquals(2, [SELECT COUNT() FROM ContentVersion WHERE ContentDocumentId = :files[0].ContentDocumentId], 'with two versions');
 
     TriTechQuotePdfController pdf = new TriTechQuotePdfController(new ApexPages.StandardController(q));
     System.assertEquals(1, pdf.lines.size());

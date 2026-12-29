@@ -456,3 +456,8 @@ when Nick said there can be several freight line items.
 ## 37. PDF wording (Dec 29)
 
 - Price Changes paragraph: "Rasmussen Mechanical Services" replaced with "Tri-Tech Sales". The footer keeps the legal name.
+
+## 38. Each generated PDF is kept (Dec 29)
+
+- Generate PDF now saves a new file every time, named "<quote number> <label> <yyyy-MM-dd HHmm>.pdf" in the user's time zone, so Files holds the history of issued proposals. Before, a second generation became a new version of the same file, which looked like an overwrite.
+- PDFs generated before this change keep their old name; earlier versions of those are still under the file's version history.
